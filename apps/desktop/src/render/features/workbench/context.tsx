@@ -38,8 +38,10 @@ import {
   appendTabOrder,
   isWebTabId,
   neighborId,
+  pluginResourceTabId,
   pluginViewTabId,
   upsertPluginViewTab,
+  withPluginResourceSnapshot,
   withPluginViewSnapshot,
 } from './tab-state';
 
@@ -85,9 +87,28 @@ export type WorkbenchPluginViewTab = {
   revision: number;
 };
 
-export type WorkbenchTab = WorkbenchWebTab | WorkbenchToolTab | WorkbenchPluginViewTab;
+export type WorkbenchPluginResourceTab = {
+  kind: 'plugin-resource';
+  id: string;
+  pluginId: string;
+  title: string;
+  location: Record<string, string>;
+  revision: number;
+};
+
+export type WorkbenchTab =
+  | WorkbenchWebTab
+  | WorkbenchToolTab
+  | WorkbenchPluginViewTab
+  | WorkbenchPluginResourceTab;
 
 export type PluginViewInput = { viewId: string; params?: Record<string, string> };
+
+export type PluginResourceInput = {
+  pluginId: string;
+  location: Record<string, string>;
+  title?: string;
+};
 
 export type TabInput = {
   conversationId: string;
@@ -122,7 +143,9 @@ type WorkbenchContextValue = {
   activateTab: (id: string) => Promise<void>;
   openToolTab: (input: TabInput) => Promise<void>;
   openPluginView: (input: PluginViewInput) => Promise<void>;
+  openPluginResource: (input: PluginResourceInput) => Promise<void>;
   updatePluginViewParams: (viewId: string, params: Record<string, string>) => void;
+  updatePluginResourceLocation: (pluginId: string, location: Record<string, string>) => void;
   requestFollowUp: (conversationId: string, text: string) => void;
   clearFollowUp: () => void;
   navigate: (url: string) => Promise<void>;
@@ -196,6 +219,7 @@ export function WorkbenchProvider({
   const [state, setState] = useState<BrowserStateVo>(EMPTY_STATE);
   const [toolTabs, setToolTabs] = useState<WorkbenchToolTab[]>([]);
   const [pluginViewTabs, setPluginViewTabs] = useState<WorkbenchPluginViewTab[]>([]);
+  const [pluginResourceTabs, setPluginResourceTabs] = useState<WorkbenchPluginResourceTab[]>([]);
   const [tabOrder, setTabOrder] = useState<string[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pendingFollowUp, setPendingFollowUp] = useState<WorkbenchFollowUp | null>(null);
@@ -204,16 +228,19 @@ export function WorkbenchProvider({
   const pendingBounds = useRef<BrowserBoundsVo | null>(null);
   const toolTabsRef = useRef<WorkbenchToolTab[]>([]);
   const pluginViewTabsRef = useRef<WorkbenchPluginViewTab[]>([]);
+  const pluginResourceTabsRef = useRef<WorkbenchPluginResourceTab[]>([]);
   const tabOrderRef = useRef<string[]>([]);
   const prevWebIdsRef = useRef<Set<string>>(new Set());
   toolTabsRef.current = toolTabs;
   pluginViewTabsRef.current = pluginViewTabs;
+  pluginResourceTabsRef.current = pluginResourceTabs;
   tabOrderRef.current = tabOrder;
 
   const nonWebIds = useCallback(() => {
     return {
       toolIds: new Set(toolTabsRef.current.map((tab) => tab.id)),
       pluginViewIds: new Set(pluginViewTabsRef.current.map((tab) => tab.id)),
+      pluginResourceIds: new Set(pluginResourceTabsRef.current.map((tab) => tab.id)),
     };
   }, []);
 
@@ -223,8 +250,10 @@ export function WorkbenchProvider({
     const incomingWebIds = next.tabs.map((tab) => tab.id);
     const incomingSet = new Set(incomingWebIds);
     setTabOrder((prev) => {
-      const { toolIds, pluginViewIds } = nonWebIds();
-      const kept = prev.filter((id) => toolIds.has(id) || pluginViewIds.has(id) || incomingSet.has(id));
+      const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+      const kept = prev.filter(
+        (id) => toolIds.has(id) || pluginViewIds.has(id) || pluginResourceIds.has(id) || incomingSet.has(id),
+      );
       const added = incomingWebIds.filter((id) => !kept.includes(id));
       return [...kept, ...added];
     });
@@ -279,8 +308,8 @@ export function WorkbenchProvider({
   const activateTab = useCallback(
     async (id: string) => {
       setActiveId(id);
-      const { toolIds, pluginViewIds } = nonWebIds();
-      if (isWebTabId(id, toolIds, pluginViewIds)) {
+      const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+      if (isWebTabId(id, toolIds, pluginViewIds, pluginResourceIds)) {
         await withState(() => BrowserService.activateTab(id), applyState);
       }
     },
@@ -291,9 +320,10 @@ export function WorkbenchProvider({
     async (id: string) => {
       const order = tabOrderRef.current;
       const nextId = neighborId(order, id);
-      const { toolIds, pluginViewIds } = nonWebIds();
+      const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
       const isTool = toolIds.has(id);
       const isPluginView = pluginViewIds.has(id);
+      const isPluginResource = pluginResourceIds.has(id);
 
       const activateNeighbor = async () => {
         if (!nextId) {
@@ -305,20 +335,21 @@ export function WorkbenchProvider({
         const remainingViews = isPluginView
           ? pluginViewTabsRef.current.filter((tab) => tab.id !== id)
           : pluginViewTabsRef.current;
+        const remainingResources = isPluginResource
+          ? pluginResourceTabsRef.current.filter((tab) => tab.id !== id)
+          : pluginResourceTabsRef.current;
         const remainingToolIds = new Set(remainingTools.map((tab) => tab.id));
         const remainingViewIds = new Set(remainingViews.map((tab) => tab.id));
-        if (isWebTabId(nextId, remainingToolIds, remainingViewIds)) {
+        const remainingResourceIds = new Set(remainingResources.map((tab) => tab.id));
+        if (isWebTabId(nextId, remainingToolIds, remainingViewIds, remainingResourceIds)) {
           await withState(() => BrowserService.activateTab(nextId), applyState);
         }
       };
 
-      if (isTool || isPluginView) {
-        const nextTools = isTool ? toolTabsRef.current.filter((tab) => tab.id !== id) : toolTabsRef.current;
-        const nextViews = isPluginView
-          ? pluginViewTabsRef.current.filter((tab) => tab.id !== id)
-          : pluginViewTabsRef.current;
-        if (isTool) setToolTabs(nextTools);
-        if (isPluginView) setPluginViewTabs(nextViews);
+      if (isTool || isPluginView || isPluginResource) {
+        if (isTool) setToolTabs(toolTabsRef.current.filter((tab) => tab.id !== id));
+        if (isPluginView) setPluginViewTabs(pluginViewTabsRef.current.filter((tab) => tab.id !== id));
+        if (isPluginResource) setPluginResourceTabs(pluginResourceTabsRef.current.filter((tab) => tab.id !== id));
         setTabOrder((prev) => prev.filter((item) => item !== id));
         await activateNeighbor();
         return;
@@ -429,6 +460,44 @@ export function WorkbenchProvider({
     );
   }, []);
 
+  const openPluginResource = useCallback(
+    async (input: PluginResourceInput) => {
+      const hub = (platform.hubs || []).find((item) => item.pluginId === input.pluginId);
+      if (!hub) {
+        message.warning('无法打开该资源');
+        return;
+      }
+      const plugin = platform.plugins.find((item) => item.pluginId === input.pluginId);
+      const fallbackTitle = (plugin ? t[plugin.nameKey] : '') || plugin?.pluginId || input.pluginId;
+      const id = pluginResourceTabId(input.pluginId);
+      const existing = pluginResourceTabsRef.current.find((item) => item.id === id);
+      const nextTab = withPluginResourceSnapshot(
+        existing,
+        {
+          kind: 'plugin-resource' as const,
+          id,
+          pluginId: input.pluginId,
+          title: input.title || existing?.title || fallbackTitle,
+        },
+        input.location,
+      );
+      setPluginResourceTabs((prev) => upsertPluginViewTab(prev, nextTab));
+      setTabOrder((prev) => appendTabOrder(prev, id));
+      setActiveId(id);
+      await ensureOpen();
+    },
+    [ensureOpen, platform.hubs, platform.plugins, t],
+  );
+
+  const updatePluginResourceLocation = useCallback((pluginId: string, location: Record<string, string>) => {
+    const id = pluginResourceTabId(pluginId);
+    setPluginResourceTabs((prev) =>
+      prev.map((tab) =>
+        tab.id === id ? withPluginResourceSnapshot(tab, { ...tab, title: tab.title }, location) : tab,
+      ),
+    );
+  }, []);
+
   const requestFollowUp = useCallback(
     (conversationId: string, text: string) => {
       setPendingFollowUp({ conversationId, text });
@@ -443,8 +512,8 @@ export function WorkbenchProvider({
 
   const navigateUrl = useCallback(
     async (url: string) => {
-      const { toolIds, pluginViewIds } = nonWebIds();
-      const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds) ? activeId : null;
+      const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+      const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds, pluginResourceIds) ? activeId : null;
       if (!tabId) return;
       if (!normalizeBrowserUrl(url)) {
         message.warning('不是有效网址');
@@ -456,29 +525,29 @@ export function WorkbenchProvider({
   );
 
   const goBack = useCallback(async () => {
-    const { toolIds, pluginViewIds } = nonWebIds();
-    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds) ? activeId : null;
+    const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds, pluginResourceIds) ? activeId : null;
     if (!tabId) return;
     await withState(() => BrowserService.goBack(tabId), applyState);
   }, [activeId, applyState, nonWebIds]);
 
   const goForward = useCallback(async () => {
-    const { toolIds, pluginViewIds } = nonWebIds();
-    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds) ? activeId : null;
+    const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds, pluginResourceIds) ? activeId : null;
     if (!tabId) return;
     await withState(() => BrowserService.goForward(tabId), applyState);
   }, [activeId, applyState, nonWebIds]);
 
   const reload = useCallback(async () => {
-    const { toolIds, pluginViewIds } = nonWebIds();
-    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds) ? activeId : null;
+    const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds, pluginResourceIds) ? activeId : null;
     if (!tabId) return;
     await withState(() => BrowserService.reload(tabId), applyState);
   }, [activeId, applyState, nonWebIds]);
 
   const extractActiveTab = useCallback(async () => {
-    const { toolIds, pluginViewIds } = nonWebIds();
-    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds) ? activeId : null;
+    const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+    const tabId = activeId && isWebTabId(activeId, toolIds, pluginViewIds, pluginResourceIds) ? activeId : null;
     if (!tabId) return undefined;
     try {
       const result = await BrowserService.extractTab(tabId);
@@ -525,8 +594,8 @@ export function WorkbenchProvider({
         event.preventDefault();
         if (activeId) void closeTab(activeId);
       } else if (key === 'l') {
-        const { toolIds, pluginViewIds } = nonWebIds();
-        if (!isWebTabId(activeId || '', toolIds, pluginViewIds)) return;
+        const { toolIds, pluginViewIds, pluginResourceIds } = nonWebIds();
+        if (!isWebTabId(activeId || '', toolIds, pluginViewIds, pluginResourceIds)) return;
         event.preventDefault();
         const handle = addressInputRef.current;
         const input = handle?.input ?? handle?.nativeElement ?? handle;
@@ -560,13 +629,18 @@ export function WorkbenchProvider({
         next.push(pluginView);
         continue;
       }
+      const pluginResource = pluginResourceTabs.find((tab) => tab.id === id);
+      if (pluginResource) {
+        next.push(pluginResource);
+        continue;
+      }
       const web = state.tabs.find((tab) => tab.id === id);
       if (web) {
         next.push({ kind: 'web', id: web.id, title: web.title, loading: web.loading });
       }
     }
     return next;
-  }, [pluginViewTabs, state.tabs, tabOrder, toolTabs]);
+  }, [pluginResourceTabs, pluginViewTabs, state.tabs, tabOrder, toolTabs]);
 
   const activeTab = tabs.find((tab) => tab.id === activeId);
   const activeWebTab =
@@ -592,7 +666,9 @@ export function WorkbenchProvider({
       activateTab,
       openToolTab,
       openPluginView,
+      openPluginResource,
       updatePluginViewParams,
+      updatePluginResourceLocation,
       requestFollowUp,
       clearFollowUp,
       navigate: navigateUrl,
@@ -620,6 +696,7 @@ export function WorkbenchProvider({
       navigateUrl,
       open,
       openPluginView,
+      openPluginResource,
       openToolTab,
       pendingFollowUp,
       reload,
@@ -631,6 +708,8 @@ export function WorkbenchProvider({
       tabs,
       toggle,
       tools,
+      updatePluginResourceLocation,
+      updatePluginViewParams,
       width,
       workspaceHost,
     ],

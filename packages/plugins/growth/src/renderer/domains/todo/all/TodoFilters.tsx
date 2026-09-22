@@ -1,13 +1,12 @@
 'use client';
 
-import { Input, Select, DatePicker, Row, Col } from '@sue/design-web-react';
+import { Button, Divider, Flex, Input, Select, DatePicker, Row, Col } from '@sue/design-web-react';
 import { Search } from 'lucide-react';
 import dayjs from 'dayjs';
 
 import { IMPORTANCE_MAP, URGENCY_MAP } from '../../../shared/constants';
 import { useTodoAllContext } from './context';
 import { TodoPageFilterVo } from '@true-north/vo';
-import { TableFilter } from '@true-north/plugin-ui';
 import { TodoStatus } from '@true-north/enum';
 
 const DatePickerRange = DatePicker.RangePicker;
@@ -17,14 +16,8 @@ export function TodoFilters() {
     useTodoAllContext();
 
   return (
-    <TableFilter
-      clearFilters={async () => {
-        await clearFilters();
-      }}
-      search={async () => {
-        await getTodoPage();
-      }}
-    >
+    <Flex container="full" className="w-full my-3">
+      <Flex container="fill">
       <Row gutter={[16, 16]}>
         <Col span={6}>
           <Input
@@ -111,6 +104,25 @@ export function TodoFilters() {
           </Select>
         </Col>
       </Row>
-    </TableFilter>
+      </Flex>
+      <Divider vertical style={{ height: '80px' }} />
+      <Flex container="fixed" vertical gap={16} className="h-full mx-3">
+        <Button
+          onClick={async () => {
+            await clearFilters();
+          }}
+        >
+          重置
+        </Button>
+        <Button
+          type="primary"
+          onClick={async () => {
+            await getTodoPage();
+          }}
+        >
+          查询
+        </Button>
+      </Flex>
+    </Flex>
   );
 }

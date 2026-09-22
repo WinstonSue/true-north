@@ -121,7 +121,7 @@ export type PluginContributions = {
   /**
    * 可寻址对象。全局 id 为 `{pluginId}.{localId}`。
    * 只声明 URI / 可选 `@`；不是页面目录，禁止 nameKey 与 load。
-   * 点开由 renderer `openResource` 返回 Hub location；宿主投影进 MCP 给模型读。
+   * 点开由 renderer `openResource` 返回 Hub location；宿主挂工作台标签，并投影进 MCP 给模型读。
    * 实现必须提供同名 `handles.resources` provider。
    */
   resources?: Record<string, ResourceContribution>;

@@ -8,6 +8,7 @@ import { useRendererPlatform } from '@true-north/plugin-sdk/renderer';
 import { useWorkbench } from './context';
 import { ToolStage } from './ToolStage';
 import { PluginViewStage } from './PluginViewStage';
+import { PluginResourceStage } from './PluginResourceStage';
 import { NewTabPicker } from './NewTabPicker';
 import { useBrowserOverlay } from './use-browser-overlay';
 import { snapNativeBrowserBounds } from '../../../service/browser/browser-visibility';
@@ -356,6 +357,10 @@ export function WorkbenchPanel() {
           ) : activeTab?.kind === 'plugin-view' ? (
             <ProductSurface id={productRef('workbench.view.plugin-stage')}>
               <PluginViewStage tab={activeTab} />
+            </ProductSurface>
+          ) : activeTab?.kind === 'plugin-resource' ? (
+            <ProductSurface id={productRef('workbench.view.plugin-stage')}>
+              <PluginResourceStage tab={activeTab} />
             </ProductSurface>
           ) : (
             <ProductSurface id={productRef('workbench.view.stage')}>

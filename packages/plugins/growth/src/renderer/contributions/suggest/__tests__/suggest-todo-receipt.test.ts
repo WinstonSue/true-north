@@ -10,11 +10,11 @@ test('old adopted payload still fills name date and spoken time', () => {
   const form = receiptFormFromPayload({
     adopted: true,
     title: '买米',
-    planned: '2026-09-19',
+    planned: '2026-12-19',
     note: '上午10点提醒',
   });
   assert.equal(form.name, '买米');
-  assert.equal(form.planDate, '2026-09-19');
+  assert.equal(form.planDate, '2026-12-19');
   assert.deepEqual(form.planTimeRange, ['10:00', '10:00']);
 });
 
@@ -23,8 +23,8 @@ test('submitted snapshot wins over original suggestion fields', () => {
     adopted: true,
     title: '买米',
     name: '买两袋米',
-    planned: '2026-09-19',
-    planDate: '2026-09-20',
+    planned: '2026-12-19',
+    planDate: '2026-12-20',
     plannedTime: '09:00',
     planStartTime: '14:00',
     planEndTime: '15:00',
@@ -35,7 +35,7 @@ test('submitted snapshot wins over original suggestion fields', () => {
     workflowDefinitionId: 'def-1',
   });
   assert.equal(form.name, '买两袋米');
-  assert.equal(form.planDate, '2026-09-20');
+  assert.equal(form.planDate, '2026-12-20');
   assert.deepEqual(form.planTimeRange, ['14:00', '15:00']);
   assert.equal(form.description, '确认后的描述');
   assert.equal(form.importance, 3);

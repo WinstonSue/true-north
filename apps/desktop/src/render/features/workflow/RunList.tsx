@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, Flex, Modal, Table, Tag, message } from '@sue/design-web-react';
+import { Button, Empty, Flex, Modal, Table, Tag, message } from '@sue/design-web-react';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
-import { EmptyState } from '@true-north/plugin-ui';
 import { WorkflowController } from '@true-north/web-service';
 import useLocale from '@/utils/useLocale';
 import styles from './style.module.less';
@@ -32,7 +31,7 @@ export function RunList() {
       <Flex vertical container="full" className={styles.page}>
         <Flex vertical container="fill" className={styles.body}>
           {!list.length ? (
-            <EmptyState description={t['workflow.runs.empty'] || '还没有流程实例'} />
+            <Empty description={t['workflow.runs.empty'] || '还没有流程实例'} />
           ) : (
             <Table
               className={styles.table}

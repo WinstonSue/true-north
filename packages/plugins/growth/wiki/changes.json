@@ -2,6 +2,84 @@
   "changes": [
     {
       "version": "v0.3.0",
+      "date": "2026-09-21",
+      "event": "changed",
+      "summary": "工作台加号仍不列出成长栏目；点会话里的目标、任务或待办名称在工作台打开那一条。",
+      "productStatus": "roadmap",
+      "feature": {
+        "key": "growth:module",
+        "scope": "module",
+        "name": "规划成长系统",
+        "wikiId": "growth",
+        "wikiTitle": "规划成长系统"
+      }
+    },
+    {
+      "version": "v0.3.0",
+      "date": "2026-09-20",
+      "event": "deprecated",
+      "summary": "侧栏今天清单不再列出待打卡习惯；当天习惯只在成长习惯列表就地打卡。",
+      "productStatus": "deprecated",
+      "feature": {
+        "key": "growth.habit:rule:today-checkin",
+        "scope": "rule",
+        "name": "今天可打卡在习惯列表",
+        "reference": "growth.habit.rule.today-checkin",
+        "wikiId": "growth.habit",
+        "wikiTitle": "习惯管理",
+        "parentName": "规划成长系统"
+      }
+    },
+    {
+      "version": "v0.3.0",
+      "date": "2026-09-20",
+      "event": "changed",
+      "summary": "全部任务可按关键字、计划日期、关联目标、重要程度、紧急程度和状态筛选。",
+      "productStatus": "roadmap",
+      "feature": {
+        "key": "growth.task:view:all",
+        "scope": "view",
+        "name": "全部任务",
+        "reference": "growth.task.view.all",
+        "wikiId": "growth.task",
+        "wikiTitle": "任务管理",
+        "parentName": "规划成长系统"
+      }
+    },
+    {
+      "version": "v0.3.0",
+      "date": "2026-09-20",
+      "event": "changed",
+      "summary": "待办统计不再承诺工作台执行概览；独立统计页仍废弃。",
+      "productStatus": "deprecated",
+      "feature": {
+        "key": "growth.todo:view:statistics",
+        "scope": "view",
+        "name": "待办统计",
+        "reference": "growth.todo.view.statistics",
+        "wikiId": "growth.todo",
+        "wikiTitle": "待办管理",
+        "parentName": "规划成长系统"
+      }
+    },
+    {
+      "version": "v0.3.0",
+      "date": "2026-09-20",
+      "event": "changed",
+      "summary": "任务统计不再承诺工作台执行概览；独立统计页仍废弃。",
+      "productStatus": "deprecated",
+      "feature": {
+        "key": "growth.task:view:statistics",
+        "scope": "view",
+        "name": "任务统计",
+        "reference": "growth.task.view.statistics",
+        "wikiId": "growth.task",
+        "wikiTitle": "任务管理",
+        "parentName": "规划成长系统"
+      }
+    },
+    {
+      "version": "v0.3.0",
       "date": "2026-09-17",
       "event": "changed",
       "summary": "待办建议确认后展示创建成功与该条详情，不再回到可编辑表单。",

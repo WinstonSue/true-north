@@ -11,7 +11,7 @@ import {
 } from '../src/index.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
-const FIRST_PARTY_PLUGIN_IDS = ['growth', 'expense', 'inventory', 'library'] as const;
+const FIRST_PARTY_PLUGIN_IDS = ['growth', 'expense', 'inventory', 'library', 'travel', 'accounts'] as const;
 
 const GoalDecomposeKey = 'growth.goalDecompose';
 const TaskDecomposeKey = 'growth.taskDecompose';
@@ -24,10 +24,16 @@ const INVENTORY_RESOURCE_ITEM = 'inventory.item';
 const INVENTORY_RESOURCE_LOCATION = 'inventory.location';
 const INVENTORY_RESOURCE_MOVEMENT = 'inventory.movement';
 const LIBRARY_RESOURCE_BOOKMARK = 'library.bookmark';
+const TRAVEL_RESOURCE_TRIP = 'travel.trip';
+const TRAVEL_RESOURCE_ITEM = 'travel.itineraryItem';
+const TRAVEL_RESOURCE_BOOKING = 'travel.booking';
+const TRAVEL_RESOURCE_ACTION = 'travel.action';
+const TRAVEL_RESOURCE_COST = 'travel.cost';
 const growthPaths = { root: '/plugins/growth' };
 const expensePaths = { root: '/plugins/expense' };
 const inventoryPaths = { root: '/plugins/inventory' };
 const libraryPaths = { root: '/plugins/library' };
+const travelPaths = { root: '/plugins/travel' };
 
 function manifestSource(pluginId: string) {
   return readFileSync(join(repoRoot, `packages/plugins/${pluginId}/src/manifest.ts`), 'utf8');
@@ -117,6 +123,8 @@ test('derived contribution ids stay namespaced', () => {
   assert.equal(expensePaths.root, '/plugins/expense');
   assert.equal(inventoryPaths.root, '/plugins/inventory');
   assert.equal(libraryPaths.root, '/plugins/library');
+  assert.equal(travelPaths.root, '/plugins/travel');
+  assert.equal(pluginPath('accounts'), '/plugins/accounts');
   assert.equal(GROWTH_RESOURCE_GOAL, 'growth.goal');
   assert.equal(GROWTH_RESOURCE_TASK, 'growth.task');
   assert.equal(GROWTH_RESOURCE_TODO, 'growth.todo');
@@ -125,17 +133,29 @@ test('derived contribution ids stay namespaced', () => {
   assert.equal(INVENTORY_RESOURCE_LOCATION, 'inventory.location');
   assert.equal(INVENTORY_RESOURCE_MOVEMENT, 'inventory.movement');
   assert.equal(LIBRARY_RESOURCE_BOOKMARK, 'library.bookmark');
+  assert.equal(TRAVEL_RESOURCE_TRIP, 'travel.trip');
+  assert.equal(TRAVEL_RESOURCE_ITEM, 'travel.itineraryItem');
+  assert.equal(TRAVEL_RESOURCE_BOOKING, 'travel.booking');
+  assert.equal(TRAVEL_RESOURCE_ACTION, 'travel.action');
+  assert.equal(TRAVEL_RESOURCE_COST, 'travel.cost');
 });
 
-test('first-party resources are declared and opened to Hub', () => {
+test('first-party resources are declared and opened by location', () => {
   const expected = {
     growth: [GROWTH_RESOURCE_GOAL, GROWTH_RESOURCE_TASK, GROWTH_RESOURCE_TODO],
     expense: [EXPENSE_RESOURCE_TRANSACTION],
     inventory: [INVENTORY_RESOURCE_ITEM, INVENTORY_RESOURCE_LOCATION, INVENTORY_RESOURCE_MOVEMENT],
     library: [LIBRARY_RESOURCE_BOOKMARK],
+    travel: [
+      TRAVEL_RESOURCE_TRIP,
+      TRAVEL_RESOURCE_ITEM,
+      TRAVEL_RESOURCE_BOOKING,
+      TRAVEL_RESOURCE_ACTION,
+      TRAVEL_RESOURCE_COST,
+    ],
   } as const;
 
-  for (const pluginId of FIRST_PARTY_PLUGIN_IDS) {
+  for (const pluginId of Object.keys(expected) as Array<keyof typeof expected>) {
     const src = manifestSource(pluginId);
     const renderer = rendererSource(pluginId);
     const contribution = readFileSync(
@@ -149,6 +169,9 @@ test('first-party resources are declared and opened to Hub', () => {
     assert.match(renderer, /openResource\(/);
     assert.match(renderer, /pluginId:/);
     assert.match(renderer, /location:/);
+    if (pluginId === 'growth') {
+      assert.match(renderer, /collection === 'todos'[\s\S]*id: parsed\.id/);
+    }
     assert.doesNotMatch(renderer, /views:\s*\{/);
     assert.doesNotMatch(renderer, /viewId:/);
     for (const id of expected[pluginId]) {
@@ -157,6 +180,16 @@ test('first-party resources are declared and opened to Hub', () => {
       assert.match(contribution, new RegExp(`${localId}:`));
     }
   }
+});
+
+test('accounts is a hub directory and does not publish resources or automation', () => {
+  const src = manifestSource('accounts');
+  const renderer = rendererSource('accounts');
+  assert.match(src, /hub:\s*\{\s*\}/);
+  assert.doesNotMatch(src, /resources:/);
+  assert.doesNotMatch(src, /workflow:/);
+  assert.doesNotMatch(src, /ai:/);
+  assert.doesNotMatch(renderer, /openResource/);
 });
 
 test('growth can register AI skills and mcp tools without an ai plugin', async () => {

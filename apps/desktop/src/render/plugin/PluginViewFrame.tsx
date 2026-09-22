@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   PluginRuntimeProvider,
   PluginViewRuntimeProvider,
-  hrefFromOpenRequest,
   useRendererPlatform,
   type PluginRendererContext,
   type PluginViewMode,
@@ -171,14 +170,19 @@ export function PluginViewFrame({
   );
 }
 
-export function navigatePluginResource(
-  navigate: ReturnType<typeof useNavigate>,
+export function openPluginResourceUri(
   platform: ReturnType<typeof useRendererPlatform>,
+  openPluginResource: (input: {
+    pluginId: string;
+    location: Record<string, string>;
+    title?: string;
+  }) => Promise<void> | void,
   uri?: string,
+  title?: string,
 ) {
   if (!uri) return false;
   const request = platform.openResource(uri);
   if (!request) return false;
-  navigate(hrefFromOpenRequest(request));
+  void openPluginResource({ pluginId: request.pluginId, location: request.location, title });
   return true;
 }

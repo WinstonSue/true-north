@@ -1,0 +1,18 @@
+{
+  "changes": [
+    {
+      "version": "v0.3.0",
+      "date": "2026-09-22",
+      "event": "introduced",
+      "summary": "账号管理提供本机账号目录，只保存账号和找回提示，不保管密码。",
+      "productStatus": "roadmap",
+      "feature": {
+        "key": "accounts:module",
+        "scope": "module",
+        "name": "账号管理",
+        "wikiId": "accounts",
+        "wikiTitle": "账号管理"
+      }
+    }
+  ]
+}

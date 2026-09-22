@@ -27,6 +27,8 @@ function featureFor(view: string) {
 
 export default function GrowthPageShell(props: PluginHubProps) {
   const [navOpen, setNavOpen] = useState(false);
+  const mode = props.mode || 'page';
+  const compact = mode === 'workbench';
   const view = props.location.view || 'todo';
   const Feature = featureFor(view);
   const params = useMemo(() => {
@@ -42,26 +44,30 @@ export default function GrowthPageShell(props: PluginHubProps) {
 
   return (
     <Flex container="full" className={styles.shell}>
-      <button
-        type="button"
-        className={styles.menuButton}
-        aria-label="打开导航"
-        onClick={() => setNavOpen(true)}
-      >
-        <PanelLeft size={16} />
-      </button>
-      {navOpen ? (
-        <button type="button" className={styles.backdrop} aria-label="关闭导航" onClick={() => setNavOpen(false)} />
-      ) : null}
-      <Flex container="fixed" className={`${styles.nav}${navOpen ? ` ${styles.navOpen}` : ''}`}>
-        <GrowthNavigation location={props.location} navigate={navigate} />
-      </Flex>
-      <Flex container="fill" className={styles.main}>
+      {compact ? null : (
+        <>
+          <button
+            type="button"
+            className={styles.menuButton}
+            aria-label="打开导航"
+            onClick={() => setNavOpen(true)}
+          >
+            <PanelLeft size={16} />
+          </button>
+          {navOpen ? (
+            <button type="button" className={styles.backdrop} aria-label="关闭导航" onClick={() => setNavOpen(false)} />
+          ) : null}
+          <Flex container="fixed" className={`${styles.nav}${navOpen ? ` ${styles.navOpen}` : ''}`}>
+            <GrowthNavigation location={props.location} navigate={navigate} />
+          </Flex>
+        </>
+      )}
+      <Flex container={compact ? 'full' : 'fill'} className={styles.main}>
         <PluginViewRuntimeProvider
           value={{
             snapshot: { viewId: viewIdForLocal(view), params },
             revision: 0,
-            mode: 'page',
+            mode,
             setParams: (next) => props.navigate({ ...next, view }),
           }}
         >

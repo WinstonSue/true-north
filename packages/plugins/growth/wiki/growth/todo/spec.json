@@ -178,7 +178,7 @@
     {
       "id": "growth.todo.view.statistics",
       "title": "待办统计",
-      "body": "待办统计已废弃；桌面端当前工作台提供待办执行概览，不再提供独立待办统计页。"
+      "body": "待办统计已废弃；不再提供独立待办统计页或工作台执行概览。"
     },
     {
       "id": "growth.todo.interaction",

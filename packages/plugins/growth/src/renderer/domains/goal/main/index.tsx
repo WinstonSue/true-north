@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Flex } from '@sue/design-web-react';
+import { Empty, Flex, Spin } from '@sue/design-web-react';
 import { useGoalContext } from '../context';
 import { GoalDetailProvider, GoalForeign } from '../form';
 import GoalMainHeader from './GoalMainHeader';
 import GoalOverview from './GoalOverview';
-import { EmptyState, LoadingState } from '@true-north/plugin-ui';
 import { DetailTabs } from '../../../ui';
 import styles from './style.module.less';
 
@@ -25,11 +24,19 @@ const GoalDetail: React.FC = () => {
   }, [selectedGoalId]);
 
   if (!selectedGoalId) {
-    return <EmptyState description="请从左侧选择一个目标查看详情" />;
+    return (
+      <Flex container="full" align="center" justify="center">
+        <Empty description="请从左侧选择一个目标查看详情" />
+      </Flex>
+    );
   }
 
   if (!selectedGoal) {
-    return <LoadingState />;
+    return (
+      <Flex container="full" align="center" justify="center">
+        <Spin />
+      </Flex>
+    );
   }
 
   return (

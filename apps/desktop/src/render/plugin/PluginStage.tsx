@@ -25,6 +25,7 @@ export function PluginStage() {
     <PluginRuntimeFrame pluginId={plugin.pluginId}>
       <Page
         location={location}
+        mode="page"
         navigate={(next) => navigate(hrefFromLocation(plugin.pluginId, next))}
       />
     </PluginRuntimeFrame>

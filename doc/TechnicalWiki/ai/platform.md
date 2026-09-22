@@ -3,7 +3,7 @@
 ```yaml
 document_meta:
   status: 'active'
-  last_updated: '2026-09-17'
+  last_updated: '2026-09-21'
 ```
 
 参见 [AI 域总览](./README.md)。通用 Desktop 分层不在此复述。协议细节见 [Plugin Platform](../plugin-platform.md)。
@@ -21,10 +21,10 @@ AI 会话与 Workbench 是宿主平台，不是插件。宿主维护单一聚合
 ## 2. 会话附件与消息引用
 
 - 会话保存 `attachments: [{ uri, label?, skill? }]`。`skill` 是 `{pluginId}.{localId}`，例如 `workflow.conflictAssist`。宿主会校验已注册 Skill，并把首轮提示写成明确路径 `skills/{pluginId}/{localId}/SKILL.md`。自由字符串不能改变权限；冲突会话由冲突资源 URI 启用。
-- 插件通过 `host.ai.start` 传入资源 URI。宿主只持久化/转发这些值，打开详情走 `platform.openResource(uri)` → Hub。
+- 插件通过 `host.ai.start` 传入资源 URI。宿主只持久化/转发这些值，打开详情走 `platform.openResource(uri)` → 工作台 Hub 标签。
 
-输入框 `@` 选中的资源写入**当前用户消息**的 `resourceLinks: [{ uri, label }]`，进入 Agent prompt 的名称与 URI；它不改会话级 `attachments`。消息上的资源 chip 同样经 `openResource(uri)` 打开对应插件页。
+输入框 `@` 选中的资源写入**当前用户消息**的 `resourceLinks: [{ uri, label }]`，进入 Agent prompt 的名称与 URI；它不改会话级 `attachments`。消息上的资源 chip 同样经 `openResource(uri)` 在工作台打开对应内容。
 
 ## 3. 入口
 
-插件 Hub 挂载 `handles.hub`，query 原样交给插件。Workbench 加号只列出 `newTabs`；会话建议走 `workspaces`。点资源一律 Hub：`openResource` 返回 `{ pluginId, location }`。
+插件 Hub 挂载 `handles.hub`，query 原样交给插件。Workbench 加号只列出 `newTabs`；会话建议走 `workspaces`。点资源由宿主挂工作台 Hub 标签：`openResource` 返回 `{ pluginId, location }`。侧栏进入插件仍走 Hub 路由。

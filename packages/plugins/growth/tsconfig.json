@@ -20,7 +20,20 @@
     "types": [
       "node"
     ],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@board/common": ["../../../../verd-scrolls/packages/engine/common/dist/index.d.ts"],
+      "@board/core": ["../../../../verd-scrolls/packages/engine/core/dist/index.d.ts"],
+      "@board/draw": ["../../../../verd-scrolls/packages/engine/draw/dist/index.d.ts"],
+      "@board/layouts": ["../../../../verd-scrolls/packages/engine/layouts/dist/index.d.ts"],
+      "@board/mind": ["../../../../verd-scrolls/packages/engine/mind/dist/index.d.ts"],
+      "@board/text": ["../../../../verd-scrolls/packages/engine/text/dist/index.d.ts"],
+      "@board/workflow": ["../../../../verd-scrolls/packages/engine/workflow/dist/index.d.ts"],
+      "@board/react": ["../../../../verd-scrolls/packages/react/board/dist/index.d.ts"],
+      "@board/react-mind": ["../../../../verd-scrolls/packages/react/mind/dist/index.d.ts"],
+      "@board/react-text": ["../../../../verd-scrolls/packages/react/text/dist/index.d.ts"],
+      "@board/react-workflow": ["../../../../verd-scrolls/packages/react/workflow/dist/index.d.ts"]
+    }
   },
   "include": [
     "src/**/*.ts",

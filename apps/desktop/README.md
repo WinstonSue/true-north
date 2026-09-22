@@ -15,6 +15,21 @@ pnpm --filter true-north-desktop test
 pnpm build:desktop
 ```
 
+## Verd 画布本地开发
+
+当前脑图与工作流画布通过 `@board/*@0.0.1` 消费，并由根
+`pnpm-workspace.yaml` 临时链接到相邻的 `../verd-scrolls` 仓库。首次安装或
+Verd 包结构变化后，在本仓库根目录执行：
+
+```bash
+pnpm verd:prepare
+pnpm install
+pnpm dev
+```
+
+开发服务器直接读取 Verd 的 `development` 源码入口，修改 Provider 后可热更新；
+桌面生产构建前仍应执行 `pnpm verd:prepare`，确保 `dist` 与源码一致。
+
 打包：
 
 ```bash

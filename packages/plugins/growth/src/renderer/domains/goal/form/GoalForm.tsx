@@ -159,7 +159,7 @@ export default function GoalForm() {
               readonly ||
               (parentGoal && parentGoal.type === GoalType.RESULT && (
                 <Flex align="flex-start" gap={4} className="text-xs text-orange-600 mt-1">
-                  <span>父目标是成果，子目标只能是成果</span>
+                  <span>父目标是指标，子目标只能是指标</span>
                 </Flex>
               )),
           }}
@@ -169,13 +169,13 @@ export default function GoalForm() {
               value={GoalType.VISION}
               disabled={readonly || !allowedTypes.includes(GoalType.VISION)}
             >
-              愿景
+              规划
             </Radio>
             <Radio
               value={GoalType.RESULT}
               disabled={readonly || !allowedTypes.includes(GoalType.RESULT)}
             >
-              成果
+              指标
             </Radio>
           </Radio.Group>
         </Item>

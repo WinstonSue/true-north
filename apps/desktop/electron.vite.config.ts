@@ -14,6 +14,7 @@ const currentFilePath = fileURLToPath(import.meta.url);
 const currentDirPath = path.dirname(currentFilePath);
 const srcDir = path.resolve(currentDirPath, 'src');
 const productWikiRoot = path.resolve(currentDirPath, '../../packages/product-wiki');
+const verdScrollsRoot = path.resolve(currentDirPath, '../../../verd-scrolls');
 const isProductDev = process.env.TN_DEV_PROFILE === 'product';
 const devProfile = isProductDev ? 'product' : 'lab';
 const watchMainProcess = process.env.TN_WATCH_MAIN === '1';
@@ -193,9 +194,11 @@ export default defineConfig({
   renderer: {
     server: {
       port: 8100,
+      strictPort: true,
       fs: {
         allow: [
           path.resolve(currentDirPath, '../..'),
+          verdScrollsRoot,
         ],
       },
     },
@@ -229,6 +232,27 @@ export default defineConfig({
       devSourcemap: true,
     },
     resolve: {
+      conditions:
+        process.env.NODE_ENV === 'production'
+          ? ['browser', 'module', 'import', 'default']
+          : ['development', 'browser', 'module', 'import', 'default'],
+      dedupe: [
+        'react',
+        'react-dom',
+        '@board/common',
+        '@board/core',
+        '@board/draw',
+        '@board/layouts',
+        '@board/mind',
+        '@board/react',
+        '@board/react-mind',
+        '@board/react-text',
+        '@board/react-workflow',
+        '@board/text',
+        '@board/workflow',
+        '@sue/design-web-react',
+        '@ant-design/icons',
+      ],
       alias: [
         {
           find: /^@\/(.*)$/,
@@ -237,6 +261,18 @@ export default defineConfig({
         {
           find: '@',
           replacement: path.resolve(srcDir, 'render'),
+        },
+        {
+          find: /^@sue\/design-web-react$/,
+          replacement: path.resolve(currentDirPath, '../../node_modules/@sue/design-web-react'),
+        },
+        {
+          find: /^@sue\/design-web-react\/locale\/(.*)$/,
+          replacement: path.resolve(currentDirPath, '../../node_modules/@sue/design-web-react/dist/locale/$1'),
+        },
+        {
+          find: /^@sue\/design-web-react\/dist\/(.*)$/,
+          replacement: path.resolve(currentDirPath, '../../node_modules/@sue/design-web-react/dist/$1'),
         },
         ...pluginSdkAliases,
         {
@@ -296,8 +332,52 @@ export default defineConfig({
         'mitt',
         'lodash-es',
         'marked',
+        '@board/react > classnames',
+        '@board/react > ahooks',
+        '@board/react > roughjs',
+        '@board/react > roughjs/bin/rough',
+        '@board/core > is-hotkey',
+        '@board/core > points-on-curve',
+        '@board/core > immer',
+        '@board/core > roughjs',
+        '@board/core > roughjs/bin/svg',
+        '@board/core > roughjs/bin/core',
+        '@board/draw > is-hotkey',
+        '@board/draw > points-on-curve',
+        '@board/common > is-hotkey',
+        '@board/common > lodash/throttle',
+        '@board/react-text > @tiptap/starter-kit',
+        '@board/react-text > @tiptap/extension-heading',
+        '@board/react-text > @tiptap/extension-bullet-list',
+        '@board/react-text > @tiptap/extension-ordered-list',
+        '@board/react-text > @tiptap/extension-list-item',
+        '@board/react-text > @tiptap/extension-table',
+        '@board/react-text > @tiptap/extension-table-row',
+        '@board/react-text > @tiptap/extension-table-cell',
+        '@board/react-text > @tiptap/extension-table-header',
+        '@board/react-text > @tiptap/extension-underline',
+        '@board/react-text > @tiptap/extension-placeholder',
+        '@board/react-text > @tiptap/extension-link',
+        '@board/react-text > @tiptap/extension-text-style',
+        '@board/react-text > @tiptap/extension-color',
+        '@board/react-text > @tiptap/extension-text-align',
+        '@board/react-text > @tiptap/react',
+        '@board/react-text > @tiptap/html',
       ],
-      exclude: ['@true-north/common-web-utils'],
+      exclude: [
+        '@board/common',
+        '@board/core',
+        '@board/draw',
+        '@board/layouts',
+        '@board/mind',
+        '@board/react',
+        '@board/react-mind',
+        '@board/react-text',
+        '@board/react-workflow',
+        '@board/text',
+        '@board/workflow',
+        '@true-north/common-web-utils',
+      ],
     },
   },
 });

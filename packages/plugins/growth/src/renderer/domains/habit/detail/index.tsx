@@ -9,8 +9,10 @@ import {
   message,
   Modal,
   Badge,
+  Empty,
+  Spin,
 } from '@sue/design-web-react';
-import { Check, Pause, Pencil, Play, Trash2, X } from 'lucide-react';
+import { Check, ChevronLeft, Pause, Pencil, Play, Trash2, X } from 'lucide-react';
 import { HabitService, TodoController, GoalController } from '../../../../client';
 import { HabitVo } from '@true-north/vo';
 import { HABIT_STATUS_OPTIONS } from '../constants';
@@ -21,7 +23,7 @@ import { CreateHabit } from '../components/CreateHabit';
 import { emitHabitChanged } from '../../../shared/events';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
-import { EmptyState, LoadingState, PageHeader, Surface } from '@true-north/plugin-ui';
+import { Surface } from '@true-north/plugin-ui';
 import { DetailTabs, drawerShellStyles } from '../../../ui';
 import { openGrowthDrawer } from '../../../runtime/drawer';
 import styles from './style.module.less';
@@ -163,25 +165,37 @@ export const HabitDetailPage: React.FC<{ id?: string }> = ({ id }) => {
   0;
 
   if (loading) {
-    return <LoadingState />;
+    return (
+      <Flex container="full" align="center" justify="center">
+        <Spin />
+      </Flex>
+    );
   }
 
   if (!habit) {
-    return <EmptyState description="习惯不存在或已被删除" />;
+    return (
+      <Flex container="full" align="center" justify="center">
+        <Empty description="习惯不存在或已被删除" />
+      </Flex>
+    );
   }
 
   return (
     <ProductSurface id={productRef('growth.habit.view.detail')}>
       <Flex vertical container="full" className={styles.page}>
-        <PageHeader
-          title={
-            <Flex align="center" gap={8}>
-              <span>{habit.name}</span>
-              <Badge status={statusConfig?.color as any} text={statusConfig?.label} />
-            </Flex>
-          }
-          onBack={() => openList()}
-          extra={
+        <Flex container="fixed" align="center" justify="space-between" gap={12} className={`w-full ${styles.header}`}>
+          <Flex align="center" gap={8} className={styles.lead}>
+            <Button type="text" icon={<ChevronLeft size={16} />} onClick={() => openList()}>
+              返回
+            </Button>
+            <h1 className={styles.title}>
+              <Flex align="center" gap={8}>
+                <span>{habit.name}</span>
+                <Badge status={statusConfig?.color as any} text={statusConfig?.label} />
+              </Flex>
+            </h1>
+          </Flex>
+          <div className={styles.extra}>
             <Space>
               {habit.status === HabitStatus.ACTIVE && (
                 <>
@@ -228,8 +242,8 @@ export const HabitDetailPage: React.FC<{ id?: string }> = ({ id }) => {
                 删除
               </Button>
             </Space>
-          }
-        />
+          </div>
+        </Flex>
         <Flex container="fill" className={styles.body}>
           <DetailTabs
             activeKey={activeTab}
@@ -348,7 +362,7 @@ export const HabitDetailPage: React.FC<{ id?: string }> = ({ id }) => {
                       ))}
                     </Flex>
                   ) : (
-                    <EmptyState description="暂无关联目标" />
+                    <Empty description="暂无关联目标" />
                   ),
               },
             ]}

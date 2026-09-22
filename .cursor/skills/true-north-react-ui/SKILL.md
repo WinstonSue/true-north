@@ -18,7 +18,7 @@ Import source is always `@sue/design-web-react`. Never copy Vue APIs.
 | Layer | Owner | Use for |
 | --- | --- | --- |
 | Component / token / generic scene | Sue skills | Form.Item, Card, Tag, Flex `full/fixed/fill`, list-filter, form-basic, `ContextMenu` |
-| Application shell | `@true-north/plugin-ui` | `TabsPage`, `DefaultPage`, `PageHeader`, `FilterBar`, `Surface`, `SettingsGroup`, `EmptyState` |
+| Application shell | `@true-north/plugin-ui` | `Surface` |
 | Domain chrome | plugin-local (e.g. `GrowthPage`) | Plugin nav, domain tokens like `--growth-*` |
 | Product facts | `write-product-wiki` | Routes, views, rules — not layout or color |
 
@@ -29,18 +29,19 @@ Right-click command menus use `ContextMenu` from `@sue/design-web-react` (`menu=
 ## Page types
 
 **Tabbed list** (`layout-flex` + `list-filter`):
-- Outer `TabsPage`. Put create/actions in `TabsPage.extra` **or** inner `FilterBar.extra`, never both a tab title and a duplicate page title.
-- Body: `Flex vertical container="full"` → `FilterBar` (`fixed`) → `Flex container="fill"` for `Table` / `EmptyState`.
+- Outer `Tabs` from `@sue/design-web-react` (`activeKey`, `onChange`, `items`, `destroyOnHidden`). Put create/actions in `tabBarExtraContent` **or** the right side of the fixed filter row, never both a tab title and a duplicate page title. Give the tabs root a bounded height so inner `Flex container="full"` lists still fill.
+- Body: `Flex vertical container="full"` → `Flex container="fixed"` for filters → `Flex container="fill"` for `Table` / `Empty`.
 - Parent must have height. Do not use `calc(100vh - Npx)`.
 - Status and type use `Tag` / `Badge`. Amounts use `--sue-color-success` / `--sue-color-error`.
 
 **Settings / rules form** (`form-basic`):
-- Constrained column (`SettingsGroup` max-width 720). Fill remaining canvas with page background, not stretched controls.
-- Labels via `Form.Item`. Section groups via `Card` or `SettingsGroup`. Help text via `Form.Item extra` or `--sue-color-text-secondary`.
+- Constrained column (max-width 720 on the page). Fill remaining canvas with page background, not stretched controls.
+- Labels via `Form.Item`. Section groups via `Card`. Help text via `Form.Item extra` or `--sue-color-text-secondary`.
 - Dynamic lists: `Form.List` or a `Space` row; dashed add buttons `style={{ alignSelf: 'flex-start' }}`, never full-bleed.
+- Page title and back are a `Flex` row plus `Button` on that page. Do not wrap them in `@true-north/plugin-ui`.
 
 **Appearance-like settings**:
-- Reuse `SettingsGroup` / `SettingsRow`. Add a short lead. Do not add decorative color.
+- Group rows in `Card` inside the 720px column. Add a short lead. Do not add decorative color.
 
 ## Tokens
 
@@ -69,9 +70,9 @@ Before finishing a UI change, exercise the real page (Electron/dev). Check:
 | --- | --- | --- |
 | Notify unlabeled stacks / full-width dashed buttons | Sue spec unused | `Form.Item`, `Card`, constrained `Button` |
 | Workflow sparse table, plain `published` | Sue spec unused | `layout-flex` + `Tag` |
-| Duplicate “定义” / “账单” titles | True North | `TabsPage` / `FilterBar.extra` only |
+| Duplicate “定义” / “账单” titles | True North | `Tabs` `tabBarExtraContent` or the filter row's right side only |
 | i18n key as workflow title, duplicate template rows | True North data | resolve `t[nameKey]`; serialize import + unique `sourceTemplateKey` |
 | Expense EN placeholders, `#52c41a` | True North + Sue tokens | locale.t + `--sue-color-*` |
-| Appearance empty-looking card | True North density | lead copy; keep settings group |
+| Appearance empty-looking card | True North density | lead copy; constrain the settings column to 720px |
 
-Do not ask Sue for PageHeader/FilterBar. Promote repeated host/plugin shells into `@true-north/plugin-ui`.
+Title and back stay on the page as `Flex` + `Button`. Filter rows and empty/loading states stay as `Flex`, `Empty`, and `Spin` from `@sue/design-web-react`.

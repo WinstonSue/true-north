@@ -1,13 +1,12 @@
 'use client';
 
-import { Input, Select, DatePicker, Row, Col } from '@sue/design-web-react';
+import { Button, Divider, Flex, Input, Select, DatePicker, Row, Col } from '@sue/design-web-react';
 import { Search } from 'lucide-react';
 import dayjs from 'dayjs';
 
 import { IMPORTANCE_MAP, URGENCY_MAP } from '../../../shared/constants';
 import { TaskPageFilterVo } from '@true-north/vo';
 import { useTaskAllContext } from './context';
-import { TableFilter } from '@true-north/plugin-ui';
 import { TaskStatus } from '@true-north/enum';
 import GoalTreeSelector from '../../goal/GoalTreeSelector';
 
@@ -18,14 +17,8 @@ export function TaskFilters() {
     useTaskAllContext();
 
   return (
-    <TableFilter
-      clearFilters={async () => {
-        await clearFilters();
-      }}
-      search={async () => {
-        await getTaskPage();
-      }}
-    >
+    <Flex container="full" className="w-full my-3">
+      <Flex container="fill">
       <Row gutter={[16, 16]}>
         <Col span={6}>
           <Input
@@ -126,6 +119,25 @@ export function TaskFilters() {
           </Select>
         </Col>
       </Row>
-    </TableFilter>
+      </Flex>
+      <Divider vertical style={{ height: '80px' }} />
+      <Flex container="fixed" vertical gap={16} className="h-full mx-3">
+        <Button
+          onClick={async () => {
+            await clearFilters();
+          }}
+        >
+          重置
+        </Button>
+        <Button
+          type="primary"
+          onClick={async () => {
+            await getTaskPage();
+          }}
+        >
+          查询
+        </Button>
+      </Flex>
+    </Flex>
   );
 }

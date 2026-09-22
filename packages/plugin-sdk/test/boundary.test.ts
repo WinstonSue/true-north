@@ -63,7 +63,7 @@ test('plugins do not import desktop aliases, host source, or central domain web-
 test('host only imports first-party plugins from the registry and loader maps', () => {
   const result = rg([
     '-n',
-    "from ['\"]@true-north/plugin-(growth|expense|inventory|library)/",
+    "from ['\"]@true-north/plugin-(growth|expense|inventory|library|travel|accounts)/",
     'apps/desktop/src',
   ]);
   const lines = result
@@ -82,7 +82,7 @@ test('host only imports first-party plugins from the registry and loader maps', 
 test('main process plugin host does not import renderer implementations', () => {
   const result = rg([
     '-n',
-    "plugin-(growth|expense|inventory|library)/renderer",
+    "plugin-(growth|expense|inventory|library|travel|accounts)/renderer",
     'apps/desktop/src/main',
     'apps/desktop/src/plugin',
     'apps/desktop/src/service',
@@ -130,7 +130,7 @@ test('host database no longer registers plugin entities', () => {
 test('host services do not import plugin entity modules', () => {
   const result = rg([
     '-n',
-    "from ['\"]@true-north/plugin-(growth|expense|inventory|library)",
+    "from ['\"]@true-north/plugin-(growth|expense|inventory|library|travel|accounts)",
     'apps/desktop/src/service',
   ]);
   assert.equal(result.trim(), '');

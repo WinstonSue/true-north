@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Flex, Input, Modal, Select, Table, Tag, message } from '@sue/design-web-react';
+import { Button, Empty, Flex, Input, Modal, Select, Table, Tag, message } from '@sue/design-web-react';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
-import { EmptyState, FilterBar } from '@true-north/plugin-ui';
 import { WorkflowController } from '@true-north/web-service';
 import type { WorkflowDefinitionGraph } from '@true-north/plugin-contract';
 import { Plus } from 'lucide-react';
@@ -86,27 +85,26 @@ export function DefinitionList() {
   return (
     <ProductSurface id={productRef('workflow.view.definitions')}>
       <Flex vertical container="full" className={styles.page}>
-        <FilterBar
-          extra={
-            <Flex gap={8}>
-              <Button onClick={fromTemplate}>{t['workflow.definitions.fromTemplate'] || '从模板创建'}</Button>
-              <Button type="primary" icon={<Plus size={14} />} onClick={() => navigate('/workflow/definitions/new')}>
-                {t['workflow.definitions.create'] || '新建'}
-              </Button>
-            </Flex>
-          }
-        >
-          <Input
-            allowClear
-            style={{ width: 240 }}
-            placeholder={t['workflow.definitions.search'] || '搜索流程'}
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-          />
-        </FilterBar>
+        <Flex container="fixed" align="center" justify="space-between" gap={12} className="w-full px-5">
+          <Flex align="center" gap={8} wrap>
+            <Input
+              allowClear
+              style={{ width: 240 }}
+              placeholder={t['workflow.definitions.search'] || '搜索流程'}
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+            />
+          </Flex>
+          <Flex gap={8}>
+            <Button onClick={fromTemplate}>{t['workflow.definitions.fromTemplate'] || '从模板创建'}</Button>
+            <Button type="primary" icon={<Plus size={14} />} onClick={() => navigate('/workflow/definitions/new')}>
+              {t['workflow.definitions.create'] || '新建'}
+            </Button>
+          </Flex>
+        </Flex>
         <Flex vertical container="fill" className={styles.body}>
           {!visible.length ? (
-            <EmptyState
+            <Empty
               description={
                 keyword.trim()
                   ? t['workflow.definitions.emptySearch'] || '没有匹配的流程'

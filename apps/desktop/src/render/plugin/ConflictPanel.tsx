@@ -1,7 +1,6 @@
-import { Button, Flex } from '@sue/design-web-react';
+import { Button, Empty, Flex } from '@sue/design-web-react';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
-import { EmptyState } from '@true-north/plugin-ui';
 import { HOST_AI_START, HOST_WORKFLOW_OPEN_PENDING } from '@true-north/plugin-sdk';
 import { useHostActions } from '@true-north/plugin-sdk/renderer';
 import { WorkflowController } from '@true-north/web-service';
@@ -43,7 +42,7 @@ export function ConflictPanel() {
       <Flex vertical container="full" className={styles.page}>
         <Flex vertical container="fill" className={styles.body} gap={16}>
           {!tickets.length && !pending.length ? (
-            <EmptyState description={t['workflow.issues.empty'] || '没有待处理的确认或冲突'} />
+            <Empty description={t['workflow.issues.empty'] || '没有待处理的确认或冲突'} />
           ) : null}
           {pending.map((item) => (
             <Flex key={item.edgeId} vertical gap={8} className={styles.issueCard}>

@@ -1,0 +1,95 @@
+{
+  "id": "accounts",
+  "kind": "page",
+  "title": "账号管理",
+  "parentId": "plugins",
+  "route": "/plugins/accounts",
+  "productStatus": "roadmap",
+  "views": [
+    {
+      "id": "list",
+      "name": "账号列表",
+      "scenario": "按平台、账号或标签查找本地账号，并打开登录页",
+      "productStatus": "roadmap",
+      "reference": "accounts.view.list"
+    },
+    {
+      "id": "editor",
+      "name": "账号记录",
+      "scenario": "新建、查看或编辑一条账号，并在明确操作后显示找回提示",
+      "productStatus": "roadmap",
+      "reference": "accounts.view.editor"
+    }
+  ],
+  "rules": [
+    {
+      "id": "no-password-custody",
+      "name": "不保管密码",
+      "description": "账号管理没有密码字段，也不接受以密码、验证码、密钥等名字写入的内容。",
+      "views": ["editor"],
+      "reference": "accounts.rule.no-password-custody",
+      "productStatus": "roadmap"
+    },
+    {
+      "id": "hint-minimal-exposure",
+      "name": "提示默认不展示",
+      "description": "列表、筛选和搜索不返回、不展示找回提示。只有用户在当前记录里明确查看或编辑时才读取。",
+      "views": ["list", "editor"],
+      "reference": "accounts.rule.hint-minimal-exposure",
+      "productStatus": "roadmap"
+    },
+    {
+      "id": "plaintext-local-boundary",
+      "name": "本机明文边界",
+      "description": "找回提示只保存在本机，当前版本不加密。这不能防止设备失陷、其他程序读取数据库，或用户把真实密码写进提示。",
+      "views": ["editor"],
+      "reference": "accounts.rule.plaintext-local-boundary",
+      "productStatus": "roadmap"
+    },
+    {
+      "id": "no-automation-export",
+      "name": "提示不进入其它流程",
+      "description": "一期提示不进入会话、流程、资源引用、导入导出或剪贴板。",
+      "views": ["list", "editor"],
+      "reference": "accounts.rule.no-automation-export",
+      "productStatus": "roadmap"
+    }
+  ],
+  "references": [
+    {
+      "id": "accounts.overview",
+      "title": "目标与价值",
+      "body": "账号管理从插件页进入，用来记住某个平台用哪个账号、从哪里登录、忘记时凭什么线索找回。它不是密码管理器，不能从这里取出密码。"
+    },
+    {
+      "id": "accounts.view.list",
+      "title": "账号列表",
+      "body": "列表显示平台、账号标识、标签、登录网址和更新时间。可以按平台、账号标识和标签查找。搜索不会拿找回提示做匹配。同一平台可以保存多个账号。"
+    },
+    {
+      "id": "accounts.view.editor",
+      "title": "账号记录",
+      "body": "新建和编辑时填写平台、账号标识、登录网址、标签和找回提示。提示区域始终说明：数据在本机、当前不加密，不要填写真实密码。提示不为空时，要确认这不是密码正文后才能保存。查看时提示默认未读取，点显示后才出现，关闭后不再留在页面上。"
+    },
+    {
+      "id": "accounts.rule.no-password-custody",
+      "title": "不保管密码",
+      "body": "这里没有密码栏。如果把内容放进密码、验证码或密钥这样的字段，保存会被拒绝。"
+    },
+    {
+      "id": "accounts.rule.hint-minimal-exposure",
+      "title": "提示默认不展示",
+      "body": "账号列表里看不到找回提示。搜索和筛选也不使用提示。只有打开这一条并选择显示或编辑时，才会读取它。"
+    },
+    {
+      "id": "accounts.rule.plaintext-local-boundary",
+      "title": "本机明文边界",
+      "body": "提示写在本机，当前版本没有加密。别人拿到这台电脑或这份数据库时，不能靠这个版本保证提示仍然保密。把真实密码写进提示，也不会变成安全保存。"
+    },
+    {
+      "id": "accounts.rule.no-automation-export",
+      "title": "提示不进入其它流程",
+      "body": "账号管理这一期不把提示交给会话、流程、资源引用、导入导出或复制。页面里也没有这些入口。"
+    }
+  ]
+}

@@ -50,7 +50,7 @@ export const useGoalFormConstraints = (parentGoal: GoalVo) => {
   function updateByConstraints(goalFormData: GoalFormData) {
     const updates: Partial<typeof goalFormData> = {};
 
-    // 检查父目标是否为成果指标
+    // 检查父目标是否为指标
     if (parentGoal.startAt && parentGoal.endAt) {
       if (
         (goalFormData.planTimeRange[0] && dayjs(goalFormData.planTimeRange[0]).isBefore(dayjs(parentGoal.startAt))) ||

@@ -224,7 +224,7 @@ TaskService.delete(id: string): Promise<void>
 
 ```
 TaskPage
-  └── TabsPage
+  └── Tabs
       ├── TaskWeek      # 当前任务
       ├── TaskCalendar  # 任务日历
       └── TaskAll       # 全部任务

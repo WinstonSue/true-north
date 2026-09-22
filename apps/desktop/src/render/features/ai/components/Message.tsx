@@ -19,7 +19,7 @@ type MessageProps = {
 type MessagePartsProps = {
   message: MessageVo;
   streaming?: boolean;
-  onOpenResource?: (uri: string) => void;
+  onOpenResource?: (uri: string, title?: string) => void;
   onOpenWorkspace?: (messageId: string, workspaceId?: string) => void;
 };
 
@@ -47,7 +47,7 @@ export function MessageTextPart({
 }: {
   part: AiTextPartVo;
   showCursor?: boolean;
-  onOpenResource?: (uri: string) => void;
+  onOpenResource?: (uri: string, title?: string) => void;
 }) {
   const resourceLinks = part.resourceLinks || [];
   const entityLinks = part.entityLinks || [];
@@ -61,7 +61,7 @@ export function MessageTextPart({
           key={`resource-${segment.uri}-${index}`}
           type="button"
           className={styles.entityLink}
-          onClick={() => onOpenResource?.(segment.uri)}
+          onClick={() => onOpenResource?.(segment.uri, segment.label)}
         >
           @{segment.label}
         </button>
@@ -88,7 +88,7 @@ export function MessageTextPart({
               key={link.uri}
               type="button"
               className={styles.entityLink}
-              onClick={() => onOpenResource?.(link.uri)}
+              onClick={() => onOpenResource?.(link.uri, link.label)}
             >
               @{link.label}
             </button>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Flex, message } from '@sue/design-web-react';
+import { ChevronLeft } from 'lucide-react';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
-import { PageHeader } from '@true-north/plugin-ui';
 import { WorkflowController } from '@true-north/web-service';
 import { emptyWorkflowGraph, type WorkflowDefinitionGraph } from '@true-north/plugin-contract';
 import { CanvasEditor } from './CanvasEditor';
@@ -80,26 +80,28 @@ export function DefinitionEditor() {
     <DefinitionDraftProvider value={{ draft, setDraft, catalog }}>
       <ProductSurface id={productRef('workflow.editor.view.editor')}>
         <Flex vertical container="full" className={styles.editor}>
-          <PageHeader
-            title={t[draft.title] || draft.title || t['workflow.editor.new'] || '新建流程'}
-            onBack={() => navigate('/workflow')}
-            extra={
-              <Flex gap={8} align="center">
-                <Button type={mode === 'wizard' ? 'primary' : 'default'} onClick={() => setMode('wizard')}>
-                  {t['workflow.editor.wizard'] || '向导'}
-                </Button>
-                <Button type={mode === 'canvas' ? 'primary' : 'default'} onClick={() => setMode('canvas')}>
-                  {t['workflow.editor.canvas'] || '画布'}
-                </Button>
-                <Button loading={busy} onClick={() => void save()}>
-                  {t['workflow.editor.save'] || '保存草稿'}
-                </Button>
-                <Button type="primary" loading={busy} onClick={() => void publish()}>
-                  {t['workflow.editor.publish'] || '发布'}
-                </Button>
-              </Flex>
-            }
-          />
+          <Flex container="fixed" align="center" justify="space-between" gap={12} className={`w-full ${styles.header}`}>
+            <Flex align="center" gap={8} className={styles.lead}>
+              <Button type="text" icon={<ChevronLeft size={16} />} onClick={() => navigate('/workflow')}>
+                返回
+              </Button>
+              <h1 className={styles.title}>{t[draft.title] || draft.title || t['workflow.editor.new'] || '新建流程'}</h1>
+            </Flex>
+            <Flex gap={8} align="center" className={styles.extra}>
+              <Button type={mode === 'wizard' ? 'primary' : 'default'} onClick={() => setMode('wizard')}>
+                {t['workflow.editor.wizard'] || '向导'}
+              </Button>
+              <Button type={mode === 'canvas' ? 'primary' : 'default'} onClick={() => setMode('canvas')}>
+                {t['workflow.editor.canvas'] || '画布'}
+              </Button>
+              <Button loading={busy} onClick={() => void save()}>
+                {t['workflow.editor.save'] || '保存草稿'}
+              </Button>
+              <Button type="primary" loading={busy} onClick={() => void publish()}>
+                {t['workflow.editor.publish'] || '发布'}
+              </Button>
+            </Flex>
+          </Flex>
           <Flex
             vertical
             container="fill"

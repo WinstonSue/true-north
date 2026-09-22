@@ -1,9 +1,12 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { Button, Dropdown, Space } from '@sue/design-web-react';
 import { HOST_AI_START } from '@true-north/plugin-sdk';
 import { useHostActions, usePluginViewRuntime, usePluginViewState } from '@true-north/plugin-sdk/renderer';
 import { ChevronDown, Plus } from 'lucide-react';
+import { TodoRelatedType } from '@true-north/enum';
+import { TodoService } from '../../../client';
 import { useTodoDetail } from './detail';
 import { AgendaProvider, useAgendaDate } from '../../shared/agenda/context';
 import { todoViewCodec } from '../../../contract/view-state';
@@ -13,6 +16,45 @@ import TodoAll from './all';
 import { GrowthPage } from '../../ui/GrowthPage';
 import { CompactViewNav } from '../../ui/CompactViewNav';
 import { compactNavItems, usesCompactNav } from '../../shared/navigation';
+
+function TodoDeepLink() {
+  const [state, setState] = usePluginViewState(todoViewCodec);
+  const { openEditDrawer } = useTodoDetail();
+  const openedId = useRef<string | undefined>();
+
+  useEffect(() => {
+    const id = state.id;
+    if (!id || openedId.current === id) return;
+    openedId.current = id;
+    let cancelled = false;
+    void (async () => {
+      const todo =
+        (await TodoService.find(TodoRelatedType.NONE, id, { silent: true }).catch(() => undefined)) ??
+        (await TodoService.find(TodoRelatedType.IS_REPEAT, id, { silent: true }).catch(() => undefined));
+      if (cancelled) return;
+      if (!todo) {
+        openedId.current = undefined;
+        setState((prev) => ({ ...prev, id: undefined }));
+        return;
+      }
+      openEditDrawer({
+        contentProps: {
+          todo,
+          afterSubmit: async () => undefined,
+          onClose: async () => {
+            openedId.current = undefined;
+            setState((prev) => ({ ...prev, id: undefined }));
+          },
+        },
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [openEditDrawer, setState, state.id]);
+
+  return null;
+}
 
 function TodoPageContent() {
   const { mode } = usePluginViewRuntime();
@@ -66,6 +108,7 @@ function TodoPageContent() {
         ) : null
       }
     >
+      <TodoDeepLink />
       {state.tab === 'calendar' ? <TodoCalendar /> : null}
       {state.tab === 'all' ? <TodoAll /> : null}
       {state.tab === 'today' ? <TodoToday /> : null}

@@ -6,6 +6,8 @@ export const firstPartyMainLoaders = {
   expense: () => import('@true-north/plugin-expense/main'),
   inventory: () => import('@true-north/plugin-inventory/main'),
   library: () => import('@true-north/plugin-library/main'),
+  travel: () => import('@true-north/plugin-travel/main'),
+  accounts: () => import('@true-north/plugin-accounts/main'),
 } as const satisfies Record<FirstPartyPluginId, NonNullable<PluginDescriptor['loadMain']>>;
 
 export function firstPartyMainDescriptors(): PluginDescriptor[] {

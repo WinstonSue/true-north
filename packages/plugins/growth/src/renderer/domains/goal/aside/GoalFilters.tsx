@@ -70,8 +70,8 @@ const GoalFilters: React.FC = () => {
             }}
             className={styles.filterControl}
           >
-            <Select.Option value={GoalType.VISION}>愿景</Select.Option>
-            <Select.Option value={GoalType.RESULT}>成果</Select.Option>
+            <Select.Option value={GoalType.VISION}>规划</Select.Option>
+            <Select.Option value={GoalType.RESULT}>指标</Select.Option>
           </Select>
         </Col>
         <Col span={12}>

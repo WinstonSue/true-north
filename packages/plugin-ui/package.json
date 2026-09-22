@@ -15,11 +15,7 @@
   "peerDependencies": {
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
-    "react-router-dom": "^6.25.1",
     "@sue/design-web-react": ">=0.0.5",
     "lucide-react": "*"
-  },
-  "dependencies": {
-    "clsx": "^2.1.1"
   }
 }

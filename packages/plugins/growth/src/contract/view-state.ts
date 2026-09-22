@@ -1,7 +1,7 @@
 import type { ViewStateCodec } from '@true-north/plugin-sdk';
 import { growthViewDefinitions } from './view-definitions.ts';
 
-export type TodoViewState = { tab: (typeof growthViewDefinitions.todo.routeTabs)[number] };
+export type TodoViewState = { tab: (typeof growthViewDefinitions.todo.routeTabs)[number]; id?: string };
 export type TaskViewState = { tab: (typeof growthViewDefinitions.task.routeTabs)[number]; id?: string };
 export type HabitViewState = { tab: (typeof growthViewDefinitions.habit.routeTabs)[number]; id?: string };
 export type GoalViewState = { tab: (typeof growthViewDefinitions.goal.routeTabs)[number]; id?: string };
@@ -16,8 +16,16 @@ const habitDef = growthViewDefinitions.habit;
 const goalDef = growthViewDefinitions.goal;
 
 export const todoViewCodec: ViewStateCodec<TodoViewState> = {
-  decode: (params) => ({ tab: tabOf(params.tab, todoDef.routeTabs, todoDef.defaultTab) }),
-  encode: (state) => (state.tab && state.tab !== todoDef.defaultTab ? { tab: state.tab } : {}),
+  decode: (params) => ({
+    tab: tabOf(params.tab, todoDef.routeTabs, todoDef.defaultTab),
+    id: params.id || undefined,
+  }),
+  encode: (state) => {
+    const params: Record<string, string> = {};
+    if (state.tab && state.tab !== todoDef.defaultTab) params.tab = state.tab;
+    if (state.id) params.id = state.id;
+    return params;
+  },
 };
 
 export const taskViewCodec: ViewStateCodec<TaskViewState> = {

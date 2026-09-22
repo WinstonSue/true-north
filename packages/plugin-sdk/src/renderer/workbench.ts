@@ -19,6 +19,11 @@ export type WorkbenchRuntimeValue = {
   toggle: () => void;
   openToolTab: (input: unknown) => Promise<void> | void;
   openPluginView: (input: { viewId: string; params?: Record<string, string> }) => Promise<void> | void;
+  openPluginResource: (input: {
+    pluginId: string;
+    location: Record<string, string>;
+    title?: string;
+  }) => Promise<void> | void;
   pendingFollowUp: { conversationId: string; text: string } | null;
   clearFollowUp: () => void;
   tools: WorkbenchToolRegistry;

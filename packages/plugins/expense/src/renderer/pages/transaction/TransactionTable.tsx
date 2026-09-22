@@ -7,7 +7,7 @@ import { useExpenses } from '../context';
 import { DEFAULT_CATEGORIES } from '../constants';
 import type { TransactionVo } from '@true-north/vo';
 
-export default function TransactionTable() {
+export default function TransactionTable(props: { focusId?: string }) {
   const { locale } = usePluginRuntime();
   const { transactionList } = useExpenses();
 
@@ -72,6 +72,10 @@ export default function TransactionTable() {
       rowKey="id"
       pagination={false}
       locale={{ emptyText: locale.t('expense.transaction.empty') }}
+      onRow={(record) => ({
+        style: record.id === props.focusId ? { background: 'var(--sue-color-primary-bg)' } : undefined,
+        'data-transaction-id': record.id,
+      })}
     />
   );
 }

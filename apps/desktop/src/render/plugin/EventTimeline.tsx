@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, DatePicker, Flex, Input, Select } from '@sue/design-web-react';
+import { Button, DatePicker, Empty, Flex, Input, Select } from '@sue/design-web-react';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
-import { EmptyState, FilterBar } from '@true-north/plugin-ui';
 import { useRendererPlatform } from '@true-north/plugin-sdk/renderer';
-import { navigatePluginResource } from './PluginViewFrame';
+import { openPluginResourceUri } from './PluginViewFrame';
+import { useWorkbench } from '@/features/workbench';
 import dayjs from 'dayjs';
 import useLocale from '@/utils/useLocale';
 import styles from './EventTimeline.module.less';
@@ -21,8 +20,8 @@ type EventRow = {
 
 export function EventTimeline({ embedded = false }: { embedded?: boolean }) {
   const t = useLocale();
-  const navigate = useNavigate();
   const platform = useRendererPlatform();
+  const { openPluginResource } = useWorkbench();
   const [list, setList] = useState<EventRow[]>([]);
   const [keyword, setKeyword] = useState('');
   const [pluginId, setPluginId] = useState<string>();
@@ -74,13 +73,13 @@ export function EventTimeline({ embedded = false }: { embedded?: boolean }) {
           <strong>{String(item.display?.title || item.type)}</strong>
           <span className={styles.time}>{dayjs(item.occurredAt).format('YYYY-MM-DD HH:mm')}</span>
           {item.sourceUri ? (
-            <Button size="small" onClick={() => navigatePluginResource(navigate, platform, item.sourceUri)}>
+            <Button size="small" onClick={() => openPluginResourceUri(platform, openPluginResource, item.sourceUri, String(item.display?.title || item.type))}>
               {item.sourceUri}
             </Button>
           ) : null}
         </Flex>
       ))}
-      {!list.length ? <EmptyState description={t['plugins.hub.emptyEvents']} /> : null}
+      {!list.length ? <Empty description={t['plugins.hub.emptyEvents']} /> : null}
     </Flex>
   );
 
@@ -88,7 +87,7 @@ export function EventTimeline({ embedded = false }: { embedded?: boolean }) {
     <ProductSurface id={productRef('workflow.view.events')}>
       {embedded ? (
         <Flex vertical container="full" className={styles.page}>
-          <FilterBar>{filters}</FilterBar>
+          <Flex container="fixed" align="center" gap={8} wrap className="w-full px-5">{filters}</Flex>
           <Flex vertical container="fill" className={styles.body}>
             {listBody}
           </Flex>

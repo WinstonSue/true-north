@@ -29,12 +29,24 @@ overrides:
   '@types/node': 22.13.0
   esbuild: 0.25.12
   vite: 5.4.15
+  '@board/common': link:../verd-scrolls/packages/engine/common
+  '@board/core': link:../verd-scrolls/packages/engine/core
+  '@board/draw': link:../verd-scrolls/packages/engine/draw
+  '@board/layouts': link:../verd-scrolls/packages/engine/layouts
+  '@board/mind': link:../verd-scrolls/packages/engine/mind
+  '@board/text': link:../verd-scrolls/packages/engine/text
+  '@board/workflow': link:../verd-scrolls/packages/engine/workflow
+  '@board/react': link:../verd-scrolls/packages/react/board
+  '@board/react-mind': link:../verd-scrolls/packages/react/mind
+  '@board/react-text': link:../verd-scrolls/packages/react/text
+  '@board/react-workflow': link:../verd-scrolls/packages/react/workflow
   '@sue/design-web-react>dayjs': ^1.11.13
   '@sue/design-web-react>@ant-design/colors': ^8.0.1
   '@sue/design-web-react>@ant-design/fast-color': ^3.0.1
   '@sue/design-web-react>lucide-react': ^1.47.0
 
 allowBuilds:
+  '@parcel/watcher': true
   '@swc/core': true
   electron: true
   electron-winstaller: true

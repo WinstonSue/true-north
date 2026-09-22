@@ -7,6 +7,10 @@ import { ConfigProvider, message, theme as sueTheme } from '@sue/design-web-reac
 import zhCN from '@sue/design-web-react/locale/zh_CN';
 import enUS from '@sue/design-web-react/locale/en_US';
 import '@sue/design-web-react/dist/sue.css';
+import '@board/react/style.css';
+import '@board/mind/style.css';
+import '@board/draw/style.css';
+import '@board/react-workflow/style.css';
 import './style/tailwind.css';
 import './style/global.less';
 import { HashRouter } from 'react-router-dom';
@@ -15,7 +19,6 @@ import { GlobalContext, type ThemePreference } from './context';
 import checkLogin from './utils/checkLogin';
 import changeTheme from './utils/changeTheme';
 import useStorage from './utils/useStorage';
-import './mock';
 import { bootRendererPlugins } from './plugin/catalog';
 import { RendererPlatform, RendererPlatformProvider } from '@true-north/plugin-sdk/renderer';
 import Router from './router';
@@ -223,13 +226,21 @@ type ReactRootContainer = HTMLElement & {
   __trueNorthReactRoot?: Root;
 };
 
-const rootContainer = document.getElementById('root') as ReactRootContainer | null;
-if (!rootContainer) {
-  throw new Error('#root is required');
+async function bootRenderer() {
+  if (import.meta.env.DEV) {
+    await import('./mock');
+  }
+
+  const rootContainer = document.getElementById('root') as ReactRootContainer | null;
+  if (!rootContainer) {
+    throw new Error('#root is required');
+  }
+
+  // Keep one root when Vite re-evaluates this entry module during HMR so React
+  // never has two roots mutating the same container.
+  const root = rootContainer.__trueNorthReactRoot ?? createRoot(rootContainer);
+  rootContainer.__trueNorthReactRoot = root;
+  root.render(<LifeToolkitApp />);
 }
 
-// Keep one root when Vite re-evaluates this entry module during HMR so React
-// never has two roots mutating the same container.
-const root = rootContainer.__trueNorthReactRoot ?? createRoot(rootContainer);
-rootContainer.__trueNorthReactRoot = root;
-root.render(<LifeToolkitApp />);
+void bootRenderer();

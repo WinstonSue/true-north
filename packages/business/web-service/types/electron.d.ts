@@ -10,9 +10,6 @@ export interface ElectronAPI {
   setNativeThemeSource: (source: 'system' | 'light' | 'dark') => Promise<void>;
   isElectron: boolean;
 
-  // 文件操作
-  readFile?: (filePath: string) => Promise<{ success: boolean; message: string }>;
-
   // 事件监听（与 preload 实现一致）
   on?: (channel: string, listener: (...args: any[]) => void) => void;
   removeListener?: (channel: string, listener: (...args: any[]) => void) => void;

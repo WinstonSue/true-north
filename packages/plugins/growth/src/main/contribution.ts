@@ -11,7 +11,7 @@ import { growthMcpTools } from './service/ai/tools';
 import { growthGoalResource, growthTaskResource, growthTodoResource } from './service/ai/resources';
 import { bindGrowthContext, startGrowthDueWatch, stopGrowthDueWatch } from './context';
 import { activateStorage, disposeStorage } from './storage';
-import { completeTodoCommand, createTodoCommand } from './service/todo/workflow.commands';
+import { completeTodoCommand, createTodoCommand, deleteTodoCommand, updateTodoCommand } from './service/todo/workflow.commands';
 
 const skillRoots = resolveSkillRoots(
   resolvePluginPackageRoot('@true-north/plugin-growth', import.meta.url),
@@ -36,6 +36,8 @@ export function createGrowthMain() {
         workflow: {
           commands: {
             createTodo: createTodoCommand,
+            updateTodo: updateTodoCommand,
+            deleteTodo: deleteTodoCommand,
             completeTodo: completeTodoCommand,
           },
         },

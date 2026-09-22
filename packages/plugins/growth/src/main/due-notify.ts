@@ -6,6 +6,20 @@ import { GrowthNotifyFire } from './notify-settings.entity';
 import { getGrowthNotifySettings } from './notify-settings.service';
 import { habitSlots, mergeRule, passedSlots, taskSlots, todoSlots } from './notify-slots';
 import { trackGrowthResource } from './context';
+import { todoRepeatService } from './service/todo/todo.service';
+import { TodoFilterDto } from './service/todo/dto';
+import type { TodoNotifyRule } from '@true-north/vo';
+import { mergeDueTodos } from './due-todos';
+
+export type DueTodoLike = {
+  id: string;
+  name: string;
+  status: string;
+  planDate: Date | string;
+  planStartTime?: string | null;
+  relatedType?: string;
+  notifyRule?: TodoNotifyRule | null;
+};
 
 async function alreadyFired(kind: string, entityId: string, slotDate: string, slotHm: string) {
   const repo = store().getRepository(GrowthNotifyFire);
@@ -46,8 +60,10 @@ export async function syncGrowthDueNotifications(now = new Date()) {
   const tasks = (await runtime.getRepository(Task).find()) as Task[];
   const habits = (await runtime.getRepository(Habit).find()) as Habit[];
   const todosById = new Map(todos.map((todo) => [todo.id, todo]));
+  const projections = await todoRepeatService.generateTodoByRepeat(new TodoFilterDto());
+  const dueTodos = mergeDueTodos(todos as DueTodoLike[], projections as DueTodoLike[]);
 
-  for (const todo of todos) {
+  for (const todo of dueTodos) {
     await fireSlots(
       'todo',
       todo.id,

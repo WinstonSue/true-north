@@ -71,7 +71,14 @@ export function queueGrowthDueSync() {
 
 export function startGrowthDueWatch() {
   const tick = () => {
-    queueGrowthDueSync();
+    void import('./overdue-settle')
+      .then((mod) => mod.settleGrowthOverdue())
+      .catch(() => {
+        // settlement is supplementary
+      })
+      .finally(() => {
+        queueGrowthDueSync();
+      });
   };
   tick();
   hourTimer = setInterval(tick, 60 * 1000);

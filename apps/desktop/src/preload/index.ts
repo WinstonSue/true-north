@@ -44,9 +44,6 @@ const exposeAPI = () => {
           payload: params,
         }),
 
-      // 文件操作相关 API
-      readFile: (filePath: string) => ipcRenderer.invoke('read-file', filePath),
-
       // 事件监听相关 API：剥掉 IpcRendererEvent，避免经 contextBridge 传递不可克隆对象
       on: (channel: string, listener: (...args: any[]) => void) => {
         const handler = (_event, ...payload) => listener(...payload);
@@ -76,11 +73,6 @@ const exposeAPI = () => {
     if (typeof window !== 'undefined') {
       (window as any).electronAPI = {
         getAppInfo: () => Promise.resolve({ version: 'web', platform: 'browser' }),
-        readFile: () =>
-          Promise.resolve({
-            success: false,
-            message: '在Web环境中不支持文件系统操作',
-          }),
         setNativeThemeSource: async () => undefined,
         on: () => false,
         removeListener: () => false,

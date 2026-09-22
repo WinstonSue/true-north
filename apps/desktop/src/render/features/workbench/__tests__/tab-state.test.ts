@@ -4,8 +4,10 @@ import {
   appendTabOrder,
   isWebTabId,
   neighborId,
+  pluginResourceTabId,
   pluginViewTabId,
   upsertPluginViewTab,
+  withPluginResourceSnapshot,
   withPluginViewSnapshot,
 } from '../tab-state.ts';
 
@@ -55,6 +57,33 @@ test('plugin views coexist with web and tool tabs and close to a neighbor', () =
   assert.equal(isWebTabId(toolId, toolIds, pluginViewIds), false);
   assert.equal(isWebTabId(pluginId, toolIds, pluginViewIds), false);
   assert.equal(neighborId(order, pluginId), toolId);
+});
+
+test('plugin resource tabs reuse one id per plugin and bump location revision', () => {
+  const growthId = pluginResourceTabId('growth');
+  const expenseId = pluginResourceTabId('expense');
+  assert.equal(growthId, 'plugin-resource:growth');
+  assert.equal(expenseId, 'plugin-resource:expense');
+  assert.notEqual(growthId, expenseId);
+
+  const opened = withPluginResourceSnapshot(undefined, { id: growthId, title: '任务 A' }, {
+    view: 'task',
+    id: 't1',
+  });
+  assert.deepEqual(opened.location, { view: 'task', id: 't1' });
+  assert.equal(opened.revision, 1);
+
+  const switched = withPluginResourceSnapshot(opened, { id: growthId, title: '任务 B' }, {
+    view: 'task',
+    id: 't2',
+  });
+  assert.equal(switched.title, '任务 B');
+  assert.deepEqual(switched.location, { view: 'task', id: 't2' });
+  assert.equal(switched.revision, 2);
+  assert.equal(upsertPluginViewTab([opened], switched).length, 1);
+  assert.deepEqual(appendTabOrder(['web-1', growthId], expenseId), ['web-1', growthId, expenseId]);
+  assert.equal(isWebTabId(growthId, new Set(), new Set(), new Set([growthId])), false);
+  assert.equal(isWebTabId('web-1', new Set(), new Set(), new Set([growthId])), true);
 });
 
 test('closing the last plugin view with no other tabs leaves the workbench empty', () => {

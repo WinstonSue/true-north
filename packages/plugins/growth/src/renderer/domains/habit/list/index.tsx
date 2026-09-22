@@ -5,7 +5,6 @@ import { productRef } from '@ylib/product-server';
 import { HOST_AI_START } from '@true-north/plugin-sdk';
 import { useHostActions } from '@true-north/plugin-sdk/renderer';
 import { ChevronDown, Plus } from 'lucide-react';
-import { FilterBar, PageHeader } from '@true-north/plugin-ui';
 import { drawerShellStyles, GrowthPage } from '../../../ui';
 import { openGrowthDrawer } from '../../../runtime/drawer';
 import { CreateHabit } from '../components/CreateHabit';
@@ -41,35 +40,33 @@ export const HabitListPage: React.FC = () => {
     <GrowthPage>
       <ProductSurface id={productRef('growth.habit.view.list')}>
         <Flex vertical container="full" className={styles.page}>
-          <PageHeader
-            extra={
-              <Space.Compact>
-                <Button type="primary" icon={<Plus size={14} />} onClick={openCreateModal}>
-                  新增习惯
-                </Button>
-                <Dropdown
-                  trigger={['click']}
-                  menu={{
-                    items: [
-                      { key: 'manual', label: '手动创建', onClick: openCreateModal },
-                      {
-                        key: 'ai',
-                        label: '使用 AI 创建',
-                        onClick: () => {
-                          void hostActions.invoke(HOST_AI_START, { message: '请帮我创建一个习惯' });
-                        },
+          <Flex container="fixed" align="center" justify="flex-end" className={`w-full ${styles.header}`}>
+            <Space.Compact>
+              <Button type="primary" icon={<Plus size={14} />} onClick={openCreateModal}>
+                新增习惯
+              </Button>
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    { key: 'manual', label: '手动创建', onClick: openCreateModal },
+                    {
+                      key: 'ai',
+                      label: '使用 AI 创建',
+                      onClick: () => {
+                        void hostActions.invoke(HOST_AI_START, { message: '请帮我创建一个习惯' });
                       },
-                    ],
-                  }}
-                >
-                  <Button type="primary" aria-label="更多创建方式" icon={<ChevronDown size={14} />} />
-                </Dropdown>
-              </Space.Compact>
-            }
-          />
-          <FilterBar>
+                    },
+                  ],
+                }}
+              >
+                <Button type="primary" aria-label="更多创建方式" icon={<ChevronDown size={14} />} />
+              </Dropdown>
+            </Space.Compact>
+          </Flex>
+          <Flex container="fixed" align="center" gap={8} wrap className="w-full px-5">
             <HabitListFilter />
-          </FilterBar>
+          </Flex>
           <Flex container="fill" className={styles.list}>
             <HabitListTable />
           </Flex>

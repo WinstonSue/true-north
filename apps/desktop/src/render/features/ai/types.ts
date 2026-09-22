@@ -44,6 +44,6 @@ export type SessionValue = {
   sendUserMessage: () => Promise<void>;
   cancelStreaming: () => Promise<void>;
   openWorkspace: (messageId: string, workspaceId?: string) => void;
-  openResource: (uri: string) => void;
+  openResource: (uri: string, title?: string) => void;
   boundLabel: (conversation?: ConversationVo) => string;
 };

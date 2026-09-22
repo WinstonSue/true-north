@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { FilterBar } from '@true-north/plugin-ui';
 import { TaskFilters } from './TaskFilters';
 import { Flex } from '@sue/design-web-react';
 import { ProductSurface } from '@ylib/product-surface-react';
@@ -22,9 +21,9 @@ function TaskAll() {
   return (
     <ProductSurface id={productRef('growth.task.view.all')}>
     <Flex vertical container="full" className={styles.page}>
-      <FilterBar>
+      <Flex container="fixed" align="center" gap={8} wrap className="w-full px-5">
         <TaskFilters />
-      </FilterBar>
+      </Flex>
 
       <Flex container="fill" className={styles.table}>
         <TaskTable />

@@ -9,7 +9,6 @@ import {
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { message } from '@sue/design-web-react';
 import type { PluginAiStartInput } from '@true-north/plugin-sdk';
-import { hrefFromOpenRequest } from '@true-north/plugin-sdk';
 import type {
   AiChatStreamEventVo,
   AiWorkspacePartVo,
@@ -133,7 +132,7 @@ export function AiSessionProvider({
   const navigate = useNavigate();
   const location = useLocation();
   const onAiPage = isAiPath(location.pathname);
-  const { openToolTab, pendingFollowUp, clearFollowUp, tools } = useWorkbench();
+  const { openToolTab, openPluginResource, pendingFollowUp, clearFollowUp, tools } = useWorkbench();
   const platform = useRendererPlatform();
   const [searchParams, setSearchParams] = useSearchParams();
   const [conversations, setConversations] = useState<ConversationVo[]>([]);
@@ -723,15 +722,15 @@ export function AiSessionProvider({
   );
 
   const openResource = useCallback(
-    (uri: string) => {
+    (uri: string, title?: string) => {
       const request = platform.openResource(uri);
       if (!request) {
         message.warning('无法打开该资源');
         return;
       }
-      navigate(hrefFromOpenRequest(request));
+      void openPluginResource({ pluginId: request.pluginId, location: request.location, title });
     },
-    [navigate, platform],
+    [openPluginResource, platform],
   );
 
   const boundLabel = useCallback((conversation?: ConversationVo) => {

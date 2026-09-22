@@ -67,7 +67,7 @@ export function createRenderer() {
             return { pluginId: 'growth', location: { view: 'task', id: parsed.id } };
           }
           if (parsed.collection === 'todos') {
-            return { pluginId: 'growth', location: { view: 'todo' } };
+            return { pluginId: 'growth', location: { view: 'todo', id: parsed.id } };
           }
           return null;
         },

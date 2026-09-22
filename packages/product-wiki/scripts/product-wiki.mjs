@@ -15,6 +15,8 @@ const wikiRoots = [
   { pluginId: 'expense', root: join(repoRoot, 'packages/plugins/expense/wiki') },
   { pluginId: 'inventory', root: join(repoRoot, 'packages/plugins/inventory/wiki') },
   { pluginId: 'library', root: join(repoRoot, 'packages/plugins/library/wiki') },
+  { pluginId: 'travel', root: join(repoRoot, 'packages/plugins/travel/wiki') },
+  { pluginId: 'accounts', root: join(repoRoot, 'packages/plugins/accounts/wiki') },
 ];
 const desktopSurfaceRoots = [
   desktopRenderRoot,

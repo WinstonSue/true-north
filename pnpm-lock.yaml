@@ -9,6 +9,17 @@ overrides:
   '@types/node': 22.13.0
   esbuild: 0.25.12
   vite: 5.4.15
+  '@board/common': link:../verd-scrolls/packages/engine/common
+  '@board/core': link:../verd-scrolls/packages/engine/core
+  '@board/draw': link:../verd-scrolls/packages/engine/draw
+  '@board/layouts': link:../verd-scrolls/packages/engine/layouts
+  '@board/mind': link:../verd-scrolls/packages/engine/mind
+  '@board/text': link:../verd-scrolls/packages/engine/text
+  '@board/workflow': link:../verd-scrolls/packages/engine/workflow
+  '@board/react': link:../verd-scrolls/packages/react/board
+  '@board/react-mind': link:../verd-scrolls/packages/react/mind
+  '@board/react-text': link:../verd-scrolls/packages/react/text
+  '@board/react-workflow': link:../verd-scrolls/packages/react/workflow
   '@sue/design-web-react>dayjs': ^1.11.13
   '@sue/design-web-react>@ant-design/colors': ^8.0.1
   '@sue/design-web-react>@ant-design/fast-color': ^3.0.1
@@ -35,7 +46,7 @@ importers:
         version: 8.67.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       '@ylib/product-server':
         specifier: 0.0.7
-        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       '@ylib/skills-manager':
         specifier: 1.0.5
         version: 1.0.5
@@ -57,6 +68,9 @@ importers:
       prettier:
         specifier: ^3.1.0
         version: 3.9.6
+      sass:
+        specifier: ^1.55.0
+        version: 1.104.1
       turbo:
         specifier: ^2.0.1
         version: 2.10.8
@@ -69,6 +83,39 @@ importers:
       '@agentclientprotocol/sdk':
         specifier: ^1.4.0
         version: 1.4.0(zod@3.25.76)
+      '@board/common':
+        specifier: link:../../../verd-scrolls/packages/engine/common
+        version: link:../../../verd-scrolls/packages/engine/common
+      '@board/core':
+        specifier: link:../../../verd-scrolls/packages/engine/core
+        version: link:../../../verd-scrolls/packages/engine/core
+      '@board/draw':
+        specifier: link:../../../verd-scrolls/packages/engine/draw
+        version: link:../../../verd-scrolls/packages/engine/draw
+      '@board/layouts':
+        specifier: link:../../../verd-scrolls/packages/engine/layouts
+        version: link:../../../verd-scrolls/packages/engine/layouts
+      '@board/mind':
+        specifier: link:../../../verd-scrolls/packages/engine/mind
+        version: link:../../../verd-scrolls/packages/engine/mind
+      '@board/react':
+        specifier: link:../../../verd-scrolls/packages/react/board
+        version: link:../../../verd-scrolls/packages/react/board
+      '@board/react-mind':
+        specifier: link:../../../verd-scrolls/packages/react/mind
+        version: link:../../../verd-scrolls/packages/react/mind
+      '@board/react-text':
+        specifier: link:../../../verd-scrolls/packages/react/text
+        version: link:../../../verd-scrolls/packages/react/text
+      '@board/react-workflow':
+        specifier: link:../../../verd-scrolls/packages/react/workflow
+        version: link:../../../verd-scrolls/packages/react/workflow
+      '@board/text':
+        specifier: link:../../../verd-scrolls/packages/engine/text
+        version: link:../../../verd-scrolls/packages/engine/text
+      '@board/workflow':
+        specifier: link:../../../verd-scrolls/packages/engine/workflow
+        version: link:../../../verd-scrolls/packages/engine/workflow
       '@loadable/component':
         specifier: ^5.13.2
         version: 5.16.7(react@18.3.1)
@@ -87,6 +134,9 @@ importers:
       '@true-north/enum':
         specifier: workspace:*
         version: link:../../packages/business/enum
+      '@true-north/plugin-accounts':
+        specifier: workspace:*
+        version: link:../../packages/plugins/accounts
       '@true-north/plugin-expense':
         specifier: workspace:*
         version: link:../../packages/plugins/expense
@@ -102,21 +152,21 @@ importers:
       '@true-north/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@true-north/plugin-travel':
+        specifier: workspace:*
+        version: link:../../packages/plugins/travel
       '@true-north/plugin-ui':
         specifier: workspace:*
         version: link:../../packages/plugin-ui
       '@true-north/web-service':
         specifier: workspace:*
         version: link:../../packages/business/web-service
-      '@xyflow/react':
-        specifier: ^12.8.2
-        version: 12.11.6(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@ylib/product-dock':
         specifier: 0.0.7
         version: 0.0.7
       '@ylib/product-server':
         specifier: 0.0.7
-        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       '@ylib/product-surface-react':
         specifier: 0.0.2
         version: 0.0.2(react-router@6.30.4(react@18.3.1))(react@18.3.1)
@@ -135,9 +185,6 @@ importers:
       lucide-react:
         specifier: ^0.460.0
         version: 0.460.0(react@18.3.1)
-      mockjs:
-        specifier: ^1.1.0
-        version: 1.1.0
       nprogress:
         specifier: ^0.2.0
         version: 0.2.0
@@ -177,7 +224,7 @@ importers:
         version: 1.15.47
       '@tailwindcss/vite':
         specifier: ^4.1.11
-        version: 4.3.3(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 4.3.3(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       '@types/node':
         specifier: 22.13.0
         version: 22.13.0
@@ -189,7 +236,7 @@ importers:
         version: 18.3.7(@types/react@18.3.31)
       '@vitejs/plugin-react':
         specifier: ^4.0.0
-        version: 4.7.0(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 4.7.0(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       electron:
         specifier: 36.0.0
         version: 36.0.0(supports-color@8.1.1)
@@ -198,7 +245,7 @@ importers:
         version: 26.15.3(electron-builder-squirrel-windows@26.15.3)(supports-color@8.1.1)
       electron-vite:
         specifier: ^3.1.0
-        version: 3.1.0(@swc/core@1.15.47)(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 3.1.0(@swc/core@1.15.47)(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       eslint-plugin-babel:
         specifier: ^5.3.1
         version: 5.3.1(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))
@@ -211,6 +258,9 @@ importers:
       less:
         specifier: ^4.1.2
         version: 4.8.1(supports-color@8.1.1)
+      mockjs:
+        specifier: ^1.1.0
+        version: 1.1.0
       postcss:
         specifier: 8.4.30
         version: 8.4.30
@@ -231,10 +281,10 @@ importers:
         version: 4.1.11
       vite:
         specifier: 5.4.15
-        version: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)
+        version: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)
       vite-plugin-svgr:
         specifier: ^5.2.0
-        version: 5.2.0(rollup@4.62.4)(supports-color@8.1.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 5.2.0(rollup@4.62.4)(supports-color@8.1.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
 
   packages/business/enum: {}
 
@@ -270,76 +320,6 @@ importers:
       react:
         specifier: '*'
         version: 19.2.8
-
-  packages/components/mind:
-    dependencies:
-      '@antv/hierarchy':
-        specifier: ^0.6.14
-        version: 0.6.14
-      '@antv/x6':
-        specifier: ^2.18.1
-        version: 2.19.2
-      '@antv/x6-plugin-clipboard':
-        specifier: ^2.1.6
-        version: 2.1.6(@antv/x6@2.19.2)
-      '@antv/x6-plugin-export':
-        specifier: ^2.1.6
-        version: 2.1.6(@antv/x6@2.19.2)
-      '@antv/x6-plugin-history':
-        specifier: ^2.2.4
-        version: 2.2.4(@antv/x6@2.19.2)
-      '@antv/x6-plugin-keyboard':
-        specifier: ^2.2.3
-        version: 2.2.3(@antv/x6@2.19.2)
-      '@antv/x6-plugin-minimap':
-        specifier: ^2.0.7
-        version: 2.0.7(@antv/x6@2.19.2)
-      '@antv/x6-plugin-scroller':
-        specifier: ^2.0.10
-        version: 2.0.10(@antv/x6@2.19.2)
-      '@antv/x6-plugin-selection':
-        specifier: ^2.2.2
-        version: 2.2.2(@antv/x6@2.19.2)
-      '@antv/x6-plugin-snapline':
-        specifier: ^2.1.7
-        version: 2.1.7(@antv/x6@2.19.2)
-      '@antv/x6-plugin-transform':
-        specifier: ^2.1.8
-        version: 2.1.8(@antv/x6@2.19.2)
-      '@antv/x6-react-shape':
-        specifier: ^2.2.3
-        version: 2.2.3(@antv/x6@2.19.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@sue/design-web-react':
-        specifier: 0.0.5
-        version: 0.0.5(date-fns@3.6.0)(luxon@3.3.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@true-north/common-web-utils':
-        specifier: workspace:*
-        version: link:../../common-web/utils
-      lucide-react:
-        specifier: ^0.460.0
-        version: 0.460.0(react@18.3.1)
-      mitt:
-        specifier: ^3.0.1
-        version: 3.0.1
-      react:
-        specifier: ^18.2.0
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.2.0
-        version: 18.3.1(react@18.3.1)
-    devDependencies:
-      '@types/react':
-        specifier: ^18.2.0
-        version: 18.3.31
-      '@types/react-dom':
-        specifier: ^18.2.0
-        version: 18.3.7(@types/react@18.3.31)
-      eslint-plugin-react:
-        specifier: ^7.37.4
-        version: 7.37.5(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))
-      eslint-plugin-react-hooks:
-        specifier: ^4.6.2
-        version: 4.6.2(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))
 
   packages/components/repeat:
     dependencies:
@@ -469,6 +449,48 @@ importers:
         specifier: ^6.25.1
         version: 6.30.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
 
+  packages/plugins/accounts:
+    dependencies:
+      '@sue/design-web-react':
+        specifier: 0.0.5
+        version: 0.0.5(date-fns@3.6.0)(luxon@3.3.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@true-north/plugin-contract':
+        specifier: workspace:*
+        version: link:../../plugin-contract
+      '@true-north/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../plugin-sdk
+      '@true-north/plugin-ui':
+        specifier: workspace:*
+        version: link:../../plugin-ui
+      '@true-north/vo':
+        specifier: workspace:*
+        version: link:../../business/vo
+      '@ylib/product-server':
+        specifier: 0.0.7
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
+      '@ylib/product-surface-react':
+        specifier: 0.0.2
+        version: 0.0.2(react-router@6.30.4(react@18.3.1))(react@18.3.1)
+      dayjs:
+        specifier: ^1.11.13
+        version: 1.11.21
+      lucide-react:
+        specifier: ^0.460.0
+        version: 0.460.0(react@18.3.1)
+      react:
+        specifier: ^18.0.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.0.0
+        version: 18.3.1(react@18.3.1)
+      react-router-dom:
+        specifier: ^6.25.1
+        version: 6.30.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      typeorm:
+        specifier: ^0.3.17
+        version: 0.3.31(mysql2@3.15.0)(sqlite3@5.1.7(bluebird@3.7.2)(supports-color@8.1.1))(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.15.47)(@types/node@22.13.0)(typescript@6.0.3))
+
   packages/plugins/expense:
     dependencies:
       '@sue/design-web-react':
@@ -488,7 +510,7 @@ importers:
         version: link:../../business/vo
       '@ylib/product-server':
         specifier: 0.0.7
-        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       '@ylib/product-surface-react':
         specifier: 0.0.2
         version: 0.0.2(react-router@6.30.4(react@18.3.1))(react@18.3.1)
@@ -516,15 +538,15 @@ importers:
 
   packages/plugins/growth:
     dependencies:
+      '@board/react-mind':
+        specifier: link:../../../../verd-scrolls/packages/react/mind
+        version: link:../../../../verd-scrolls/packages/react/mind
       '@sue/design-web-react':
         specifier: 0.0.5
         version: 0.0.5(date-fns@3.6.0)(luxon@3.3.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@true-north/common-web-utils':
         specifier: workspace:*
         version: link:../../common-web/utils
-      '@true-north/components-mind':
-        specifier: workspace:*
-        version: link:../../components/mind
       '@true-north/components-repeat':
         specifier: workspace:*
         version: link:../../components/repeat
@@ -545,7 +567,7 @@ importers:
         version: link:../../business/vo
       '@ylib/product-server':
         specifier: 0.0.7
-        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       '@ylib/product-surface-react':
         specifier: 0.0.2
         version: 0.0.2(react-router@6.30.4(react@18.3.1))(react@18.3.1)
@@ -602,7 +624,7 @@ importers:
         version: link:../../business/vo
       '@ylib/product-server':
         specifier: 0.0.7
-        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       '@ylib/product-surface-react':
         specifier: 0.0.2
         version: 0.0.2(react-router@6.30.4(react@18.3.1))(react@18.3.1)
@@ -647,7 +669,7 @@ importers:
         version: link:../../business/vo
       '@ylib/product-server':
         specifier: 0.0.7
-        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
       '@ylib/product-surface-react':
         specifier: 0.0.2
         version: 0.0.2(react-router@6.30.4(react@18.3.1))(react@18.3.1)
@@ -670,11 +692,56 @@ importers:
         specifier: ^0.3.17
         version: 0.3.31(mysql2@3.15.0)(sqlite3@5.1.7(bluebird@3.7.2)(supports-color@8.1.1))(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.15.47)(@types/node@22.13.0)(typescript@6.0.3))
 
+  packages/plugins/travel:
+    dependencies:
+      '@sue/design-web-react':
+        specifier: 0.0.5
+        version: 0.0.5(date-fns@3.6.0)(luxon@3.3.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@true-north/plugin-contract':
+        specifier: workspace:*
+        version: link:../../plugin-contract
+      '@true-north/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../plugin-sdk
+      '@true-north/plugin-ui':
+        specifier: workspace:*
+        version: link:../../plugin-ui
+      '@true-north/vo':
+        specifier: workspace:*
+        version: link:../../business/vo
+      '@ylib/product-server':
+        specifier: 0.0.7
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
+      '@ylib/product-surface-react':
+        specifier: 0.0.2
+        version: 0.0.2(react-router@6.30.4(react@18.3.1))(react@18.3.1)
+      dayjs:
+        specifier: ^1.11.13
+        version: 1.11.21
+      lucide-react:
+        specifier: ^0.460.0
+        version: 0.460.0(react@18.3.1)
+      react:
+        specifier: ^18.0.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.0.0
+        version: 18.3.1(react@18.3.1)
+      react-router-dom:
+        specifier: ^6.25.1
+        version: 6.30.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      typeorm:
+        specifier: ^0.3.17
+        version: 0.3.31(mysql2@3.15.0)(sqlite3@5.1.7(bluebird@3.7.2)(supports-color@8.1.1))(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.15.47)(@types/node@22.13.0)(typescript@6.0.3))
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+
   packages/product-wiki:
     dependencies:
       '@ylib/product-server':
         specifier: 0.0.7
-        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))
+        version: 0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))
     devDependencies:
       typescript:
         specifier: ^6.0.0
@@ -711,70 +778,6 @@ packages:
     peerDependencies:
       react: ^0.14.0 || ^15.0.1 || ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^0.14.0 || ^15.0.1 || ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
-  '@antv/hierarchy@0.6.14':
-    resolution: {integrity: sha512-V3uknf7bhynOqQDw2sg+9r9DwZ9pc6k/EcqyTFdfXB1+ydr7urisP0MipIuimucvQKN+Qkd+d6w601r1UIroqQ==}
-
-  '@antv/x6-common@2.0.17':
-    resolution: {integrity: sha512-37g7vmRkNdYzZPdwjaMSZEGv/MMH0S4r70/Jwoab1mioycmuIBN73iyziX8m56BvJSDucZ3J/6DU07otWqzS6A==}
-
-  '@antv/x6-geometry@2.0.5':
-    resolution: {integrity: sha512-MId6riEQkxphBpVeTcL4ZNXL4lScyvDEPLyIafvWMcWNTGK0jgkK7N20XSzqt8ltJb0mGUso5s56mrk8ysHu2A==}
-
-  '@antv/x6-plugin-clipboard@2.1.6':
-    resolution: {integrity: sha512-roZPLnZx6PK8MBvee0QMo90fz/TXeF0WNe4EGin2NBq5M1I5XTWrYvA6N2XVIiWAAI67gjQeEE8TpkL7f8QdqA==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-export@2.1.6':
-    resolution: {integrity: sha512-m0ukMmZhrFE5n7uCR43DVQBdiUfpjGN+vm1mc+6RTZdHK8pa6Mxr0RZztaxPy34YA4tli+bGY3ePslsNPfh6PQ==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-history@2.2.4':
-    resolution: {integrity: sha512-9gHHvEW4Fla+1hxUV49zNgJyIMoV9CjVM52MrFgAJcvyRn1Kvxz4MfxiKlG+DEZUs+/zvfjl9pS6gJOd8laRkg==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-keyboard@2.2.3':
-    resolution: {integrity: sha512-pnCIC+mDyKKfkcDyLePfGxKVIqXBcldTgannITkHC1kc0IafRS1GMvzpvuDGrM5haRYd6Nwz8kjkJyHkJE4GPA==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-minimap@2.0.7':
-    resolution: {integrity: sha512-8zzESCx0jguFPCOKCA0gPFb6JmRgq81CXXtgJYe34XhySdZ6PB23I5Po062lNsEuTjTjnzli4lju8vvU+jzlGw==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-scroller@2.0.10':
-    resolution: {integrity: sha512-CrC5zCbtPe7LJEKK8ucLcDN+9lMtTJNApFmFObAiR/y2LO1QFCHz8GGLVeNOZaIEmJbR/Z/etpJkvc1LE7WhTg==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-selection@2.2.2':
-    resolution: {integrity: sha512-s2gtR9Onlhr7HOHqyqg0d+4sG76JCcQEbvrZZ64XmSChlvieIPlC3YtH4dg1KMNhYIuBmBmpSum6S0eVTEiPQw==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-snapline@2.1.7':
-    resolution: {integrity: sha512-AsysoCb9vES0U2USNhEpYuO/W8I0aYfkhlbee5Kt4NYiMfQfZKQyqW/YjDVaS2pm38C1NKu1LdPVk/BBr4CasA==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-plugin-transform@2.1.8':
-    resolution: {integrity: sha512-GvJuiJ4BKp0H7+qx3R1I+Vzbw5gXp9+oByXo/WyVxE3urOC7LC5sqnaDfIjyYMN6ROLPYPZraLSeSyYBgMgcDw==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-
-  '@antv/x6-react-shape@2.2.3':
-    resolution: {integrity: sha512-42PGxk3XLnx9bsHQiRPauai5UQCrsh0MbWI3MyHRpjQaC30FK1rqyjH/EJ8qH0p6/cAndszZzCaiPqBbs3FqLQ==}
-    peerDependencies:
-      '@antv/x6': ^2.x
-      react: '>=18.0.0'
-      react-dom: '>= 18.0.0'
-
-  '@antv/x6@2.19.2':
-    resolution: {integrity: sha512-lr9sUAlrR7eSVANru8kUNZUqCRl7eOCgb36M61FMDonUYREwkHpRN+0zq+1egSSOdz3HHSDBjs7UMtGH1ZEg2w==}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -1556,6 +1559,88 @@ packages:
     resolution: {integrity: sha512-1SUf/Cg2GzGDyaf15aR9St9TWlb+XvbZXWpDx8YKs7MLzMH/BCeopv+y9vzrzgkfykCGuWOlSu3mZhj2+FQcrg==}
     engines: {node: '>=10'}
     deprecated: This functionality has been moved to @npmcli/fs
+
+  '@parcel/watcher-android-arm64@2.6.0':
+    resolution: {integrity: sha512-trgpLSCKRC/huFjXX/Smh+0sWe4+YtKfktIToiMl59ghz7z+qkH6kMvNnUbLyRs9N11t8l4svSCs1+5B3rOAhA==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [arm64]
+    os: [android]
+
+  '@parcel/watcher-darwin-arm64@2.6.0':
+    resolution: {integrity: sha512-Y3QV0gl7Q1zbfueunkWIERICbEojQFCgpyG7YqOGNFLsckXyI1xu9mAIUpKY9QBYzBtSkN8dBPwd3yiAO9ovMw==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@parcel/watcher-darwin-x64@2.6.0':
+    resolution: {integrity: sha512-Ohv6OpzhUfKYD7Beb8kDvG0jbIxORCYY1JRdZnaBtnjjkJxgD7ZVL0nw2sCYd0yTMKTvz3nnTnOF3cDifK+kvw==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@parcel/watcher-freebsd-x64@2.6.0':
+    resolution: {integrity: sha512-5HmXvDgs8VK+74jF9y9/2FE3/OnlcKmc56tjmSrEuZjpSZOGL+fvAu+HKJBdPs9uwoP2hE6TlSUpXZ/C5jUFmQ==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@parcel/watcher-linux-arm-glibc@2.6.0':
+    resolution: {integrity: sha512-Ps/hui3A+vMbjdqlqAowK2ZL8+BO8dBjxeWXj6npTBs3jx4wWmbPpaLuqwrQrSqIVMCnpWo238bJ1U37GhQOYg==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [arm]
+    os: [linux]
+    libc: [glibc]
+
+  '@parcel/watcher-linux-arm-musl@2.6.0':
+    resolution: {integrity: sha512-9c6AUHgHoG+IY88MRIHupztQiQnrbqHYQjkM2btA+Bf/wQnQMuiD0Wfk1EVv3TlNT3x41uU71rn6E4xh/+zvkw==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [arm]
+    os: [linux]
+    libc: [musl]
+
+  '@parcel/watcher-linux-arm64-glibc@2.6.0':
+    resolution: {integrity: sha512-yHRqS2owEXe6Hic9z6Mh1ECsCd+ODVOGvZDyciqRd21+v+o+DnXMOrw50DSpIG2sb8GPEaPPmfeCAWKPJdq46g==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@parcel/watcher-linux-arm64-musl@2.6.0':
+    resolution: {integrity: sha512-WhB2e/V7rqdHHWZusBSPuy5Ei8S6lSz6FE5TKKQz5h3a0O+C+mhY7vxU9b/stqvMb8beLnPY82ZrFTLKs+SrKA==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@parcel/watcher-linux-x64-glibc@2.6.0':
+    resolution: {integrity: sha512-ulGE6x6Oz6iAwg75T8YQSoguBWasniIbX+QWpaYPcCnDOpdWX3k+4xbEYPZVLxOuoJI+svJJPD3sEj8G7lrQ3A==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@parcel/watcher-linux-x64-musl@2.6.0':
+    resolution: {integrity: sha512-tkBYKt7YQrjIJWYDnto2YgO8MRkjlMTSNoRHzsXinBqbLdeOM3L32wPZJvIZxqaLMfSlS/4sUjH/6STVP/XDLw==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@parcel/watcher-win32-arm64@2.6.0':
+    resolution: {integrity: sha512-gIZAP23jaHjGWasY/TY6yL7NHFClf0Ga7FN+iINvk+KN94rhm94lYZhFsbYFNcA04/onvGD9kKmiJLJB2HbNwQ==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@parcel/watcher-win32-x64@2.6.0':
+    resolution: {integrity: sha512-cA+/pXV2YkfxlIcXOQ5fSWqAzzPyD78/x5qbK/I0vUkrlYHA8TIz+MXjAbGouguKVSI4bOmkTSJ1/poVSsgt+A==}
+    engines: {node: '>= 10.0.0'}
+    cpu: [x64]
+    os: [win32]
+
+  '@parcel/watcher@2.6.0':
+    resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
+    engines: {node: '>= 10.0.0'}
 
   '@peculiar/asn1-schema@2.8.0':
     resolution: {integrity: sha512-7YT0U/ze0tF2QOBbE15gKZwy5tvgGyLRiRHLzhlbOpf7BT032oBSd0haZqXn5W6l26WLlu3dyxzjM+2638/z2Q==}
@@ -2517,24 +2602,6 @@ packages:
   '@types/cacheable-request@6.0.3':
     resolution: {integrity: sha512-IQ3EbTzGxIigb1I3qPZc1rWJnH0BmSKv5QYTalEwweFvyBDLSAe24zP0le/hyi7ecGfZVlIVAg4BZqb8WBwKqw==}
 
-  '@types/d3-color@3.1.3':
-    resolution: {integrity: sha512-iO90scth9WAbmgv7ogoq57O9YpKmFBbmoEoCHDB2xMBY0+/KVrqAaCDyCE16dUspeOvIxFFRI+0sEtqDqy2b4A==}
-
-  '@types/d3-drag@3.0.7':
-    resolution: {integrity: sha512-HE3jVKlzU9AaMazNufooRJ5ZpWmLIoc90A37WU2JMmeq28w1FQqCZswHZ3xR+SuxYftzHq6WU6KJHvqxKzTxxQ==}
-
-  '@types/d3-interpolate@3.0.4':
-    resolution: {integrity: sha512-mgLPETlrpVV1YRJIglr4Ez47g7Yxjl1lj7YKsiMCb27VJH9W8NVM6Bb9d8kkpG/uAQS5AmbA48q2IAolKKo1MA==}
-
-  '@types/d3-selection@3.0.12':
-    resolution: {integrity: sha512-Qe/KWYhEiIIxGs7HrAAjMfShxKldx19SJtr5zu53f3afPsdZNz7HHtdTLXo/kqeiWNXVycI24kSnfzBYkTzpgw==}
-
-  '@types/d3-transition@3.0.9':
-    resolution: {integrity: sha512-uZS5shfxzO3rGlu0cC3bjmMFKsXv+SmZZcgp0KD22ts4uGXp5EVYGzu/0YdwZeKmddhcAccYtREJKkPfXkZuCg==}
-
-  '@types/d3-zoom@3.0.8':
-    resolution: {integrity: sha512-iqMC4/YlFCSlO8+2Ii1GGGliCAY4XdeG748w5vQUbevlbDu0zSjH/+jojorQVBK/se0j6DUFNPBGSqD3YWYnDw==}
-
   '@types/debug@4.1.13':
     resolution: {integrity: sha512-KSVgmQmzMwPlmtljOomayoR89W4FynCAi3E8PPs7vmDVPe84hT+vGPKkJfThkmXs0x0jAaa9U8uW8bbfyS2fWw==}
 
@@ -2701,22 +2768,6 @@ packages:
     resolution: {integrity: sha512-KRYzxepc14G/CEpEGc3Yn+JKaAeT63smlDr+vjB8jRfgTBBI9wRj/nkQEO+ucV8p8I9bfKLWp37uHgFrbntPvw==}
     engines: {node: '>=10.0.0'}
     deprecated: this version has critical issues, please update to the latest version
-
-  '@xyflow/react@12.11.6':
-    resolution: {integrity: sha512-9XsEJNHjatKYndszKTF/bsU7FOP9dJ6V/EQwzy3oMdtqgBuUq7BjKSwkEo+C7s4qHstHQfwwoHA3E8QfpPxZZQ==}
-    peerDependencies:
-      '@types/react': '>=17'
-      '@types/react-dom': '>=17'
-      react: '>=17'
-      react-dom: '>=17'
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      '@types/react-dom':
-        optional: true
-
-  '@xyflow/system@0.0.82':
-    resolution: {integrity: sha512-4DKnL3CGtCGLRSmgDqaajRVgeksMXq/Yw4wPfdMfm7JvdIiWHGzVYOfFUztiATwdBXZqUU6HhehwUdbV9G23PQ==}
 
   '@ylib/product-dock@0.0.7':
     resolution: {integrity: sha512-xpiBzZDL/j44gjV74nK+q2KCqDSqlCDjPxK3xn9Ez/CqvHwkHRc5pZAIDLCnX6pu1IyDzraiUPeeJEgsk9Euvg==, tarball: https://packages.aliyun.com/6141c43fdd62cdb60fbbdbda/npm/npm-registry/@ylib/product-dock/-/@ylib/product-dock-0.0.7.tgz}
@@ -3099,6 +3150,10 @@ packages:
   chinese-holiday-calendar@0.0.4:
     resolution: {integrity: sha512-uM7MnPrcGek7G1bV9ppcOUBRxcGLXyFttZ7eKKBdFXZQAqyDRok6Qeb7R8P/BgeI/2DKdU0v4ot6d/Onlym/cw==}
 
+  chokidar@5.0.0:
+    resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
+    engines: {node: '>= 20.19.0'}
+
   chownr@1.1.4:
     resolution: {integrity: sha512-jJ0bqzaylmJtVnNgzTeSOs8DPavpbYgEr/b0YL8/2GO3xJEhInFmhKMUnEJQjZumK7KXGFhUy89PrsJWlakBVg==}
 
@@ -3133,9 +3188,6 @@ packages:
 
   class-validator@0.14.4:
     resolution: {integrity: sha512-AwNusCCam51q703dW82x95tOqQp6oC9HNUl724KxJJOfnKscI8dOloXFgyez7LbTTKWuRBA37FScqVbJEoq8Yw==}
-
-  classcat@5.0.5:
-    resolution: {integrity: sha512-JhZUT7JFcQy/EzW605k/ktHtncoo9vnyW/2GspNYwFlN1C/WmjuV/xtS04e9SOkL2sTdw0VAZ2UGCcQ9lR6p6w==}
 
   clean-stack@2.2.0:
     resolution: {integrity: sha512-4diC9HaTE+KRAMWhDhrGOECgWZxoevMc5TlkObMqNSsVU62PYzXZ/SMTjzyGAFF1YusgxGcSWTEXBhp0CPwQ1A==}
@@ -3254,44 +3306,6 @@ packages:
 
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
-
-  d3-color@3.1.0:
-    resolution: {integrity: sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==}
-    engines: {node: '>=12'}
-
-  d3-dispatch@3.0.1:
-    resolution: {integrity: sha512-rzUyPU/S7rwUflMyLc1ETDeBj0NRuHKKAcvukozwhshr6g6c5d8zh4c2gQjY2bZ0dXeGLWc1PF174P2tVvKhfg==}
-    engines: {node: '>=12'}
-
-  d3-drag@3.0.0:
-    resolution: {integrity: sha512-pWbUJLdETVA8lQNJecMxoXfH6x+mO2UQo8rSmZ+QqxcbyA3hfeprFgIT//HW2nlHChWeIIMwS2Fq+gEARkhTkg==}
-    engines: {node: '>=12'}
-
-  d3-ease@3.0.1:
-    resolution: {integrity: sha512-wR/XK3D3XcLIZwpbvQwQ5fK+8Ykds1ip7A2Txe0yxncXSdq1L9skcG7blcedkOX+ZcgxGAmLX1FrRGbADwzi0w==}
-    engines: {node: '>=12'}
-
-  d3-interpolate@3.0.1:
-    resolution: {integrity: sha512-3bYs1rOD33uo8aqJfKP3JWPAibgw8Zm2+L9vBKEHJ2Rg+viTR7o5Mmv5mZcieN+FRYaAOWX5SJATX6k1PWz72g==}
-    engines: {node: '>=12'}
-
-  d3-selection@3.0.0:
-    resolution: {integrity: sha512-fmTRWbNMmsmWq6xJV8D19U/gw/bwrHfNXxrIN+HfZgnzqTHp9jOmKMhsTUjXOJnZOdZY9Q28y4yebKzqDKlxlQ==}
-    engines: {node: '>=12'}
-
-  d3-timer@3.0.1:
-    resolution: {integrity: sha512-ndfJ/JxxMd3nw31uyKoY2naivF+r29V+Lc0svZxe1JvvIRmi8hUsrMvdOwgS1o6uBHmiz91geQ0ylPP0aj1VUA==}
-    engines: {node: '>=12'}
-
-  d3-transition@3.0.1:
-    resolution: {integrity: sha512-ApKvfjsSR6tg06xrL434C0WydLr7JewBB3V+/39RMHsaXTOG0zmt/OAXeng5M5LBm0ojmxJrpomQVZ1aPvBL4w==}
-    engines: {node: '>=12'}
-    peerDependencies:
-      d3-selection: 2 - 3
-
-  d3-zoom@3.0.0:
-    resolution: {integrity: sha512-b8AmV3kfQaqWAuacbPuNbL6vahnOJflOhexLzMMNLga62+/nh0JzvJ0aO/5a5MVgUFGS7Hu1P9P03o3fJkDCyw==}
-    engines: {node: '>=12'}
 
   data-view-buffer@1.0.2:
     resolution: {integrity: sha512-EmKO5V3OLXh1rtK2wgXRansaK1/mtVdTUEiEI0W8RkvgT05kfxaH29PliLnpLP73yYO6142Q72QNa8Wx/A5CqQ==}
@@ -4084,6 +4098,9 @@ packages:
     resolution: {integrity: sha512-BAg6QkE8W+TuQLrrw0Ugr7HegXduRuuj8/ti2kSOc+jz1dmx8/WNcjr6XGnq5YpDWxFwwaavqD0+jIUOKelTsw==}
     engines: {node: '>= 4'}
 
+  immutable@5.1.9:
+    resolution: {integrity: sha512-m8nVez3rwrgmWxtLMt1ZYXB2Lv7OKYn/disyxAlSDYAlKSlFoPPfIAmAM/M5xqL4m4C/wAPw7S2/CNaUii1Hxg==}
+
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
     engines: {node: '>=6'}
@@ -4846,9 +4863,6 @@ packages:
     resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
     engines: {node: '>= 18'}
 
-  mitt@3.0.1:
-    resolution: {integrity: sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==}
-
   mkdirp-classic@0.5.3:
     resolution: {integrity: sha512-gKLcREMhtuZRwRAfqP3RFW+TK4JqApVBtOIftVgjuABpAtpxhPGaDcfvbhNvD0B8iD1oUr/txX35NjcaY6Ns/A==}
 
@@ -4864,9 +4878,6 @@ packages:
   mockjs@1.1.0:
     resolution: {integrity: sha512-eQsKcWzIaZzEZ07NuEyO4Nw65g0hdWAyurVol1IPl1gahRwY+svqzfgfey8U8dahLwG44d6/RwEzuK52rSa/JQ==}
     hasBin: true
-
-  mousetrap@1.6.5:
-    resolution: {integrity: sha512-QNo4kEepaIBwiT8CDhP98umTetp+JNfQYBWvC1pc6/OAibuXtRcxZ58Qz8skvEHYvURne/7R8T5VoOI7rDsEUA==}
 
   ms@2.0.0:
     resolution: {integrity: sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A==}
@@ -5377,6 +5388,10 @@ packages:
     resolution: {integrity: sha512-9u/sniCrY3D5WdsERHzHE4G2YCXqoG5FTHUiCC4SIbr6XcLZBY05ya9EKjYek9O5xOAwjGq+1JdGBAS7Q9ScoA==}
     engines: {node: '>= 6'}
 
+  readdirp@5.1.1:
+    resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
+    engines: {node: '>= 20.19.0'}
+
   redent@3.0.0:
     resolution: {integrity: sha512-6tDA8g98We0zd0GvVeMT9arEOnTw9qM03L9cJXaCjrip1OO764RDBLBfrB4cwzNGDj5OA5ioymC9GkizgWJDUg==}
     engines: {node: '>=8'}
@@ -5505,6 +5520,11 @@ packages:
 
   sanitize-filename@1.6.4:
     resolution: {integrity: sha512-9ZyI08PsvdQl2r/bBIGubpVdR3RR9sY6RDiWFPreA21C/EFlQhmgo20UZlNjZMMZNubusLhAQozkA0Od5J21Eg==}
+
+  sass@1.104.1:
+    resolution: {integrity: sha512-yDA+1aIG3EHgN4V/BvuhCvu61FF6hEd4e+9DxikUm9U0CAGuvdIZ/UYy7qbOxjhbbWQraoyLlMuzdRGOSV5Bmw==}
+    engines: {node: '>=20.19.0'}
+    hasBin: true
 
   sax@1.6.1:
     resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
@@ -6124,10 +6144,6 @@ packages:
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
 
-  utility-types@3.11.0:
-    resolution: {integrity: sha512-6Z7Ma2aVEWisaL6TvBCy7P8rm2LQoPv6dJ7ecIaIixHcwfbJ0x7mWdbcwlIM5IGQxPZSFYeqRCqlOOeKoJYMkw==}
-    engines: {node: '>= 4'}
-
   uuid@11.1.1:
     resolution: {integrity: sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ==}
     hasBin: true
@@ -6319,21 +6335,6 @@ packages:
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
-  zustand@4.5.7:
-    resolution: {integrity: sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw==}
-    engines: {node: '>=12.7.0'}
-    peerDependencies:
-      '@types/react': '>=16.8'
-      immer: '>=9.0.6'
-      react: '>=16.8'
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      immer:
-        optional: true
-      react:
-        optional: true
-
 snapshots:
 
   '@agentclientprotocol/sdk@1.4.0(zod@3.25.76)':
@@ -6403,64 +6404,6 @@ snapshots:
       react: 19.2.8
       react-dom: 18.3.1(react@19.2.8)
       throttle-debounce: 5.0.2
-
-  '@antv/hierarchy@0.6.14': {}
-
-  '@antv/x6-common@2.0.17':
-    dependencies:
-      lodash-es: 4.18.1
-      utility-types: 3.11.0
-
-  '@antv/x6-geometry@2.0.5': {}
-
-  '@antv/x6-plugin-clipboard@2.1.6(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-plugin-export@2.1.6(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-plugin-history@2.2.4(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-plugin-keyboard@2.2.3(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-      mousetrap: 1.6.5
-
-  '@antv/x6-plugin-minimap@2.0.7(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-plugin-scroller@2.0.10(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-plugin-selection@2.2.2(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-plugin-snapline@2.1.7(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-plugin-transform@2.1.8(@antv/x6@2.19.2)':
-    dependencies:
-      '@antv/x6': 2.19.2
-
-  '@antv/x6-react-shape@2.2.3(@antv/x6@2.19.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
-    dependencies:
-      '@antv/x6': 2.19.2
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
-
-  '@antv/x6@2.19.2':
-    dependencies:
-      '@antv/x6-common': 2.0.17
-      '@antv/x6-geometry': 2.0.5
-      utility-types: 3.11.0
 
   '@babel/code-frame@7.29.7':
     dependencies:
@@ -7276,6 +7219,63 @@ snapshots:
     dependencies:
       mkdirp: 1.0.4
       rimraf: 3.0.2
+    optional: true
+
+  '@parcel/watcher-android-arm64@2.6.0':
+    optional: true
+
+  '@parcel/watcher-darwin-arm64@2.6.0':
+    optional: true
+
+  '@parcel/watcher-darwin-x64@2.6.0':
+    optional: true
+
+  '@parcel/watcher-freebsd-x64@2.6.0':
+    optional: true
+
+  '@parcel/watcher-linux-arm-glibc@2.6.0':
+    optional: true
+
+  '@parcel/watcher-linux-arm-musl@2.6.0':
+    optional: true
+
+  '@parcel/watcher-linux-arm64-glibc@2.6.0':
+    optional: true
+
+  '@parcel/watcher-linux-arm64-musl@2.6.0':
+    optional: true
+
+  '@parcel/watcher-linux-x64-glibc@2.6.0':
+    optional: true
+
+  '@parcel/watcher-linux-x64-musl@2.6.0':
+    optional: true
+
+  '@parcel/watcher-win32-arm64@2.6.0':
+    optional: true
+
+  '@parcel/watcher-win32-x64@2.6.0':
+    optional: true
+
+  '@parcel/watcher@2.6.0':
+    dependencies:
+      detect-libc: 2.1.2
+      is-glob: 4.0.3
+      node-addon-api: 7.1.1
+      picomatch: 4.0.5
+    optionalDependencies:
+      '@parcel/watcher-android-arm64': 2.6.0
+      '@parcel/watcher-darwin-arm64': 2.6.0
+      '@parcel/watcher-darwin-x64': 2.6.0
+      '@parcel/watcher-freebsd-x64': 2.6.0
+      '@parcel/watcher-linux-arm-glibc': 2.6.0
+      '@parcel/watcher-linux-arm-musl': 2.6.0
+      '@parcel/watcher-linux-arm64-glibc': 2.6.0
+      '@parcel/watcher-linux-arm64-musl': 2.6.0
+      '@parcel/watcher-linux-x64-glibc': 2.6.0
+      '@parcel/watcher-linux-x64-musl': 2.6.0
+      '@parcel/watcher-win32-arm64': 2.6.0
+      '@parcel/watcher-win32-x64': 2.6.0
     optional: true
 
   '@peculiar/asn1-schema@2.8.0':
@@ -8385,12 +8385,12 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.3
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.3
 
-  '@tailwindcss/vite@4.3.3(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))':
+  '@tailwindcss/vite@4.3.3(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))':
     dependencies:
       '@tailwindcss/node': 4.3.3
       '@tailwindcss/oxide': 4.3.3
       tailwindcss: 4.3.3
-      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)
+      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)
 
   '@tiptap/core@3.30.5(@tiptap/pm@3.30.5)':
     dependencies:
@@ -8636,27 +8636,6 @@ snapshots:
       '@types/node': 22.13.0
       '@types/responselike': 1.0.3
 
-  '@types/d3-color@3.1.3': {}
-
-  '@types/d3-drag@3.0.7':
-    dependencies:
-      '@types/d3-selection': 3.0.12
-
-  '@types/d3-interpolate@3.0.4':
-    dependencies:
-      '@types/d3-color': 3.1.3
-
-  '@types/d3-selection@3.0.12': {}
-
-  '@types/d3-transition@3.0.9':
-    dependencies:
-      '@types/d3-selection': 3.0.12
-
-  '@types/d3-zoom@3.0.8':
-    dependencies:
-      '@types/d3-interpolate': 3.0.4
-      '@types/d3-selection': 3.0.12
-
   '@types/debug@4.1.13':
     dependencies:
       '@types/ms': 2.1.0
@@ -8853,7 +8832,7 @@ snapshots:
       '@typescript-eslint/types': 8.67.0
       eslint-visitor-keys: 5.0.1
 
-  '@vitejs/plugin-react@4.7.0(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))':
+  '@vitejs/plugin-react@4.7.0(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))':
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.7(supports-color@8.1.1))
@@ -8861,42 +8840,17 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.27
       '@types/babel__core': 7.20.5
       react-refresh: 0.17.0
-      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)
+      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)
     transitivePeerDependencies:
       - supports-color
 
   '@xmldom/xmldom@0.8.13': {}
 
-  '@xyflow/react@12.11.6(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
-    dependencies:
-      '@xyflow/system': 0.0.82
-      classcat: 5.0.5
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
-      zustand: 4.5.7(@types/react@18.3.31)(react@18.3.1)
-    optionalDependencies:
-      '@types/react': 18.3.31
-      '@types/react-dom': 18.3.7(@types/react@18.3.31)
-    transitivePeerDependencies:
-      - immer
-
-  '@xyflow/system@0.0.82':
-    dependencies:
-      '@types/d3-drag': 3.0.7
-      '@types/d3-interpolate': 3.0.4
-      '@types/d3-selection': 3.0.12
-      '@types/d3-transition': 3.0.9
-      '@types/d3-zoom': 3.0.8
-      d3-drag: 3.0.0
-      d3-interpolate: 3.0.1
-      d3-selection: 3.0.0
-      d3-zoom: 3.0.0
-
   '@ylib/product-dock@0.0.7':
     dependencies:
       '@ylib/tabs': 0.0.1
 
-  '@ylib/product-server@0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1))':
+  '@ylib/product-server@0.0.7(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1))':
     dependencies:
       '@tiptap/extension-link': 3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5)
       '@tiptap/extension-placeholder': 3.30.5(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))
@@ -8910,7 +8864,7 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       typescript: 6.0.3
-      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)
+      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)
     transitivePeerDependencies:
       - '@floating-ui/dom'
       - '@tiptap/core'
@@ -9401,6 +9355,10 @@ snapshots:
 
   chinese-holiday-calendar@0.0.4: {}
 
+  chokidar@5.0.0:
+    dependencies:
+      readdirp: 5.1.1
+
   chownr@1.1.4: {}
 
   chownr@2.0.0: {}
@@ -9424,8 +9382,6 @@ snapshots:
       '@types/validator': 13.15.10
       libphonenumber-js: 1.13.10
       validator: 13.15.35
-
-  classcat@5.0.5: {}
 
   clean-stack@2.2.0:
     optional: true
@@ -9537,42 +9493,6 @@ snapshots:
   cssesc@3.0.0: {}
 
   csstype@3.2.3: {}
-
-  d3-color@3.1.0: {}
-
-  d3-dispatch@3.0.1: {}
-
-  d3-drag@3.0.0:
-    dependencies:
-      d3-dispatch: 3.0.1
-      d3-selection: 3.0.0
-
-  d3-ease@3.0.1: {}
-
-  d3-interpolate@3.0.1:
-    dependencies:
-      d3-color: 3.1.0
-
-  d3-selection@3.0.0: {}
-
-  d3-timer@3.0.1: {}
-
-  d3-transition@3.0.1(d3-selection@3.0.0):
-    dependencies:
-      d3-color: 3.1.0
-      d3-dispatch: 3.0.1
-      d3-ease: 3.0.1
-      d3-interpolate: 3.0.1
-      d3-selection: 3.0.0
-      d3-timer: 3.0.1
-
-  d3-zoom@3.0.0:
-    dependencies:
-      d3-dispatch: 3.0.1
-      d3-drag: 3.0.0
-      d3-interpolate: 3.0.1
-      d3-selection: 3.0.0
-      d3-transition: 3.0.1(d3-selection@3.0.0)
 
   data-view-buffer@1.0.2:
     dependencies:
@@ -9766,7 +9686,7 @@ snapshots:
 
   electron-to-chromium@1.5.400: {}
 
-  electron-vite@3.1.0(@swc/core@1.15.47)(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)):
+  electron-vite@3.1.0(@swc/core@1.15.47)(supports-color@8.1.1)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@babel/plugin-transform-arrow-functions': 7.29.7(@babel/core@7.29.7(supports-color@8.1.1))
@@ -9774,7 +9694,7 @@ snapshots:
       esbuild: 0.25.12
       magic-string: 0.30.21
       picocolors: 1.1.1
-      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)
+      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)
     optionalDependencies:
       '@swc/core': 1.15.47
     transitivePeerDependencies:
@@ -10605,6 +10525,8 @@ snapshots:
   ignore@5.3.2: {}
 
   ignore@7.0.6: {}
+
+  immutable@5.1.9: {}
 
   import-fresh@3.3.1:
     dependencies:
@@ -11529,8 +11451,6 @@ snapshots:
     dependencies:
       minipass: 7.1.3
 
-  mitt@3.0.1: {}
-
   mkdirp-classic@0.5.3: {}
 
   mkdirp@0.5.6:
@@ -11542,8 +11462,6 @@ snapshots:
   mockjs@1.1.0:
     dependencies:
       commander: 15.0.0
-
-  mousetrap@1.6.5: {}
 
   ms@2.0.0:
     optional: true
@@ -12144,6 +12062,8 @@ snapshots:
       string_decoder: 1.3.0
       util-deprecate: 1.0.2
 
+  readdirp@5.1.1: {}
+
   redent@3.0.0:
     dependencies:
       indent-string: 4.0.0
@@ -12312,6 +12232,14 @@ snapshots:
   sanitize-filename@1.6.4:
     dependencies:
       truncate-utf8-bytes: 1.0.2
+
+  sass@1.104.1:
+    dependencies:
+      chokidar: 5.0.0
+      immutable: 5.1.9
+      source-map-js: 1.2.1
+    optionalDependencies:
+      '@parcel/watcher': 2.6.0
 
   sax@1.6.1: {}
 
@@ -13013,8 +12941,6 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  utility-types@3.11.0: {}
-
   uuid@11.1.1: {}
 
   v8-compile-cache-lib@3.0.1:
@@ -13035,18 +12961,18 @@ snapshots:
 
   validator@13.15.35: {}
 
-  vite-plugin-svgr@5.2.0(rollup@4.62.4)(supports-color@8.1.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)):
+  vite-plugin-svgr@5.2.0(rollup@4.62.4)(supports-color@8.1.1)(typescript@6.0.3)(vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)):
     dependencies:
       '@rollup/pluginutils': 5.4.0(rollup@4.62.4)
       '@svgr/core': 8.1.0(supports-color@8.1.1)(typescript@6.0.3)
       '@svgr/plugin-jsx': 8.1.0(@svgr/core@8.1.0(supports-color@8.1.1)(typescript@6.0.3))(supports-color@8.1.1)
-      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1)
+      vite: 5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1)
     transitivePeerDependencies:
       - rollup
       - supports-color
       - typescript
 
-  vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(terser@5.49.1):
+  vite@5.4.15(@types/node@22.13.0)(less@4.8.1(supports-color@8.1.1))(lightningcss@1.32.0)(sass@1.104.1)(terser@5.49.1):
     dependencies:
       esbuild: 0.25.12
       postcss: 8.5.25
@@ -13056,6 +12982,7 @@ snapshots:
       fsevents: 2.3.3
       less: 4.8.1(supports-color@8.1.1)
       lightningcss: 1.32.0
+      sass: 1.104.1
       terser: 5.49.1
 
   w3c-keyname@2.2.8: {}
@@ -13198,10 +13125,3 @@ snapshots:
   yocto-queue@0.1.0: {}
 
   zod@3.25.76: {}
-
-  zustand@4.5.7(@types/react@18.3.31)(react@18.3.1):
-    dependencies:
-      use-sync-external-store: 1.6.0(react@18.3.1)
-    optionalDependencies:
-      '@types/react': 18.3.31
-      react: 18.3.1

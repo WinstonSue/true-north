@@ -123,7 +123,7 @@ export type PluginViewSnapshot = {
   params: Record<string, string>;
 };
 
-/** Hub 定位：点资源打开插件页，不是可挂载 view。 */
+/** Hub 定位：点资源由宿主挂工作台 Hub 标签，不是可挂载 view。 */
 export type ResourceOpenRequest = {
   pluginId: string;
   location: Record<string, string>;
@@ -298,6 +298,7 @@ export type WorkbenchNewTabContribution = {
 export type PluginHubProps = {
   location: Record<string, string>;
   navigate: (next: Record<string, string>) => void;
+  mode?: 'page' | 'workbench';
 };
 
 export type PluginRendererHandles = {

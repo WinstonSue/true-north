@@ -9,10 +9,15 @@ import {
 import { growthViewDefinitions } from '../view-definitions.ts';
 
 test('todo codec omits the default tab', () => {
-  assert.deepEqual(todoViewCodec.decode({}), { tab: growthViewDefinitions.todo.defaultTab });
+  assert.deepEqual(todoViewCodec.decode({}), { tab: growthViewDefinitions.todo.defaultTab, id: undefined });
   assert.deepEqual(todoViewCodec.encode({ tab: 'today' }), {});
   assert.deepEqual(todoViewCodec.encode({ tab: 'calendar' }), { tab: 'calendar' });
   assert.equal(todoViewCodec.decode({ tab: 'unknown' }).tab, 'today');
+});
+
+test('todo codec keeps id without inventing a tab', () => {
+  assert.deepEqual(todoViewCodec.decode({ id: 'td1' }), { tab: 'today', id: 'td1' });
+  assert.deepEqual(todoViewCodec.encode({ tab: 'today', id: 'td1' }), { id: 'td1' });
 });
 
 test('task codec keeps id without inventing a tab', () => {

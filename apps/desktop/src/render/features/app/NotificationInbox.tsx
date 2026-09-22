@@ -4,7 +4,8 @@ import { Badge, Button, Flex, Popover, Spin } from '@sue/design-web-react';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
 import { HOST_NOTIFICATION_INVALIDATE_EVENT, useHostActions, useRendererPlatform } from '@true-north/plugin-sdk/renderer';
-import { navigatePluginResource } from '@/plugin/PluginViewFrame';
+import { openPluginResourceUri } from '@/plugin/PluginViewFrame';
+import { useWorkbench } from '@/features/workbench';
 import useLocale from '@/utils/useLocale';
 import styles from './NotificationInbox.module.less';
 
@@ -89,6 +90,7 @@ export function NotificationInbox({ children }: { children: ReactNode }) {
   const platform = useRendererPlatform();
   const hostActions = useHostActions();
   const navigate = useNavigate();
+  const { openPluginResource } = useWorkbench();
 
   const load = useCallback(
     async (showLoading = false) => {
@@ -128,7 +130,7 @@ export function NotificationInbox({ children }: { children: ReactNode }) {
     if (!item.readAt) await platform.ipc.put(`/notifications/${item.id}/read`);
     if (item.hostAction) await hostActions.invoke(item.hostAction);
     else if (item.href) navigate(item.href);
-    else navigatePluginResource(navigate, platform, item.uri);
+    else openPluginResourceUri(platform, openPluginResource, item.uri, item.title);
     await load();
   };
 

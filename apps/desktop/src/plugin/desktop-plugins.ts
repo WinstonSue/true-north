@@ -2,9 +2,11 @@ import { inventoryManifest } from '@true-north/plugin-inventory/manifest';
 import { expenseManifest } from '@true-north/plugin-expense/manifest';
 import { growthManifest } from '@true-north/plugin-growth/manifest';
 import { libraryManifest } from '@true-north/plugin-library/manifest';
+import { travelManifest } from '@true-north/plugin-travel/manifest';
+import { accountsManifest } from '@true-north/plugin-accounts/manifest';
 import type { PluginManifest } from '@true-north/plugin-sdk';
 
-export const FIRST_PARTY_PLUGIN_IDS = ['growth', 'expense', 'inventory', 'library'] as const;
+export const FIRST_PARTY_PLUGIN_IDS = ['growth', 'expense', 'inventory', 'library', 'travel', 'accounts'] as const;
 export type FirstPartyPluginId = (typeof FIRST_PARTY_PLUGIN_IDS)[number];
 
 export type FirstPartyPluginMeta = {
@@ -33,5 +35,15 @@ export const firstPartyPlugins = {
     pluginId: 'library',
     packageName: '@true-north/plugin-library',
     manifest: libraryManifest,
+  },
+  travel: {
+    pluginId: 'travel',
+    packageName: '@true-north/plugin-travel',
+    manifest: travelManifest,
+  },
+  accounts: {
+    pluginId: 'accounts',
+    packageName: '@true-north/plugin-accounts',
+    manifest: accountsManifest,
   },
 } as const satisfies Record<FirstPartyPluginId, FirstPartyPluginMeta>;

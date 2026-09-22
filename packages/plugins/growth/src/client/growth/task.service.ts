@@ -1,145 +1,58 @@
 import TaskController from '../task';
 import type { Task as TaskVO } from '@true-north/vo';
-import { Message } from '../message';
 import { MethodOptions } from '../type';
+import { withToast } from '../with-toast';
 
 export default class TaskService {
   static async create(createTaskVo: TaskVO.CreateTaskVo, options?: MethodOptions) {
-    try {
-      const res = await TaskController.create(createTaskVo);
-      if (!options?.silent) {
-        Message.success('创建成功');
-      }
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.create(createTaskVo), '创建成功', options);
   }
 
   static async delete(id: string, options?: MethodOptions) {
-    try {
-      const res = await TaskController.delete(id);
-      if (!options?.silent) {
-        Message.success('删除成功');
-      }
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.delete(id), '删除成功', options);
   }
 
   static async update(id: string, body: TaskVO.UpdateTaskVo, options?: MethodOptions) {
-    try {
-      const res = await TaskController.update(id, body);
-      if (!options?.silent) {
-        Message.success('操作成功');
-      }
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.update(id, body), '操作成功', options);
   }
 
   static async find(id: string) {
-    try {
-      const res = await TaskController.find(id);
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.find(id));
   }
 
   static async findByFilter(taskListFiltersVo?: TaskVO.TaskFilterVo) {
-    try {
-      const res = await TaskController.findByFilter(taskListFiltersVo);
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.findByFilter(taskListFiltersVo));
   }
 
   static async getTree(taskFilterVo?: TaskVO.TaskFilterVo) {
-    try {
-      const res = await TaskController.getTree(taskFilterVo);
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.getTree(taskFilterVo));
   }
 
   static async page(taskPageFilterVo?: TaskVO.TaskPageFilterVo) {
-    try {
-      const res = await TaskController.page(taskPageFilterVo);
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.page(taskPageFilterVo));
   }
 
   static async taskWithRelations(id: string) {
-    try {
-      const res = await TaskController.taskWithRelations(id);
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.taskWithRelations(id));
   }
 
   static async abandon(id: string, options?: MethodOptions) {
-    try {
-      const res = await TaskController.abandon(id);
-      if (!options?.silent) {
-        Message.success('操作成功');
-      }
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.abandon(id), '操作成功', options);
   }
 
   static async restore(id: string, options?: MethodOptions) {
-    try {
-      const res = await TaskController.restore(id);
-      if (!options?.silent) {
-        Message.success('操作成功');
-      }
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.restore(id), '操作成功', options);
   }
 
   static async markDone(id: string, options?: MethodOptions) {
-    try {
-      const res = await TaskController.markDone(id);
-      if (!options?.silent) {
-        Message.success('操作成功');
-      }
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-    }
+    return withToast(() => TaskController.markDone(id), '操作成功', options);
   }
 
   static async start(id: string, options?: MethodOptions) {
-    try {
-      const res = await TaskController.start(id);
-      if (!options?.silent) Message.success('任务已开始');
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-      throw error;
-    }
+    return withToast(() => TaskController.start(id), '任务已开始', options);
   }
 
   static async pause(id: string, options?: MethodOptions) {
-    try {
-      const res = await TaskController.pause(id);
-      if (!options?.silent) Message.success('任务已暂停');
-      return res;
-    } catch (error: unknown) {
-      Message.error(error);
-      throw error;
-    }
+    return withToast(() => TaskController.pause(id), '任务已暂停', options);
   }
 }

@@ -6,6 +6,8 @@ export const firstPartyRendererLoaders = {
   expense: () => import('@true-north/plugin-expense/renderer'),
   inventory: () => import('@true-north/plugin-inventory/renderer'),
   library: () => import('@true-north/plugin-library/renderer'),
+  travel: () => import('@true-north/plugin-travel/renderer'),
+  accounts: () => import('@true-north/plugin-accounts/renderer'),
 } as const satisfies Record<FirstPartyPluginId, NonNullable<PluginDescriptor['loadRenderer']>>;
 
 export function firstPartyRendererDescriptors(): PluginDescriptor[] {

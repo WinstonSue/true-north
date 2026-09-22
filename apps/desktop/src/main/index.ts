@@ -366,8 +366,24 @@ app.on('window-all-closed', () => {
   }
 });
 
+function isAllowedLoadUrl(url: string): boolean {
+  try {
+    const target = new URL(url);
+    const allowed = new URL(DEFAULT_URL);
+    if (target.protocol === 'file:' && allowed.protocol === 'file:') {
+      return path.normalize(target.pathname) === path.normalize(allowed.pathname);
+    }
+    return target.origin === allowed.origin;
+  } catch {
+    return false;
+  }
+}
+
 // 提供加载新URL的方法
 ipcMain.handle('load-url', async (_: any, url: string) => {
+  if (!isAllowedLoadUrl(url)) {
+    return { success: false, error: 'URL 不在允许范围' };
+  }
   const contents = appContents();
   if (contents) {
     await contents.loadURL(url);

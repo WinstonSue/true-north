@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Flex, Table } from '@sue/design-web-react';
+import { Empty, Flex, Table } from '@sue/design-web-react';
 import { ProductSurface } from '@ylib/product-surface-react';
 import { productRef } from '@ylib/product-server';
-import { EmptyState } from '@true-north/plugin-ui';
 import { WorkflowController } from '@true-north/web-service';
 import useLocale from '@/utils/useLocale';
 import styles from './style.module.less';
@@ -18,7 +17,7 @@ export function AssociationList() {
       <Flex vertical container="full" className={styles.page}>
         <Flex vertical container="fill" className={styles.body}>
           {!list.length ? (
-            <EmptyState description={t['workflow.associations.empty'] || '还没有对象关联流程'} />
+            <Empty description={t['workflow.associations.empty'] || '还没有对象关联流程'} />
           ) : (
             <Table
               className={styles.table}

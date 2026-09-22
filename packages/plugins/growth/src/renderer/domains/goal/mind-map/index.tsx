@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { Flex, Spin } from '@sue/design-web-react';
 import clsx from 'clsx';
-import X6MindMap from './X6MindMap';
+import GoalMindCanvas from './GoalMindCanvas';
 import { GoalMindMapContextProvider, useGoalMindMapContext } from './context';
 import styles from './style.module.less';
 
@@ -28,7 +28,7 @@ const GoalMindMap: React.FC<GoalMindMapProps> = ({ className, 'data-product-ref'
         classNames={{ root: styles.spin, container: styles.spin }}
       >
         {goalTree.length > 0 ? (
-          <X6MindMap goalTree={goalTree} />
+          <GoalMindCanvas goalTree={goalTree} />
         ) : (
           <Flex align="center" justify="center" className={styles.empty}>
             暂无目标数据

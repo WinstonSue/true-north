@@ -42,6 +42,8 @@ export const growthManifest = definePluginManifest({
       },
       commands: {
         createTodo: { inputSchema: { type: 'object' }, idempotent: true },
+        updateTodo: { inputSchema: { type: 'object' }, idempotent: true },
+        deleteTodo: { inputSchema: { type: 'object' }, idempotent: true },
         completeTodo: { inputSchema: { type: 'object' }, idempotent: true },
       },
     },

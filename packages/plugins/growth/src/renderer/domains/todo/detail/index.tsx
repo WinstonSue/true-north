@@ -68,10 +68,14 @@ export function useTodoDetail() {
       title: '编辑待办',
       size: 800,
       styles: drawerShellStyles,
+      onClose: () => {
+        void contentProps.onClose?.();
+      },
       content: wrap(
         <TodoEditor
           {...contentProps}
           onClose={async () => {
+            await contentProps.onClose?.();
             instance.destroy();
           }}
         />,
