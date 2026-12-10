@@ -9,6 +9,11 @@ import type {} from '@deepseek-ai/dsh-true-north-notification-delivery'
 import type { Config, TrueNorthAutomation } from './index.ts'
 import { identity } from './operations.ts'
 
+const MAX_NOTIFICATION_TITLE = 240
+const MAX_NOTIFICATION_BODY = 16_384
+function clampText(value: string, max: number): string {
+  return value.length <= max ? value : value.slice(0, max)
+}
 const noticeSchema = z.object({ key: z.string(), title: z.string(), body: z.string(),
   operationId: z.string(), connectionIds: z.array(z.string()) })
 const attention = new Set(['waiting_answer', 'blocked', 'result_unknown', 'cancel_pending', 'failed', 'completed'])
@@ -83,7 +88,8 @@ export function registerNotificationAdapters(
         if (!attention.has(operation.status)) continue
         signal.throwIfAborted()
         await scope.trueNorthNotifications.upsert({ source: 'automation', dedupeKey: operation.id, muteKey: operation.ruleId,
-          title: operation.title, body: operation.summary ?? operation.waitingReason ?? operation.problem ?? operation.status,
+          title: clampText(operation.title, MAX_NOTIFICATION_TITLE),
+          body: clampText(operation.summary ?? operation.waitingReason ?? operation.problem ?? operation.status, MAX_NOTIFICATION_BODY),
           target: { kind: 'entity', uri: `tn://automation/operations/${operation.id}` } })
       }
     }, (error) =>{  scope.logger.error(error) }, config.notificationRetryDelayMs)
@@ -138,14 +144,18 @@ export function registerNotificationAdapters(
       for (const row of await automation.pendingNotices()) {
         if (row.value === 'delivered') continue
         const notice = noticeSchema.parse(JSON.parse(row.value))
+        const title = clampText(notice.title, MAX_NOTIFICATION_TITLE)
+        const body = clampText(notice.body, MAX_NOTIFICATION_BODY)
         for (const channelId of notice.connectionIds) {
+          const connection = snapshot.connections.find(value => value.id === channelId && value.enabled)
+          if (!connection || connection.kind !== 'notification' || connection.provider === 'codenote') continue
           signal.throwIfAborted()
-          await enqueue(row.id, { channelId, subjectKey: `${notice.operationId}:${notice.key}`, title: notice.title,
-            body: notice.body, target: `tn://automation/operations/${notice.operationId}` })
+          await enqueue(row.id, { channelId, subjectKey: `${notice.operationId}:${notice.key}`, title,
+            body, target: `tn://automation/operations/${notice.operationId}` })
         }
         signal.throwIfAborted()
         await scope.get('trueNorthNotifications')?.upsert({ source: 'automation-notice', dedupeKey: row.id,
-          title: notice.title, body: notice.body, target: { kind: 'entity', uri: `tn://automation/operations/${notice.operationId}` } })
+          title, body, target: { kind: 'entity', uri: `tn://automation/operations/${notice.operationId}` } })
         signal.throwIfAborted()
         await automation.acknowledgeNotice(row.id)
       }

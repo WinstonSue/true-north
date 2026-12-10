@@ -42,7 +42,10 @@ import { isPathUnder } from './containment.ts'
  * (mode + `workspace-write` fallback root) is NOT here — `ctx.sandboxPolicy`
  * resolves each calling session for every enforcing capability.
  */
-export type Config = LocalConfig
+export interface Config extends LocalConfig {
+  /** Absolute paths (files or directories) denied to reads and watches under every sandbox mode. */
+  deniedReadPaths?: string[]
+}
 
 /**
  * Sandbox-enforcing filesystem backend. Registers as `ctx.fs` (loading it
@@ -56,14 +59,51 @@ export class SandboxedFileSystem extends LocalFileSystem {
   static inject = ['sandboxPolicy']
 
   private readonly defaultMode: SandboxMode
+  private readonly deniedReadPaths: readonly string[]
   constructor(ctx: Context, config: Config) {
     super(ctx, config)
     this.defaultMode = ctx.sandboxPolicy.defaultMode
+    const denied = config.deniedReadPaths ?? []
+    if (!Array.isArray(denied) || denied.some(item => typeof item !== 'string' || item.trim().length === 0)) {
+      throw new Error('fs-sandbox: deniedReadPaths must be an array of non-empty path strings')
+    }
+    this.deniedReadPaths = denied
   }
 
   /** The deployment default mode — the capability fact the tool layer reads to advertise escalation. */
   override get sandboxMode(): SandboxMode {
     return this.defaultMode
+  }
+
+  override async readText(target: FsTarget, signal?: AbortSignal): Promise<string> {
+    return super.readText(await this.checkedReadTarget(target), signal)
+  }
+
+  override async streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {
+    return super.streamText(await this.checkedReadTarget(target), signal)
+  }
+
+  override async readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array> {
+    return super.readBytes(await this.checkedReadTarget(target), signal, maxBytes)
+  }
+
+  override async readByteRange(target: FsTarget, range: { offset: number; length: number }, signal?: AbortSignal): Promise<Uint8Array> {
+    return super.readByteRange(await this.checkedReadTarget(target), range, signal)
+  }
+
+  override async watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>> {
+    return super.watch(await this.checkedReadTarget(target), changed, signal)
+  }
+
+  private async checkedReadTarget(target: FsTarget): Promise<FsTarget> {
+    if (this.deniedReadPaths.length === 0) return target
+    const fresh = await this.resolve(target.displayPath)
+    for (const denied of this.deniedReadPaths) {
+      if (await isPathUnder(fresh.targetKey, denied)) {
+        throw new FsError(`cannot read "${target.displayPath}": path is protected by sandbox read policy`, 'FS_SANDBOX_DENIED')
+      }
+    }
+    return fresh
   }
 
   /**

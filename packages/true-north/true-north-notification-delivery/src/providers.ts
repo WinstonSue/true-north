@@ -2,7 +2,86 @@
 import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { createHash } from 'node:crypto'
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import type { DeliveryChannel, DeliveryInput, DeliveryOutcome, DeliveryProvider } from './types.ts'
+
+/** Maximum Retry-After backoff honored from a remote HTTP 429 response (24 hours). */
+export const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000
+
+function stripIpv6Brackets(host: string): string {
+  return host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host
+}
+
+function isLoopbackHost(host: string): boolean {
+  const clean = stripIpv6Brackets(host).toLowerCase()
+  return clean === 'localhost' || clean.endsWith('.localhost') || clean === '::1' || clean.startsWith('127.')
+}
+
+function isPrivateOrLinkLocalIp(raw: string): boolean {
+  const ip = stripIpv6Brackets(raw).toLowerCase().split('%')[0] ?? ''
+  const v4Mapped = ip.startsWith('::ffff:') ? ip.slice(7) : null
+  const candidate = v4Mapped && isIP(v4Mapped) === 4 ? v4Mapped : ip
+  const family = isIP(candidate)
+  if (family === 4) {
+    const parts = candidate.split('.').map(Number)
+    const [a = 0, b = 0] = parts
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    )
+  }
+  if (family === 6) {
+    if (candidate === '::' || candidate === '::1') return true
+    const first = Number.parseInt(candidate.split(':')[0] || '0', 16)
+    // fc00::/7 (unique local), fe80::/10 (link-local)
+    if ((first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80) return true
+  }
+  return false
+}
+
+/**
+ * Validate a notification endpoint URL against protocol, credential, and SSRF rules.
+ * @param value - Candidate endpoint URL string.
+ * @param allowLoopbackHttp - Whether explicit loopback HTTP is allowed for local testing/integration.
+ * @returns parsed URL guaranteed to pass static protocol and host checks.
+ */
+export function validateNotificationEndpoint(value: string, allowLoopbackHttp: boolean): URL {
+  const url = new URL(value)
+  const cleanHost = stripIpv6Brackets(url.hostname).toLowerCase()
+  const loopback = isLoopbackHost(url.hostname)
+  if (
+    url.username ||
+    url.password ||
+    (url.protocol !== 'https:' && !(allowLoopbackHttp && url.protocol === 'http:' && loopback))
+  )
+    throw new Error('Notification endpoint must use HTTPS or explicitly enabled loopback HTTP.')
+  if (cleanHost === 'metadata.google.internal' || cleanHost.endsWith('.internal'))
+    throw new Error('Notification endpoint cannot target internal metadata hosts.')
+  if (loopback && !allowLoopbackHttp)
+    throw new Error('Notification endpoint cannot target loopback hosts unless explicitly allowed.')
+  if (!loopback && isPrivateOrLinkLocalIp(cleanHost))
+    throw new Error('Notification endpoint cannot target private or link-local IP addresses.')
+  return url
+}
+
+async function assertResolvedEndpointSafe(url: URL, allowLoopbackHttp: boolean): Promise<boolean> {
+  const cleanHost = stripIpv6Brackets(url.hostname).toLowerCase()
+  if (isLoopbackHost(url.hostname)) return allowLoopbackHttp
+  if (isIP(cleanHost)) return !isPrivateOrLinkLocalIp(cleanHost)
+  try {
+    const records = await lookup(cleanHost, { all: true })
+    return records.every(record => !isPrivateOrLinkLocalIp(record.address))
+  } catch (_error) {
+    // Let fetch report DNS lookup failure through the standard unknown-outcome path.
+    return true
+  }
+}
 
 /** HTTP request limits shared by built-in channel providers. */
 export interface HttpDeliveryOptions {
@@ -33,19 +112,7 @@ function object(value: unknown): Record<string, unknown> | undefined {
     : undefined
 }
 function endpoint(value: string, options: HttpDeliveryOptions): URL {
-  const url = new URL(value)
-  if (
-    url.username ||
-    url.password ||
-    (url.protocol !== 'https:' &&
-      !(
-        options.allowLoopbackHttp &&
-        url.protocol === 'http:' &&
-        ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname)
-      ))
-  )
-    throw new Error('Notification endpoint must use HTTPS or explicitly enabled loopback HTTP.')
-  return url
+  return validateNotificationEndpoint(value, options.allowLoopbackHttp)
 }
 async function readBody(response: Response, maxBytes: number): Promise<string> {
   if (!response.body) return ''
@@ -121,6 +188,8 @@ export function httpDeliveryProvider(options: HttpDeliveryOptions): DeliveryProv
     let response: Response
     try {
       signal.throwIfAborted()
+      if (!(await assertResolvedEndpointSafe(url, options.allowLoopbackHttp)))
+        return { status: 'failed', reason: 'blocked-private-endpoint' }
       response = await fetch(url, {
         method: messageId ? (channel.provider === 'feishu' ? 'PUT' : 'PATCH') : 'POST',
         headers: { 'Content-Type': 'application/json', ...(authorization ? { Authorization: authorization } : {}) },
@@ -135,10 +204,11 @@ export function httpDeliveryProvider(options: HttpDeliveryOptions): DeliveryProv
       const body = await readBody(response, options.maxResponseBytes)
       if (response.status === 429) {
         const delay = Number(response.headers.get('retry-after'))
+        const retryAfterMs = Number.isFinite(delay) && delay > 0 ? Math.min(delay * 1000, MAX_RETRY_AFTER_MS) : undefined
         return {
           status: 'retry',
           reason: 'provider-rate-limited',
-          ...(Number.isFinite(delay) && delay > 0 ? { retryAfterMs: delay * 1000 } : {}),
+          ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
         }
       }
       if (!response.ok)

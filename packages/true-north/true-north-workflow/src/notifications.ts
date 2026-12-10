@@ -9,6 +9,12 @@ export interface WorkflowNotificationState {
   input: NotificationInput
 }
 
+const MAX_NOTIFICATION_TITLE = 240
+const MAX_NOTIFICATION_BODY = 16_384
+function clampText(value: string, max: number): string {
+  return value.length <= max ? value : value.slice(0, max)
+}
+
 /**
  * Derive inbox state from one committed read of retained Workflow records.
  * @param tx - Read transaction owned by the Workflow runtime.
@@ -31,7 +37,7 @@ export async function workflowNotificationStates(tx: WorkflowTransaction): Promi
       key,
       pending: workspace.status === 'pending' || workspace.status === 'open' || workspace.status === 'confirming',
       input: {
-        source: 'workflow', dedupeKey: key, title: title(workspace.planId), body: workspace.nodeKey,
+        source: 'workflow', dedupeKey: key, title: clampText(title(workspace.planId), MAX_NOTIFICATION_TITLE), body: clampText(workspace.nodeKey, MAX_NOTIFICATION_BODY),
         target: { kind: 'entity', uri: `tn://workflow/workspaces/${encodeURIComponent(workspace.id)}` },
       },
     })
@@ -41,7 +47,7 @@ export async function workflowNotificationStates(tx: WorkflowTransaction): Promi
     states.push({
       key, pending: ticket.status === 'open',
       input: {
-        source: 'workflow', dedupeKey: key, title: title(ticket.planId), body: ticket.nodeKey,
+        source: 'workflow', dedupeKey: key, title: clampText(title(ticket.planId), MAX_NOTIFICATION_TITLE), body: clampText(ticket.nodeKey, MAX_NOTIFICATION_BODY),
         target: { kind: 'entity', uri: `tn://workflow/tickets/${encodeURIComponent(ticket.id)}` },
       },
     })

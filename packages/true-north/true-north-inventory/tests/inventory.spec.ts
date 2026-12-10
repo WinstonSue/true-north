@@ -134,4 +134,12 @@ describe('native inventory', () => {
     await ending
     expect(await iterator.next()).toMatchObject({ done: true })
   })
+
+  it('normalizes fractional stock deltas without IEEE-754 precision drift', async () => {
+    const { applyQuantityDelta } = await import('../src/stock.ts')
+    const step1 = applyQuantityDelta(0.3, 'outbound', 0.1)
+    expect(step1).toEqual({ delta: -0.1, next: 0.2 })
+    const step2 = applyQuantityDelta('next' in step1 ? step1.next : 0, 'outbound', 0.2)
+    expect(step2).toEqual({ delta: -0.2, next: 0 })
+  })
 })

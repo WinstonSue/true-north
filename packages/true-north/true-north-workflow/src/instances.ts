@@ -279,7 +279,13 @@ export class WorkflowInstances {
         outputIssues,
         ...(success(result) ? { output: result.output ?? null, resource: result.resource ?? null } : {}),
       })
-      if (plan.status === 'cancelled') return
+      if (
+        plan.status === 'cancelled' ||
+        plan.rollbackStartedAt !== null ||
+        plan.status === 'rolling_back' ||
+        plan.status === 'rolled_back'
+      )
+        return
       const next: T.WorkflowPlanStatus =
         result.status === 'unconfirmed'
           ? 'result_unknown'
@@ -561,6 +567,26 @@ export class WorkflowInstances {
       }
       if (!['running', 'blocked', 'unconfirmed'].includes(state.status)) continue
       if (node?.kind !== 'command') continue
+      // Atomically claim the command node as 'running' before invoking it so concurrent rollback() cannot overlap.
+      const admitted = await this.runtime.db.transaction(async (tx) => {
+        const currentPlan = await tx.get('plan', planId)
+        const currentState = await tx.get('node', nodeRowKey(planId, node.key))
+        if (
+          !currentPlan ||
+          !currentState ||
+          currentPlan.status === 'cancelled' ||
+          currentPlan.rollbackStartedAt !== null ||
+          currentPlan.status === 'rolling_back' ||
+          currentPlan.status === 'rolled_back' ||
+          !['running', 'blocked', 'unconfirmed'].includes(currentState.status)
+        )
+          return false
+        if (currentState.status === 'blocked') {
+          await tx.put('node', nodeRowKey(planId, node.key), { ...currentState, status: 'running' })
+        }
+        return true
+      })
+      if (!admitted) continue
       const result = await this.runtime.attempts.run(
         {
           commandId: node.contributionId,
@@ -802,9 +828,25 @@ export class WorkflowInstances {
           const expectedRevision =
             input.expectedRevision ?? (ticket.result.status === 'conflict' ? ticket.result.actualRevision : undefined)
           if (!expectedRevision) return { result: reject('An explicitly reviewed resource revision is required') }
+          const pinnedSchema = plan.pins.commands[ticket.commandId]?.inputSchema
+          const revProp =
+            pinnedSchema && typeof pinnedSchema === 'object' && 'properties' in pinnedSchema && pinnedSchema.properties && typeof pinnedSchema.properties === 'object'
+              ? (pinnedSchema.properties as Record<string, unknown>).expectedRevision
+              : undefined
+          const expectsNumber =
+            !!revProp &&
+            typeof revProp === 'object' &&
+            (('type' in revProp && (revProp.type === 'number' || revProp.type === 'integer')) ||
+              ('anyOf' in revProp &&
+                Array.isArray(revProp.anyOf) &&
+                revProp.anyOf.some(
+                  branch => !!branch && typeof branch === 'object' && 'type' in branch && (branch.type === 'number' || branch.type === 'integer'),
+                )))
+          const normalizedRevision =
+            expectsNumber && /^\d+$/.test(expectedRevision) ? Number(expectedRevision) : expectedRevision
           const fields = {
             ...(ticket.phase === 'compensation' ? latestState.compensationInput : latestState.input),
-            expectedRevision,
+            expectedRevision: normalizedRevision,
           }
           await tx.put('node', nodeRowKey(plan.id, state.nodeKey), {
             ...latestState,

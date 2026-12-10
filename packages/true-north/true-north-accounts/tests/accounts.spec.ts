@@ -16,7 +16,7 @@ async function open(test: TestContext, databasePath?: string) {
 }
 
 describe('native account directory', () => {
-  it('keeps hints out of summaries, search, options and write receipts', async test => {
+  it('keeps hints out of summaries, search, options and write receipts', async (test) => {
     const { service } = await open(test)
     const saved = await service.create({ platform: ' 邮箱 ', account: ' me@example.com ', tags: [' 工作 ', '工作'], passwordHint: 'PRIVATE_HINT_VALUE' })
     expect(saved).toMatchObject({ platform: '邮箱', account: 'me@example.com', tags: ['工作'] })
@@ -27,7 +27,7 @@ describe('native account directory', () => {
     expect(await service.detail(saved.id)).toMatchObject({ passwordHint: 'PRIVATE_HINT_VALUE' })
   })
 
-  it('preserves an unread hint across metadata edits and clears an explicit empty hint', async test => {
+  it('preserves an unread hint across metadata edits and clears an explicit empty hint', async (test) => {
     const { service } = await open(test)
     const saved = await service.create({ platform: '银行', account: '6222', passwordHint: '纸质备忘' })
     const updated = await service.update(saved.id, { account: '622200' })
@@ -40,7 +40,7 @@ describe('native account directory', () => {
     await expect(service.detail(saved.id)).rejects.toMatchObject({ code: 'accounts/missing' })
   })
 
-  it('searches literal user text and retains committed records after plugin restart', async test => {
+  it('searches literal user text and retains committed records after plugin restart', async (test) => {
     const first = await open(test)
     await first.service.create({ platform: '邮箱', account: 'normal@example.com' })
     const special = await first.service.create({ platform: '测试', account: 'user_100%' })
@@ -52,7 +52,7 @@ describe('native account directory', () => {
     await restarted.fiber.dispose()
   })
 
-  it('publishes only committed summary changes and releases an aborted observer', async test => {
+  it('publishes only committed summary changes and releases an aborted observer', async (test) => {
     const { service } = await open(test)
     const lifetime = new AbortController()
     const iterator = service.watch({}, lifetime.signal)[Symbol.asyncIterator]()
@@ -64,5 +64,24 @@ describe('native account directory', () => {
     expect(JSON.stringify(changed)).not.toContain('HIDDEN_VALUE')
     lifetime.abort()
     expect(await iterator.next()).toMatchObject({ done: true })
+  })
+
+  it('encrypts password hints at rest and wipes them on soft delete', async (test) => {
+    const { service, path } = await open(test)
+    const created = await service.create({ platform: 'Vault', account: 'alice', passwordHint: 'SECRET_RECOVERY_HINT' })
+    const { DatabaseSync } = await import('node:sqlite')
+    const rawBefore = new DatabaseSync(path, { readOnly: true })
+    try {
+      const row = rawBefore.prepare('SELECT password_hint FROM account_entry WHERE id = ?').get(created.id) as { password_hint: string }
+      expect(row.password_hint).toMatch(/^enc:v1:/)
+      expect(row.password_hint).not.toContain('SECRET_RECOVERY_HINT')
+    } finally { rawBefore.close() }
+    expect((await service.detail(created.id)).passwordHint).toBe('SECRET_RECOVERY_HINT')
+    expect(await service.delete(created.id)).toBe(true)
+    const rawAfter = new DatabaseSync(path, { readOnly: true })
+    try {
+      const row = rawAfter.prepare('SELECT password_hint FROM account_entry WHERE id = ?').get(created.id) as { password_hint: string | null }
+      expect(row.password_hint).toBeNull()
+    } finally { rawAfter.close() }
   })
 })

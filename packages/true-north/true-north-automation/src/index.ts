@@ -800,7 +800,8 @@ export class TrueNorthAutomation extends TypertRemoteService {
     if (changed) this.changes.emit('changed')
     const operations = await this.db.transaction(tx => tx.all('operation'))
     for (const operation of operations) {
-      if (!(['pending', 'running', 'waiting_external', 'cancel_pending'].includes(operation.status) ||
+      if (!(['pending', 'running', 'waiting_external'].includes(operation.status) ||
+        (operation.status === 'cancel_pending' && operation.execution !== null) ||
         (operation.status === 'result_unknown' && operation.execution !== null)) || this.active.has(operation.id)) continue
       const entry = this.executors.get(operation.rule.action.kind)
       if (!entry) continue
@@ -853,13 +854,14 @@ export class TrueNorthAutomation extends TypertRemoteService {
         if (observed.status === 'completed') {
           this.bounded(observed)
           validateOutput(current.rule.outputSchema, observed.output)
-          await tx.put('operation', current.id, { ...current, status: current.status === 'cancel_pending' ? 'cancel_pending' : 'completed', output: observed.output, summary: observed.summary,
+          await tx.put('operation', current.id, { ...current, status: 'completed', output: observed.output, summary: observed.summary,
             executionStatus: 'completed', waitingReason: current.status === 'cancel_pending' ? 'Execution finished before cancellation was confirmed.' : null, updatedAt: new Date().toISOString() })
         } else if (observed.status === 'pending') {
           if (current.status !== 'cancel_pending') await tx.put('operation', current.id, { ...current, status: current.rule.action.kind === 'assistant' ? 'running' : 'waiting_external', waitingReason: observed.reason ?? null })
         } else await tx.put('operation', current.id, { ...current,
-          status: current.status === 'cancel_pending' && observed.status !== 'cancelled' ? 'cancel_pending'
-            : observed.status === 'unknown' ? 'result_unknown' : observed.status,
+          status: observed.status === 'unknown'
+            ? (current.status === 'cancel_pending' ? 'cancel_pending' : 'result_unknown')
+            : observed.status,
           executionStatus: observed.status, problem: observed.reason, updatedAt: new Date().toISOString() })
       })
       this.changes.emit('changed')

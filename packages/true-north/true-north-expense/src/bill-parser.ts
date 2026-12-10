@@ -88,6 +88,49 @@ function categoryFor(text: string, type: 'income' | 'expense'): string {
   return 'other_expense'
 }
 
+const MAX_XLSX_ENTRIES = 1000
+const MAX_XLSX_EXPANSION_RATIO = 5
+const MAX_XLSX_UNCOMPRESSED_CAP_BYTES = 100 * 1024 * 1024
+
+function assertBoundedXlsxArchive(bytes: Buffer, maxFileBytes: number): void {
+  const maxUncompressed = Math.min(maxFileBytes * MAX_XLSX_EXPANSION_RATIO, MAX_XLSX_UNCOMPRESSED_CAP_BYTES)
+  // Locate the ZIP End of Central Directory record (signature 0x06054b50) within the trailing 65,557 bytes.
+  const searchStart = Math.max(0, bytes.byteLength - 65_557)
+  let eocdOffset = -1
+  for (let offset = bytes.byteLength - 22; offset >= searchStart; offset--) {
+    if (bytes.readUInt32LE(offset) === 0x06054b50) {
+      eocdOffset = offset
+      break
+    }
+  }
+  if (eocdOffset < 0) throw billError('content')
+  const entryCount = bytes.readUInt16LE(eocdOffset + 10)
+  const cdSize = bytes.readUInt32LE(eocdOffset + 12)
+  const cdOffset = bytes.readUInt32LE(eocdOffset + 16)
+  if (
+    entryCount === 0xffff ||
+    cdSize === 0xffffffff ||
+    cdOffset === 0xffffffff ||
+    entryCount > MAX_XLSX_ENTRIES ||
+    cdOffset + cdSize > eocdOffset
+  ) {
+    throw billError('content')
+  }
+  let cursor = cdOffset
+  let totalUncompressed = 0
+  for (let i = 0; i < entryCount; i++) {
+    if (cursor + 46 > cdOffset + cdSize || bytes.readUInt32LE(cursor) !== 0x02014b50) throw billError('content')
+    const uncompressedSize = bytes.readUInt32LE(cursor + 24)
+    const nameLen = bytes.readUInt16LE(cursor + 28)
+    const extraLen = bytes.readUInt16LE(cursor + 30)
+    const commentLen = bytes.readUInt16LE(cursor + 32)
+    if (uncompressedSize === 0xffffffff) throw billError('content')
+    totalUncompressed += uncompressedSize
+    if (totalUncompressed > maxUncompressed) throw billError('size')
+    cursor += 46 + nameLen + extraLen + commentLen
+  }
+}
+
 /**
  * Parse a bounded personal statement while retaining special and invalid rows for review.
  * @param input - Explicit source, filename and native binary file field.
@@ -112,11 +155,13 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
         relax_column_count: true,
         skip_empty_lines: true,
         max_record_size: limits.maxRecordSize,
+        to: limits.maxRows + 1000,
       })
     } catch (error) {
       throw billError('content', error)
     }
   } else if (/\.xlsx$/i.test(input.fileName)) {
+    assertBoundedXlsxArchive(bytes, limits.maxFileBytes)
     const { default: ExcelJS } = await import('exceljs')
     const workbook = new ExcelJS.Workbook()
     try {
@@ -127,6 +172,7 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
     rows = []
     for (const sheet of workbook.worksheets)
       sheet.eachRow((row) => {
+        if (rows.length >= limits.maxRows + 1000) throw billError('rows')
         const values: unknown[] = []
         row.eachCell({ includeEmpty: true }, (cell, column) => {
           const value = cell.value

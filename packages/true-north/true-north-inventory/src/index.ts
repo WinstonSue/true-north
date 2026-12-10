@@ -245,7 +245,7 @@ export class TrueNorthInventory extends TypertRemoteService {
               ? replay(existing, 'noop')
               : ({ status: 'rejected', code: 'idempotencyCollision' } as const)
           const decision = await this.applyCommand(manager, command, commandId, owner)
-          if (decision.status !== 'applied') return decision
+          if (decision.status !== 'applied' && decision.status !== 'noop') return decision
           await receipts.save({
             id: commandId,
             inputHash,
@@ -256,7 +256,7 @@ export class TrueNorthInventory extends TypertRemoteService {
             itemId: decision.output.itemId ?? null,
             afterQty: decision.output.afterQty ?? null,
           })
-          await recordInventoryEffects(manager, command, commandId, owner, decision)
+          if (decision.status === 'applied') await recordInventoryEffects(manager, command, commandId, owner, decision)
           return decision
         })
         if (result.status === 'applied') this.changes.emit('changed')

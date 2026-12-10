@@ -1,5 +1,6 @@
 /** Fixed Library extraction and bounded images from the selected guest's Chromium session. */
 import { Buffer } from 'node:buffer'
+import { isIP } from 'node:net'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import { z } from 'zod'
 import { extractLibraryPage, isLibraryCaptureImage, toLibraryMarkdown } from '@deepseek-ai/dsh-true-north-library/extraction'
@@ -15,27 +16,67 @@ const limitsSchema = z.object({
 }).strict()
 // Fetch's HTTP redirect algorithm refuses a chain after twenty redirects.
 const MAX_REDIRECTS = 20
+// Bound each individual captured image fetch so stalled peers cannot wedge a capture indefinitely.
+const IMAGE_FETCH_TIMEOUT_MS = 15_000
 class CaptureImageError extends HarnessError {
   constructor(readonly reason: ImageFailure) { super('The browser image could not be captured', 'LIBRARY_CAPTURE_IMAGE_FAILED') }
+}
+function isPrivateOrLocalHost(hostname: string): boolean {
+  const clean = (hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname).toLowerCase().split('%')[0] ?? ''
+  if (clean === 'localhost' || clean.endsWith('.localhost') || clean === 'metadata.google.internal' || clean.endsWith('.internal')) return true
+  const v4Mapped = clean.startsWith('::ffff:') ? clean.slice(7) : null
+  const candidate = v4Mapped && isIP(v4Mapped) === 4 ? v4Mapped : clean
+  const family = isIP(candidate)
+  if (family === 4) {
+    const [a = 0, b = 0] = candidate.split('.').map(Number)
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    )
+  }
+  if (family === 6) {
+    if (candidate === '::' || candidate === '::1') return true
+    const first = Number.parseInt(candidate.split(':')[0] || '0', 16)
+    return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80
+  }
+  return false
 }
 function admittedUrl(raw: string): string {
   let url: URL
   try { url = new URL(raw) } catch (_error) { throw new CaptureImageError('unsupported-url') }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new CaptureImageError('unsupported-url')
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || isPrivateOrLocalHost(url.hostname)) {
+    throw new CaptureImageError('unsupported-url')
+  }
   return url.href
 }
-async function image(scope: DesktopBrowserReadScope, original: string, budget: { remaining: number }, allowedOrigin: string | null): Promise<{
+async function image(
+  scope: DesktopBrowserReadScope,
+  original: string,
+  budget: { remaining: number },
+  allowedOrigin: string | null,
+): Promise<{
   asset: LibraryCaptureAsset
   bytes: number
 }> {
   let url = admittedUrl(original)
+  const initialOrigin = new URL(url).origin
   const visited = new Set<string>()
+  const timeoutSignal = AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS)
+  const combinedSignal = AbortSignal.any([scope.signal, timeoutSignal])
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
     scope.assertCurrent()
     if (allowedOrigin !== null && new URL(url).origin !== allowedOrigin) throw new CaptureImageError('cross-origin')
     if (visited.has(url)) throw new CaptureImageError('redirect')
     visited.add(url)
-    const response = await scope.fetch(url)
+    const crossOriginRedirect = redirects > 0 && new URL(url).origin !== initialOrigin
+    const response = crossOriginRedirect
+      ? await scope.fetch(url, { credentials: 'omit', signal: timeoutSignal })
+      : await scope.fetch(url, { signal: timeoutSignal })
     scope.assertCurrent()
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location')
@@ -62,11 +103,12 @@ async function image(scope: DesktopBrowserReadScope, original: string, budget: {
       /* An aborted network response has no further bytes to release. */
     })
     const abort = (): void => { void cancel() }
-    scope.signal.addEventListener('abort', abort, { once: true })
+    combinedSignal.addEventListener('abort', abort, { once: true })
     try {
       for (;;) {
         const chunk = await reader.read()
         scope.assertCurrent()
+        if (timeoutSignal.aborted) throw new CaptureImageError('network')
         if (chunk.done) break
         if (chunk.value.byteLength > budget.remaining) { budget.remaining = 0; throw new CaptureImageError('byte-limit') }
         budget.remaining -= chunk.value.byteLength
@@ -74,7 +116,7 @@ async function image(scope: DesktopBrowserReadScope, original: string, budget: {
         chunks.push(chunk.value)
       }
     } finally {
-      scope.signal.removeEventListener('abort', abort)
+      combinedSignal.removeEventListener('abort', abort)
       await cancel()
       reader.releaseLock()
     }

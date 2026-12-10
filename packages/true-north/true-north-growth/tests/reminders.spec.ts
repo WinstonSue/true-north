@@ -326,3 +326,15 @@ it('runs autonomous due admission without a Workflow consumer and drains its tim
   expect(await ctx.trueNorthGrowth.pendingNotifications()).toHaveLength(1)
   await ctx.fiber.dispose()
 })
+
+it('returns noop without inserting receipts during idle syncDue maintenance ticks', async (test) => {
+  const f = await fixture(test)
+  const first = await f.service.execute({ kind: 'syncDue', now: '2026-11-13T10:00:00.000Z', timeZone: 'Asia/Shanghai' }, key())
+  expect(first).toMatchObject({ status: 'noop', output: { affected: 0 } })
+  const second = await f.service.execute({ kind: 'syncDue', now: '2026-11-13T10:01:00.000Z', timeZone: 'Asia/Shanghai' }, key())
+  expect(second).toMatchObject({ status: 'noop', output: { affected: 0 } })
+  const db = new DatabaseSync(f.path, { readOnly: true })
+  try {
+    expect(db.prepare('SELECT count(*) AS count FROM growth_receipt').get()?.count).toBe(0)
+  } finally { db.close() }
+})

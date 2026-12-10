@@ -1,5 +1,6 @@
 /** CodeNote project-operation client: capability checks and a read-only probe of the existing local MCP endpoint. */
-import { readFile, stat } from 'node:fs/promises'
+import { constants as fsConstants } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
@@ -138,14 +139,22 @@ export class TrueNorthCodeNote extends TypertRemoteService {
       }
       signal.addEventListener('abort', close, { once: true })
       try {
-        const info = await stat(descriptorPath)
-        if (
-          info.size > this.config.maxDescriptorBytes ||
-          !info.isFile() ||
-          (process.platform !== 'win32' && (info.mode & 0o077) !== 0)
-        )
-          throw new Error('CodeNote descriptor must be a private regular file within the configured limit.')
-        const raw = await readFile(descriptorPath, 'utf8')
+        // Open without following symlinks and validate the opened file descriptor to prevent TOCTOU swaps.
+        const flags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0)
+        const handle = await open(descriptorPath, flags)
+        let raw: string
+        try {
+          const info = await handle.stat()
+          if (
+            info.size > this.config.maxDescriptorBytes ||
+            !info.isFile() ||
+            (process.platform !== 'win32' && (info.mode & 0o077) !== 0)
+          )
+            throw new Error('CodeNote descriptor must be a private regular file within the configured limit.')
+          raw = await handle.readFile({ encoding: 'utf8' })
+        } finally {
+          await handle.close()
+        }
         if (Buffer.byteLength(raw) > this.config.maxDescriptorBytes)
           throw new Error('CodeNote descriptor exceeds the configured complete-input byte limit.')
         const descriptor = descriptorSchema.parse(JSON.parse(raw))

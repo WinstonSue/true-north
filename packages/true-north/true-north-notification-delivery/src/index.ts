@@ -11,7 +11,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-credentials'
 import { Remote, RemoteError, remoteErrorOf, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { httpDeliveryProvider, webhookCredentialRef } from './providers.ts'
+import { httpDeliveryProvider, MAX_RETRY_AFTER_MS, validateNotificationEndpoint, webhookCredentialRef } from './providers.ts'
 import type * as D from './types.ts'
 
 /** Storage and deployment-varying delivery budgets. */
@@ -155,6 +155,7 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
           'CREATE TABLE delivery_job (id text PRIMARY KEY NOT NULL, channel_id text NOT NULL, subject_key text NOT NULL, status text NOT NULL, due_at text NULL, payload text NOT NULL, channel text NOT NULL)',
         )
         await manager.query('CREATE INDEX delivery_due ON delivery_job (status, due_at)')
+        await manager.query('CREATE INDEX delivery_channel_subject_status ON delivery_job (channel_id, subject_key, status)')
         await manager.query('PRAGMA user_version = 1')
       })
     } else if (versions[0]?.user_version !== 1)
@@ -163,6 +164,9 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
         'Notification delivery database generation is unsupported.',
         {},
       )
+    await this.database.query(
+      'CREATE INDEX IF NOT EXISTS delivery_channel_subject_status ON delivery_job (channel_id, subject_key, status)',
+    )
     const interrupted: JobRow[] = await this.database.query("SELECT * FROM delivery_job WHERE status = 'sending'")
     for (const row of interrupted)
       await this.save({
@@ -229,22 +233,16 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
             'Store the referenced Webhook URL before configuring this notification channel.',
             {},
           )
-        const url = new URL(original)
-        if (
-          url.username ||
-          url.password ||
-          (url.protocol !== 'https:' &&
-            !(
-              this.config.allowLoopbackHttp &&
-              url.protocol === 'http:' &&
-              ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-            ))
-        )
+        try {
+          validateNotificationEndpoint(original, this.config.allowLoopbackHttp)
+        } catch (error) {
           throw new RemoteError(
             'notification-delivery/invalid-request',
-            'Notification webhooks require HTTPS without URL user information, or explicitly enabled loopback HTTP.',
+            'Notification webhooks require HTTPS without URL user information or private hosts, or explicitly enabled loopback HTTP.',
             {},
+            { cause: error },
           )
+        }
         data.credentialRef = webhookCredentialRef(data.id, original)
         await this.ctx.credentials.set(credentialRef(data.credentialRef), original)
         data.endpoint = ''
@@ -259,19 +257,19 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
       if (data.provider === 'feishu') {
         if (!data.destination)
           throw new RemoteError('notification-delivery/invalid-request', 'Feishu requires a destination chat id.', {})
-        const selectedOrigin = data.endpoint || 'https://open.feishu.cn',
-          origin = new URL(selectedOrigin)
-        if (
-          origin.username ||
-          origin.password ||
-          origin.origin !== selectedOrigin ||
-          (origin.protocol !== 'https:' &&
-            !(
-              this.config.allowLoopbackHttp &&
-              origin.protocol === 'http:' &&
-              ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)
-            ))
-        )
+        const selectedOrigin = data.endpoint || 'https://open.feishu.cn'
+        let origin: URL
+        try {
+          origin = validateNotificationEndpoint(selectedOrigin, this.config.allowLoopbackHttp)
+        } catch (error) {
+          throw new RemoteError(
+            'notification-delivery/invalid-request',
+            'Feishu requires an HTTPS API origin without user information, private hosts, paths or query parameters.',
+            {},
+            { cause: error },
+          )
+        }
+        if (origin.origin !== selectedOrigin)
           throw new RemoteError(
             'notification-delivery/invalid-request',
             'Feishu requires an HTTPS API origin without user information, paths or query parameters.',
@@ -601,14 +599,19 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
             reason: null,
             updatedAt: now,
           })
-        else if (outcome.status === 'retry' && record.attempt < this.config.maxAttempts)
+        else if (outcome.status === 'retry' && record.attempt < this.config.maxAttempts) {
+          const requestedDelay = outcome.retryAfterMs ?? this.config.retryDelayMs
+          const boundedDelay = Number.isFinite(requestedDelay) && requestedDelay >= 0
+            ? Math.min(requestedDelay, MAX_RETRY_AFTER_MS)
+            : this.config.retryDelayMs
           await this.save({
             ...record,
             status: 'retry',
             reason: outcome.reason,
-            nextAttemptAt: new Date(Date.now() + (outcome.retryAfterMs ?? this.config.retryDelayMs)).toISOString(),
+            nextAttemptAt: new Date(Date.now() + boundedDelay).toISOString(),
             updatedAt: now,
           })
+        }
         else
           await this.save({
             ...record,

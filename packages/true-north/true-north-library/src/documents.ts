@@ -1,6 +1,6 @@
 /** Managed capture intents permit SQLite recovery without moving or deleting article files. */
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -62,8 +62,13 @@ export function captureImagePaths(value: unknown, directory: string, markdownPat
 }
 async function atomicWrite(path: string, content: string | Buffer): Promise<void> {
   const temporary = `${path}.${randomUUID()}.tmp`
-  await writeFile(temporary, content, { encoding: 'utf8', mode: 0o600, flag: 'wx' })
-  await rename(temporary, path)
+  try {
+    await writeFile(temporary, content, { encoding: 'utf8', mode: 0o600, flag: 'wx' })
+    await rename(temporary, path)
+  } catch (error) {
+    await unlink(temporary).catch(() => undefined)
+    throw error
+  }
 }
 
 /**

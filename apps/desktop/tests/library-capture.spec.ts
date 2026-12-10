@@ -73,7 +73,8 @@ it('returns only source-authorized image bytes after normalized MIME and actual 
   expect(result.assets).toEqual([{ url: first, mimeType: 'image/png', base64: 'iVBORw0KGgo=' }])
   expect(result.failures).toEqual([])
   expect(result.totalBytes).toBe(Buffer.byteLength(toLibraryMarkdown(f.document)) + png.length)
-  expect(f.fetch).toHaveBeenCalledExactlyOnceWith(first)
+  expect(f.fetch).toHaveBeenCalledOnce()
+  expect(f.fetch.mock.calls[0]?.[0]).toBe(first)
   expect(f.evaluate.mock.calls[0]?.[2]).toBe(policy.maxCaptureBytes)
 })
 it('refuses HTML disguised as an image and keeps the remote source reference', async () => {
@@ -130,4 +131,16 @@ it('rejects a complete oversized article before requesting images', async () => 
   const f = fixture()
   await expect(f.run({ ...policy, maxDocumentBytes: 8 })).rejects.toMatchObject({ code: 'LIBRARY_CAPTURE_DOCUMENT_LIMIT' })
   expect(f.fetch).not.toHaveBeenCalled()
+})
+it('blocks private, loopback and metadata hosts and strips credentials on cross-origin redirects', async () => {
+  const blocked = fixture(['http://127.0.0.1:9222/secret.png', 'http://169.254.169.254/latest/meta-data', 'http://192.168.1.1/a.png'])
+  const blockedResult = await blocked.run()
+  expect(blockedResult.assets).toEqual([])
+  expect(blockedResult.failures.every(entry => entry.reason === 'unsupported-url')).toBe(true)
+  expect(blocked.fetch).not.toHaveBeenCalled()
+
+  const redirected = fixture([first])
+  redirected.fetch.mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: 'https://pic2.zhimg.com/final.png' } }))
+  await redirected.run()
+  expect(redirected.fetch.mock.calls[1]?.[1]).toMatchObject({ credentials: 'omit' })
 })

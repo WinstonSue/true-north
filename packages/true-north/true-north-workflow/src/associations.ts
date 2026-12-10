@@ -105,13 +105,13 @@ export class WorkflowOwnedAssociations {
       const before = await existingAssociation(tx, request.input.owner)
       if (!available) return this.commit(tx, context.idempotencyKey, request, null, null, { status: 'notFound' })
       if (before ? before.revision !== request.input.expectedRevision : request.input.expectedRevision !== null)
-        return this.commit(tx, context.idempotencyKey, request, null, null, {
+        return {
           status: 'conflict',
           reason: 'The association changed after review',
           expectedRevision: String(request.input.expectedRevision ?? 0),
           actualRevision: String(before?.revision ?? 0),
           ...(before ? { resource: { uri: uri(before.id), revision: String(before.revision) } } : {}),
-        })
+        }
       const same =
         before &&
         (request.input.definitionId === null
@@ -185,13 +185,13 @@ export class WorkflowOwnedAssociations {
         })
       const current = await tx.get('association', source.after.id)
       if (!current || !deepEqualJson(current, source.after))
-        return this.commit(tx, context.idempotencyKey, request, null, null, {
+        return {
           status: 'conflict',
           reason: 'The association changed after this command',
           expectedRevision: String(source.after.revision),
           actualRevision: String(current?.revision ?? 0),
           resource: { uri: uri(source.after.id), revision: String(current?.revision ?? 0) },
-        })
+        }
       const after: T.WorkflowAssociation = source.before
         ? { ...source.before, revision: current.revision + 1 }
         : { ...current, enabled: false, revision: current.revision + 1 }

@@ -307,3 +307,45 @@ it('freezes accepted Webhook destinations across source-credential replacement a
   expect(paths).toEqual(['/original', '/replacement'])
   expect(JSON.stringify(await service.snapshot())).not.toContain(origin)
 })
+
+it('caps extreme Retry-After delays and rejects private non-loopback webhook endpoints', async (test) => {
+  const { MAX_RETRY_AFTER_MS, validateNotificationEndpoint } = await import('../src/providers.ts')
+  expect(() => validateNotificationEndpoint('https://169.254.169.254/latest/meta-data', false)).toThrow()
+  expect(() => validateNotificationEndpoint('https://10.0.0.1/hook', false)).toThrow()
+  expect(() => validateNotificationEndpoint('https://192.168.1.5/hook', true)).toThrow()
+  expect(() => validateNotificationEndpoint('https://127.0.0.1/hook', false)).toThrow()
+  expect(validateNotificationEndpoint('http://127.0.0.1:8080/hook', true).hostname).toBe('127.0.0.1')
+
+  const server = createServer((_request, response) => {
+    response.writeHead(429, { 'Retry-After': '10000000000000000' })
+    response.end('rate limited')
+  })
+  await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve) })
+  const address = server.address() as AddressInfo
+  const origin = `http://127.0.0.1:${String(address.port)}`
+  const root = await mkdtemp(join(tmpdir(), 'delivery-retry-cap-'))
+  const ctx = new Context()
+  test.onTestFinished(async () => {
+    await ctx.fiber.dispose()
+    await new Promise<void>((resolve) => { server.close(() => { resolve() }) })
+    await rm(root, { recursive: true, force: true })
+  })
+  await ctx.plugin(MemoryCredentials)
+  await ctx.plugin(Delivery, {
+    databasePath: join(root, 'delivery.sqlite'),
+    maxHistoryItems: 100, maxInputBytes: 65536, maxResponseBytes: 65536,
+    pollIntervalMs: 3600000, retryDelayMs: 30000, maxAttempts: 5, requestTimeoutMs: 30000,
+    allowLoopbackHttp: true,
+  })
+  const service = ctx.trueNorthNotificationDelivery
+  await service.configureChannel({ id: 'slack', provider: 'slack', endpoint: `${origin}/hook`, credentialRef: '', destination: '', enabled: true })
+  const job = await service.enqueue({
+    requestId: brandString<D.DeliveryRequestId>('retry-cap'), channelId: 'slack', subjectKey: 'cap', title: 'T', body: 'B',
+  })
+  await service.processPending()
+  const updated = (await service.get(job.id))!
+  expect(updated.status).toBe('retry')
+  expect(updated.nextAttemptAt).not.toBeNull()
+  const delta = Date.parse(updated.nextAttemptAt!) - Date.now()
+  expect(delta).toBeLessThanOrEqual(MAX_RETRY_AFTER_MS + 5000)
+})

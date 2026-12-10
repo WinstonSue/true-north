@@ -589,3 +589,33 @@ for (const mode of ['pending', 'throw'] as const) it(`ignores a stale ${mode} ob
     expect((await f.service.operation(operation.id))?.problem).toBeNull()
   } finally { release.resolve(undefined) }
 })
+
+it('settles cancel_pending to completed without spinning when execution finishes before cancellation confirms', async (test) => {
+  const f = await fixture(test), entered = Promise.withResolvers<undefined>(), release = Promise.withResolvers<undefined>()
+  await f.save()
+  let observations = 0
+  f.attach({
+    submit: async () => {
+      entered.resolve(undefined)
+      await release.promise
+      return { kind: 'assistant', reference: 'session:late-done', sessionId: SessionId('late-done') }
+    },
+    cancel: async () => undefined,
+    observe: async () => {
+      observations++
+      return { status: 'completed', output: { ok: true }, summary: 'Done before cancel' }
+    },
+  })
+  try {
+    const operation = await f.start()
+    await entered.promise
+    expect((await f.service.cancel({ requestId: requestId('cancel-late'), operationId: operation.id })).status).toBe('cancel_pending')
+    release.resolve(undefined)
+    await expect.poll(async () => (await f.service.operation(operation.id))?.status).toBe('completed')
+    const settled = (await f.service.operation(operation.id))!
+    expect(settled.waitingReason).toBe('Execution finished before cancellation was confirmed.')
+    const countAfterSettle = observations
+    await new Promise(resolve => setTimeout(resolve, 60))
+    expect(observations).toBe(countAfterSettle)
+  } finally { release.resolve(undefined) }
+})

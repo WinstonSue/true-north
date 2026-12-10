@@ -336,3 +336,22 @@ describe('patch, delete, and move fences', () => {
     }
   })
 })
+
+describe('deniedReadPaths read fence', () => {
+  it('blocks reads under configured deniedReadPaths across every sandbox mode', async () => {
+    const secretFile = join(outside, 'secret.yaml')
+    await writeFile(secretFile, 'API_KEY: top-secret\n')
+    for (const mode of ['read-only', 'workspace-write', 'danger-full-access'] as const) {
+      await fiber?.dispose()
+      ctx = new Context()
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot: workspace })
+      fiber = await ctx.plugin(SandboxedFileSystem, { cwd: workspace, deniedReadPaths: [secretFile] })
+      fs = ctx.fs as SandboxedFileSystem
+      const t = await target(secretFile)
+      await expect(fs.readText(t)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+      await expect(fs.readBytes(t, undefined, 1024)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+      await expect(fs.streamText(t)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    }
+  })
+})

@@ -482,14 +482,17 @@ export class TrueNorthGrowth extends TypertRemoteService {
           } else if (command.kind === 'updateReminders' || command.kind === 'syncDue') {
             receipt = await applyGrowthMaintenance(manager, command, commandId, mutation)
           } else receipt = await mutation.apply(command)
-          await receipts.insert({
-            id: commandId,
-            inputHash: hash,
-            result: JSON.stringify(receipt),
-            resourceUri: receipt.resource.uri,
-            resourceRevision: receipt.resource.revision,
-            beforeImages: maintenance ? null : JSON.stringify(mutation.undoEntries()),
-          })
+          // Idle maintenance ticks produce zero changes; omit receipt persistence to prevent unbounded table growth.
+          if (!(command.kind === 'syncDue' && receipt.status === 'noop')) {
+            await receipts.insert({
+              id: commandId,
+              inputHash: hash,
+              result: JSON.stringify(receipt),
+              resourceUri: receipt.resource.uri,
+              resourceRevision: receipt.resource.revision,
+              beforeImages: maintenance ? null : JSON.stringify(mutation.undoEntries()),
+            })
+          }
           return receipt
         })
         for (const id of unavailableCycles) {

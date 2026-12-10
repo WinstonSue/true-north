@@ -298,9 +298,10 @@ export async function applyGrowthMaintenance(
     if (habit.status === 'active' && todo?.status === 'todo' && todo.planDate === now.date)
       await enqueue('habit', habit, now.date, (habit.reminder ?? defaults.habit).times)
   }
+  const affected = (settled.output.affected ?? 0) + queued
   return {
-    status: 'applied',
+    status: affected > 0 ? 'applied' : 'noop',
     resource: { uri: `tn://growth/maintenance/${commandId}`, revision: 1 },
-    output: { id: brandString<G.GrowthId>(commandId), affected: (settled.output.affected ?? 0) + queued },
+    output: { id: brandString<G.GrowthId>(commandId), affected },
   }
 }

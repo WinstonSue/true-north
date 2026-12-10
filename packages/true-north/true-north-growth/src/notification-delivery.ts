@@ -10,6 +10,8 @@ export interface GrowthNotificationPorts {
   report: (error: unknown) => void
 }
 
+const MAX_NOTIFICATION_TITLE = 240
+
 /** One source-scoped worker freezes uncertain delivery and drains before either service unloads. */
 export class GrowthNotificationDelivery {
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -65,14 +67,20 @@ export class GrowthNotificationDelivery {
       this.pending ??= (await this.ports.pending())[0] ?? null
       if (!this.pending || this.isStopping()) return
       const fact = this.pending
-      await this.ports.upsert({
-        source: 'growth',
-        dedupeKey: fact.id,
-        muteKey: `${fact.kind}:${fact.entityId}`,
-        title: fact.title,
-        body: `${fact.slotDate} ${fact.slotTime}`,
-        target: { kind: 'entity', uri: fact.resource.uri },
-      })
+      try {
+        await this.ports.upsert({
+          source: 'growth',
+          dedupeKey: fact.id,
+          muteKey: `${fact.kind}:${fact.entityId}`,
+          title: fact.title.length <= MAX_NOTIFICATION_TITLE ? fact.title : fact.title.slice(0, MAX_NOTIFICATION_TITLE),
+          body: `${fact.slotDate} ${fact.slotTime}`,
+          target: { kind: 'entity', uri: fact.resource.uri },
+        })
+      } catch (error) {
+        // Release the cached fact so updated or removed records can re-read on retry instead of pinning forever.
+        this.pending = null
+        throw error
+      }
       await this.ports.acknowledge([fact.id])
       this.pending = null
     }

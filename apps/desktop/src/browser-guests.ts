@@ -84,9 +84,10 @@ export interface DesktopBrowserReadScope {
   /**
    * Read HTTP(S) resources through this guest's Chromium session; redirects remain manual.
    * @param url - image URL authorized by the fixed reader; application Host targets are rejected.
+   * @param options - Optional credentials mode and per-request abort signal.
    * @returns the same-session response; the reader owns bounded consumption and cancellation.
    */
-  fetch(url: string): Promise<Response>
+  fetch(url: string, options?: { credentials?: 'include' | 'omit'; signal?: AbortSignal }): Promise<Response>
 }
 /**
  * No renderer-supplied function or script reaches a registered reader.
@@ -543,12 +544,13 @@ export class DesktopBrowserGuests {
         // The fixed reader decodes these foreign JSON fields before publishing its result.
         return envelope.value as T
       },
-      fetch: async (url) => {
+      fetch: async (url, options) => {
         assertCurrent()
         if (!this.allowedNavigation(url)) throw new HarnessError('Browser resource URL is not allowed', 'BROWSER_READ_RESOURCE_REFUSED')
+        const fetchSignal = options?.signal ? AbortSignal.any([signal, options.signal]) : signal
         const response = await untilAbort(guest.session.fetch(url, {
-          method: 'GET', credentials: 'include', redirect: 'manual', referrer: source.url, signal,
-        }), signal)
+          method: 'GET', credentials: options?.credentials ?? 'include', redirect: 'manual', referrer: source.url, signal: fetchSignal,
+        }), fetchSignal)
         assertCurrent()
         return response
       },

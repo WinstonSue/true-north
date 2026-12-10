@@ -338,3 +338,21 @@ it('upgrades generation four without rewriting owned receipts and refuses a corr
     }),
   ).rejects.toMatchObject({ code: 'business-workflow/history-invalid' })
 })
+
+it('does not persist a conflict receipt on associateOwned so retryWithRevision can succeed under the same key', async (test) => {
+  const f = await fixture(test)
+  await f.ctx.trueNorthWorkflow.associate({ ...f.native.input(), enabled: false })
+  const stale = await f.native.trigger(null)
+  expect(stale.execution?.result).toMatchObject({ status: 'conflict', actualRevision: '1' })
+  const ticket = (await f.ctx.trueNorthWorkflow.snapshot()).tickets.find(row => row.planId === stale.plan.id && row.status === 'open')
+  expect(ticket).toBeDefined()
+  const retried = await f.ctx.trueNorthWorkflow.resolveConflict({
+    ticketId: ticket!.id,
+    revision: ticket!.revision,
+    action: 'retryWithRevision',
+    expectedRevision: '1',
+  })
+  expect(retried).toMatchObject({ status: 'applied' })
+  const plan = (await f.ctx.trueNorthWorkflow.snapshot()).plans.find(row => row.id === stale.plan.id)
+  expect(plan?.status).toBe('completed')
+})
