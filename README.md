@@ -29,11 +29,10 @@ pnpm dev
 
 [ACP](packages/acp/README.md) remains available for automation, and the [CLI](apps/cli/README.md) owns profile startup and plugin management.
 
-## Community and support
+## Support and upstream
 
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">DeepSeek Harness Discord community</a>.
+- Report True North product issues or suggestions in [WinstonSue/true-north](https://github.com/WinstonSue/true-north/issues).
+- Upstream runtime documentation: [DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/).
 
 ## Contributing
 

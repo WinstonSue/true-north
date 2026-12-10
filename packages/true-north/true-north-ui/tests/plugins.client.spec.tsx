@@ -85,16 +85,16 @@ async function fixture() {
 it('shows localized built-in cards, opens their original main keys and restores keyboard focus on return', async () => {
   const f = await fixture()
   expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Example', 'Accounts'])
-  expect(screen.getAllByText('Built-in')).toHaveLength(2)
+  expect(screen.getAllByText('Core')).toHaveLength(2)
   fireEvent.click(screen.getByRole('button', { name: 'Example' }))
   expect(f.layout.panelInfo.getSnapshot().activePanelId).toBe(panelId)
   expect(screen.getByRole('region', { name: 'Example business' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Back to plugins' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to modules' }))
   await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Example' })) })
   act(() => { f.locale.setLocale('zh') })
-  expect(screen.getByRole('heading', { name: '插件' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '功能' })).toBeTruthy()
   expect(screen.getByRole('button', { name: '示例' })).toBeTruthy()
-  expect(screen.getAllByText('内置')).toHaveLength(2)
+  expect(screen.getAllByText('核心')).toHaveLength(2)
 })
 
 it('removes directory cards and icons with their contributing plugin', async () => {
@@ -109,16 +109,17 @@ it('removes directory cards and icons with their contributing plugin', async () 
   expect(f.runtime.slots.entriesOfSlot('sidebar.panellist')).toHaveLength(0)
 })
 
-it('hosts only Shell and Subagent settings and releases the original forms with their owners', async () => {
+it('hosts Shell, Subagent and Web Search settings and releases the original forms with their owners', async () => {
   const f = await fixture()
   const forms = await f.runtime.mount({ inject: ['slots'], apply(ctx) {
-    for (const id of ['shell', 'subagent', 'other']) ctx.slots.inject('plugins.item', () => ctx.slots.register({
+    for (const id of ['shell', 'subagent', 'web-search', 'other']) ctx.slots.inject('plugins.item', () => ctx.slots.register({
       name: 'plugins.item', id, label: () => id,
     }, ({ view }: PropsRuntime<'plugins.item'>) => <p>{`${id} ${view}`}</p>))
   } })
   act(() => { f.layout.selectPanel('settings-test' as MainPanelId) })
   expect(screen.getByRole('heading', { name: 'shell' })).toBeTruthy()
   expect(screen.getByText('subagent page')).toBeTruthy()
+  expect(screen.getByText('web-search page')).toBeTruthy()
   expect(screen.queryByText('other page')).toBeNull()
   await act(async () => { await forms.dispose() })
   expect(screen.queryByText('shell page')).toBeNull()

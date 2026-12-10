@@ -11,7 +11,7 @@
     "desktopIdentityAndPackaging": ["apps/desktop/"],
     "profileAndRuntimeSelection": ["apps/cli/", "packages/host/", "packages/bundle/"],
     "browserCaptureAndModelSettings": ["packages/client/ui-sidebar-browser/", "packages/client/ui-sidebar-right/", "packages/client/shortcuts/", "packages/client/ui-primitives/", "packages/client/ui-dockkit/", "packages/client/ui-settings-models/"],
-    "sessionAndSdkExtensions": ["packages/core/session/src/known-event-types.ts", "packages/session/", "packages/sdk/", "python/sdk/"],
+    "sessionAndSdkExtensions": ["packages/core/session/src/known-event-types.ts", "packages/session/"],
     "buildAndValidation": ["scripts/", "tsconfig.host.json", "tsconfig.client.json", "tsconfig.base.json", "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml"],
     "documentationAndNotices": ["README.md", "README.zh.md", "docs/", ".agents/notes/implemented/", ".agents/notes/archived/", "THIRD_PARTY_NOTICES.md"]
   }

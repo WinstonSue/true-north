@@ -57,7 +57,7 @@ export function apply(ctx: Context): void {
       if (!active) return
       toolSettings.set(ctx.slots.entries('plugins.item').flatMap((entry) => {
         const id = entry.options.id
-        return id === 'shell' || id === 'subagent'
+        return id === 'shell' || id === 'subagent' || id === 'web-search'
           ? [{ id, label: resolveSlotLabel(entry.options.label) ?? '' }] : []
       }))
     }
