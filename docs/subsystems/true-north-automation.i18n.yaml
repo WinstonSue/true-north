@@ -1,0 +1,154 @@
+# Bilingual-pair consistency record for true-north-automation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-automation.md
+/business-automation:
+  en: 505848fc8ec73660
+  zh: ecd62f2dbfcc89ec
+/business-automation/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/business-automation/types/automationruleid:
+  en: 3f0240394e45f247
+  zh: 3f0240394e45f247
+/business-automation/types/automationoperationid:
+  en: c1a24645cbf6fd99
+  zh: c1a24645cbf6fd99
+/business-automation/types/automationeventid:
+  en: c744d9142a9f1209
+  zh: c744d9142a9f1209
+/business-automation/types/automationrequestid:
+  en: e159d0ac88acbffa
+  zh: e159d0ac88acbffa
+/business-automation/types/automationquestionid:
+  en: b99d0b0d02459863
+  zh: b99d0b0d02459863
+/business-automation/types/automationconnectionid:
+  en: f6bd70c353592dd4
+  zh: f6bd70c353592dd4
+/business-automation/types/automationfields:
+  en: 048336bbad6e2b5d
+  zh: 048336bbad6e2b5d
+/business-automation/types/automationaction:
+  en: 1d3c767c86650fe6
+  zh: 1d3c767c86650fe6
+/business-automation/types/automationruleinput:
+  en: 238c0e4f9413a258
+  zh: 238c0e4f9413a258
+/business-automation/types/automationrule:
+  en: 05a83c04b8fb0feb
+  zh: 05a83c04b8fb0feb
+/business-automation/types/automationeventinput:
+  en: 0238b78509713960
+  zh: 0238b78509713960
+/business-automation/types/automationevent:
+  en: 8f25897b1494dda4
+  zh: 8f25897b1494dda4
+/business-automation/types/automationstatus:
+  en: d4c648b937b54eae
+  zh: d4c648b937b54eae
+/business-automation/types/automationexecution:
+  en: 197c74287997f0fb
+  zh: 197c74287997f0fb
+/business-automation/types/automationoperation:
+  en: 387892cd7715436e
+  zh: 387892cd7715436e
+/business-automation/types/automationquestion:
+  en: 0e12590575db4621
+  zh: 0e12590575db4621
+/business-automation/types/automationrecheck:
+  en: 200175094ad10e63
+  zh: 200175094ad10e63
+/business-automation/types/automationconnection:
+  en: f0d3f0de8ac0b904
+  zh: f0d3f0de8ac0b904
+/business-automation/types/automationconnectionprobe:
+  en: 5669ba6826cda169
+  zh: 5669ba6826cda169
+/business-automation/types/automationresult:
+  en: 9a4072095dd95e2c
+  zh: 9a4072095dd95e2c
+/business-automation/types/automationsnapshot:
+  en: 42d42066f08694ad
+  zh: 42d42066f08694ad
+/business-automation/types/automationexecutor:
+  en: 7f606ffd9583d761
+  zh: 7f606ffd9583d761
+/business-automation/types/codenoterequestid:
+  en: 50cbd1aa015a8d35
+  zh: 50cbd1aa015a8d35
+/business-automation/types/codenoteprojectid:
+  en: d954f49b85743bd9
+  zh: d954f49b85743bd9
+/business-automation/types/codenoteoperationid:
+  en: d3d979b7ac85e119
+  zh: d3d979b7ac85e119
+/business-automation/types/codenotecursor:
+  en: a1c3f5f4cd5a02b6
+  zh: a1c3f5f4cd5a02b6
+/business-automation/types/codenotejson:
+  en: aec5c56e274c0e5d
+  zh: aec5c56e274c0e5d
+/business-automation/types/codenotecapabilities:
+  en: e28f3d4eee603cb1
+  zh: e28f3d4eee603cb1
+/business-automation/types/codenoteprojecttask:
+  en: fe66259803931b8b
+  zh: fe66259803931b8b
+/business-automation/types/codenoteoperation:
+  en: 1ba9671b7953b8fa
+  zh: 1ba9671b7953b8fa
+/business-automation/types/codenotechange:
+  en: 5c4f642ed3eff452
+  zh: 5c4f642ed3eff452
+/business-automation/types/codenotecancelrequest:
+  en: bc9808c4a8ca118f
+  zh: bc9808c4a8ca118f
+/business-automation/types/codenoteprobe:
+  en: 1de453fd31c0d26d
+  zh: 1de453fd31c0d26d
+/business-automation/types/codenoteadapter:
+  en: 415d902ec322a420
+  zh: 415d902ec322a420
+/business-automation/types/deliveryid:
+  en: 26943338a76bee49
+  zh: 26943338a76bee49
+/business-automation/types/deliveryrequestid:
+  en: 3906966e2780dacd
+  zh: 3906966e2780dacd
+/business-automation/types/deliveryproviderkind:
+  en: 421d1570d14bd5a6
+  zh: 421d1570d14bd5a6
+/business-automation/types/deliverychannel:
+  en: 1765af507f84da33
+  zh: 1765af507f84da33
+/business-automation/types/deliveryinput:
+  en: 3bfa08e90fb7c61a
+  zh: 3bfa08e90fb7c61a
+/business-automation/types/deliverystatus:
+  en: fbbf6f08e1f4cbe4
+  zh: fbbf6f08e1f4cbe4
+/business-automation/types/deliveryrecord:
+  en: b4b8c320ef5a60ae
+  zh: b4b8c320ef5a60ae
+/business-automation/types/deliveryoutcome:
+  en: 80888548eb442f8d
+  zh: 80888548eb442f8d
+/business-automation/types/deliveryprovider:
+  en: 5d91fe60a96f3bb5
+  zh: 5d91fe60a96f3bb5
+/business-automation/types/deliverysnapshot:
+  en: b9464b91dccab0ee
+  zh: b9464b91dccab0ee
+/business-automation/types/deliverypage:
+  en: c87d3b44bcfe3f90
+  zh: c87d3b44bcfe3f90
+/business-automation/types/deliveryreconciliation:
+  en: aff7eca9a5b92cb6
+  zh: aff7eca9a5b92cb6
+/business-automation/types/automationinputattempt:
+  en: 37509d43a1e6d7c7
+  zh: 37509d43a1e6d7c7
+/business-automation/types/automationinputstate:
+  en: 7d1355a221443845
+  zh: 7d1355a221443845

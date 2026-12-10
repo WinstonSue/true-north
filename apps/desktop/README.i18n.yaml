@@ -1,0 +1,79 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write apps/desktop/README.md
+/:
+  en: 0d36989eb614345d
+  zh: a0a1a18c07621393
+/true-north-desktop:
+  en: bda420addb12f2b8
+  zh: 4d11d201730dbbb0
+/true-north-desktop/summary:
+  en: 7bc8bf30de693222
+  zh: e85993d8852b6cab
+/true-north-desktop/table-of-contents:
+  en: 127ea90553cb6af7
+  zh: 7b1c5aec8558c684
+/true-north-desktop/application-overview:
+  en: 371542b5b2431344
+  zh: 427fddab1c59f70c
+/true-north-desktop/terminal-command:
+  en: 5f2d25a1d8472647
+  zh: 2acb5c5d7d1917e2
+/true-north-desktop/closing-the-window-and-quitting:
+  en: b2248cf061deb8db
+  zh: c0990c4b1085535a
+/true-north-desktop/key-technical-decisions:
+  en: 3724c53da4f7647b
+  zh: 76ae549d43c99bb4
+/true-north-desktop/key-technical-decisions/bundled-workspace-dependencies:
+  en: 63f30716113c269f
+  zh: 203a1b67f5e62e43
+/true-north-desktop/bundled-command-runtime:
+  en: 5250162a76c6a4e1
+  zh: 71b6e11249df2b96
+/true-north-desktop/installation-ownership:
+  en: 6c38615024398d97
+  zh: 422be109dd39b7da
+/true-north-desktop/installation-ownership/runtime-and-plugin-activation:
+  en: d1a401393f155c50
+  zh: 8472e7e937f10907
+/true-north-desktop/installation-ownership/host-environment:
+  en: 98cf848762482d48
+  zh: 74f9100a39ec8c2f
+/true-north-desktop/develop:
+  en: 73406989eee4393d
+  zh: 6fa89f32b93db894
+/true-north-desktop/develop/startup-onboarding:
+  en: 6e294f0c97cfdadb
+  zh: 97c746d0a26d4b3c
+/true-north-desktop/develop/welcome-window-appearance:
+  en: 079984c9ee9419e8
+  zh: 6aba28ff5707c745
+/true-north-desktop/package:
+  en: ac31ebdd9de54f34
+  zh: 921e534d5c4b3a16
+/true-north-desktop/windows-installer-interface:
+  en: eabb7cab44646bb6
+  zh: 2f5ce1f3a082200b
+/true-north-desktop/updates:
+  en: 8bd7999be9598ba6
+  zh: 2eb6491cf69be489
+/true-north-desktop/updates/local-desktop-settings:
+  en: dbe57394894b7368
+  zh: a3bb788c2ce631a4
+/true-north-desktop/updates/mandatory-update-policy:
+  en: 0a772d092d358263
+  zh: bde6093c5ceaab7d
+/true-north-desktop/updates/local-updater-qualification:
+  en: db5e898140a73d53
+  zh: 80a9d58c74b4bb24
+/true-north-desktop/low-level-development-overrides:
+  en: 8264b135871e8978
+  zh: 0939aafb1b2961fc
+/true-north-desktop/known-limitations:
+  en: 4b5e3b8122f45efd
+  zh: da834d1c8fb7db29
+/true-north-desktop/dev-note:
+  en: 8e26b460ba31f21b
+  zh: fbcd0307b3867125

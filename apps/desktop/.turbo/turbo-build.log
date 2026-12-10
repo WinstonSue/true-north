@@ -1,0 +1,96 @@
+$ NODE_ENV=production electron-vite build --mode production
+vite v5.4.15 building SSR bundle for production...
+transforming...
+../../packages/business/vo/expense/transaction.vo.ts (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.
+../../packages/business/vo/expense/transaction.vo.ts (1:0): Module level directives cause errors when bundled, "use client" in "../../packages/business/vo/expense/transaction.vo.ts" was ignored.
+✓ 2084 modules transformed.
+rendering chunks...
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/context.ts is dynamically imported by /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/service/todo/todo.service.ts but also statically imported by /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/contribution.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/due-notify.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/notify-settings.controller.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/service/ai/goal-decompose.capability.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/service/ai/task-decompose.capability.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/service/habit/habit.service.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/service/task/task.service.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/service/todo/todo.service.ts, /Users/winstonsue/personal/code/lab/true-north/packages/plugins/growth/src/main/service/todo/workflow.commands.ts, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/migrations.ts is dynamically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/plugin/host.ts but also statically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/catalog.ts, /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/definition.service.ts, /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/index.ts, /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/instance.service.ts, /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/workflow.route-controller.ts, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/instance.service.ts is dynamically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/plugin/host.ts, /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/runner.ts, /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/runner.ts but also statically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/outbox.service.ts, /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/workflow.route-controller.ts, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/ai/index.ts is dynamically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/plugin/host.ts but also statically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/service/workflow/index.ts, dynamic import will not move module into another chunk.
+
+dist/main/revision-CY-DVK_N.js            0.12 kB
+dist/main/define-yZPqJBc_.js              0.12 kB
+dist/main/index-CFmIl1NP.js               0.16 kB
+dist/main/index-2yl9dG5S.js               0.16 kB
+dist/main/index-BuQ4Sh04.js               0.17 kB
+dist/main/index-CwiUaUsh.js               0.17 kB
+dist/main/index-CYIlP7vM.js               0.18 kB
+dist/main/index-Defe2JeL.js               0.18 kB
+dist/main/month-notify-DW8L3J5l.js        1.37 kB
+dist/main/overdue-settle-Lzi7OuIi.js      2.47 kB
+dist/main/outbox.service-B__8xgY6.js      2.92 kB
+dist/main/due-notify-C5y4qlMU.js          3.39 kB
+dist/main/index.js                        5.22 kB
+dist/main/contribution-C0aCjFOo.js       13.02 kB
+dist/main/contribution-CRGhQw3_.js       29.92 kB
+dist/main/contribution-T4cVTpJf.js       33.86 kB
+dist/main/contribution-CeVQxHSl.js       92.73 kB
+dist/main/contribution-BAHxzQ8i.js      314.21 kB
+dist/main/application-SuCraGR7.js     1,053.67 kB
+dist/main/contribution-DhgjNXVK.js    2,414.57 kB
+✓ built in 2.73s
+vite v5.4.15 building SSR bundle for production...
+transforming...
+✓ 1 modules transformed.
+rendering chunks...
+dist/preload/index.cjs  2.67 kB
+✓ built in 7ms
+vite v5.4.15 building for production...
+transforming...
+✓ 6426 modules transformed.
+rendering chunks...
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/render/plugin/PluginsHome.tsx is dynamically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/render/plugin/catalog.ts but also statically imported by /Users/winstonsue/personal/code/lab/true-north/apps/desktop/src/render/router/index.tsx, dynamic import will not move module into another chunk.
+
+../../dist/renderer/index.html                               0.45 kB
+../../dist/renderer/assets/Surface-CuF8mqw3.css              0.22 kB
+../../dist/renderer/assets/index-H-SEkz_h.css                0.24 kB
+../../dist/renderer/assets/TravelPage-VXoUM-sr.css           0.29 kB
+../../dist/renderer/assets/index-CL3cQ1xd.css                0.39 kB
+../../dist/renderer/assets/style-LwvcsUtu.css                1.31 kB
+../../dist/renderer/assets/index-BIwxzFpP.css                5.92 kB
+../../dist/renderer/assets/index-p8ood3UC.css               10.03 kB
+../../dist/renderer/assets/GrowthPageShell-CBvRMFE0.css     25.11 kB
+../../dist/renderer/assets/index-q1v0qing.css              986.91 kB
+../../dist/renderer/assets/define-BgW_Ir9d.js                0.13 kB
+../../dist/renderer/assets/index.module-BADjb-Sq.js          0.14 kB
+../../dist/renderer/assets/Surface-Ci5FjfSM.js               0.51 kB
+../../dist/renderer/assets/style.module-BVI7ckVd.js          0.53 kB
+../../dist/renderer/assets/index-CN5C78RQ.js                 1.40 kB
+../../dist/renderer/assets/index-Duv2AyP8.js                 1.60 kB
+../../dist/renderer/assets/index-DrbFGZ4p.js                 2.97 kB
+../../dist/renderer/assets/index-Da04Z5vM.js                 3.17 kB
+../../dist/renderer/assets/index-bo5MYUvu.js                 6.05 kB
+../../dist/renderer/assets/index-DujQVYbR.js                 6.72 kB
+../../dist/renderer/assets/index-BERL8-3L.js                 7.43 kB
+../../dist/renderer/assets/index-DIX7AuJj.js                11.50 kB
+../../dist/renderer/assets/index-FDXGsj0M.js                12.51 kB
+../../dist/renderer/assets/index-iTyXR4Sh.js                12.82 kB
+../../dist/renderer/assets/InventoryPage-DlreTLAX.js        14.42 kB
+../../dist/renderer/assets/maximize-2-DmtezxD_.js           15.57 kB
+../../dist/renderer/assets/AccountsPage-BLSeo_bh.js         17.60 kB
+../../dist/renderer/assets/index-BAjCEUgs.js                19.36 kB
+../../dist/renderer/assets/index-CBHPGozX.js                22.67 kB
+../../dist/renderer/assets/LibraryPage-CHkNJC2v.js          25.88 kB
+../../dist/renderer/assets/index-DW13Ru2D.js                26.12 kB
+../../dist/renderer/assets/index-De1y7j9V.js                31.81 kB
+../../dist/renderer/assets/index-BWC00ikn.js                34.74 kB
+../../dist/renderer/assets/index-ngfKwVvf.js                43.37 kB
+../../dist/renderer/assets/ExpensePage-DlSaG5sf.js          43.37 kB
+../../dist/renderer/assets/index-CCg4MlB_.js                45.01 kB
+../../dist/renderer/assets/TravelPage-C6TijJXU.js           59.36 kB
+../../dist/renderer/assets/index-UiCsTVNX.js               106.45 kB
+../../dist/renderer/assets/index-BtVR5dso.js               239.25 kB
+../../dist/renderer/assets/GrowthPageShell-VQqZby4w.js     315.03 kB
+../../dist/renderer/assets/index-LW3ixLD_.js             1,376.84 kB
+../../dist/renderer/assets/index-MKyJ1iY0.js             3,161.28 kB
+✓ built in 4.91s

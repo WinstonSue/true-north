@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-01-native-desktop-browser-views.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-01-native-desktop-browser-views.md
+/agent-note-native-desktop-browser-pages:
+  en: 93495755f1f6f441
+  zh: b16f087a6004d450
+/agent-note-native-desktop-browser-pages/problem:
+  en: a5e3019113d66efd
+  zh: 6aa248c1be8c7843
+/agent-note-native-desktop-browser-pages/decision:
+  en: 58ff34b6addd2315
+  zh: d29222b98a0b5197
+/agent-note-native-desktop-browser-pages/alternatives-considered:
+  en: 4bcac5f2208ef6c8
+  zh: 1d05d10510a6ff29
+/agent-note-native-desktop-browser-pages/consequences:
+  en: 4eaa97c15a3cbd08
+  zh: 6d1541361350f1c4

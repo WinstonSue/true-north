@@ -1,0 +1,9 @@
+version: 1
+scenario: web-search-unconfigured
+profile: acp
+composition: desktop-search-unconfigured
+recording: live
+header:
+  class: desktop-search-unconfigured
+  pin: true
+  toolSchemasSource: web-fetch

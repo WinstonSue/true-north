@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.2/true-north-workbench/guide.md
+/:
+  en: f547e3c6f77a5ec1
+  zh: a34a5fe6f1630f26
+/true-north-shares-a-workbench-across-pages:
+  en: 2c17e3c186563dd7
+  zh: 1069e20529334986
+/true-north-shares-a-workbench-across-pages/change:
+  en: b7ba4f57d517ab1a
+  zh: aa3b7fffc59d5412
+/true-north-shares-a-workbench-across-pages/migration:
+  en: 56a2bed04c9dbe20
+  zh: e0807111052e9348

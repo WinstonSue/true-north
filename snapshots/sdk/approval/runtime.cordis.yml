@@ -1,0 +1,5 @@
+- insert:
+    - id: recorded-approval-fixture
+      name: ./approval.mjs
+      config:
+        path: !!js "process.getBuiltinModule('node:path').join(dshHomePath('..'), 'approved.txt')"

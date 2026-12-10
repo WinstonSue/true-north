@@ -1,0 +1,4 @@
+# Shared test composition over ACP.
+- insert:
+    - id: activation-error
+      name: '../../headless/tests/fixtures/startup-activation-error/activation-error.mjs'

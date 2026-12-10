@@ -1,0 +1,79 @@
+/* Wrapper utilities keeping Sue Design inputs, pickers, and split action buttons flush with DSH geometry. */
+.control {
+  width: 100%;
+  min-width: 0;
+}
+
+.splitGroup {
+  display: inline-flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: 32px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  overflow: hidden;
+  user-select: none;
+}
+
+.splitGroup[data-disabled='true'] {
+  opacity: 0.4;
+}
+
+.splitPrimary,
+.splitTrigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.splitPrimary {
+  gap: 5px;
+  padding: 0 11px 0 12px;
+}
+
+.splitTrigger {
+  position: relative;
+  width: 28px;
+  padding: 0;
+}
+
+.splitTrigger::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 6px;
+  width: 1px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.splitPrimary:disabled,
+.splitTrigger:disabled {
+  cursor: not-allowed;
+}
+
+.splitIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) {
+  .splitPrimary:hover:not(:disabled),
+  .splitTrigger:hover:not(:disabled) {
+    background: var(--dsw-alias-button-primary-hover);
+  }
+}

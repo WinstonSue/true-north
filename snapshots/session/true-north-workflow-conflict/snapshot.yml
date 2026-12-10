@@ -1,0 +1,13 @@
+version: 1
+scenario: true-north-workflow-conflict
+profile: desktop
+composition: true-north-workflow-conflict
+recording: live
+header:
+  class: true-north-workflow-conflict
+  pin: true
+permission: workspace-write
+environment:
+  DEEPSEEK_API_KEY: snapshot-replay-key
+replay:
+  override: true

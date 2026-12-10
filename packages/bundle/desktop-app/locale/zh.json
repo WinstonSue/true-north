@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "desktop-app",
+    "description": "提供前端页面资源，并连接 Web 应用所需的运行配置。"
+  }
+}

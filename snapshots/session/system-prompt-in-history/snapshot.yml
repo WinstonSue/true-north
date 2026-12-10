@@ -1,0 +1,12 @@
+version: 1
+scenario: system-prompt-in-history
+profile: acp
+composition: system-prompt-in-history
+recording: authored
+header:
+  class: system-prompt-in-history
+  pin: true
+  toolSchemasSource: text-turn
+  promptChanges: 1
+replay:
+  override: true

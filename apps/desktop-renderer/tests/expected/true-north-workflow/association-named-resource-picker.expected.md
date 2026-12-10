@@ -1,0 +1,25 @@
+- dialog "Associate resource":
+  - heading "Associate resource" [level=2]
+  - button "Close"
+  - group:
+    - text: Resource type Transactions
+    - combobox "Resource type"
+    - text: Search resources
+    - textbox "Search resources": Workflow source record
+    - button "Search"
+    - group "Matching resources":
+      - radio "Workflow source record — a long household receipt name for groceries, shared meals and travel expenses 1 CNY · {{timestamp}}" [checked]
+      - strong: Workflow source record — a long household receipt name for groceries, shared meals and travel expenses
+      - text: 1 CNY · {{timestamp}}
+    - button "Previous page" [disabled]
+    - button "Next page" [disabled]
+    - text: Selected resource
+    - strong: Workflow source record — a long household receipt name for groceries, shared meals and travel expenses
+    - text: 1 CNY · {{timestamp}} Workflow definition Reviewed household receipt workflow — confirmation, ledger and compensation
+    - combobox "Workflow definition"
+    - text: Version policy Latest published
+    - combobox "Version policy"
+    - checkbox "Enabled" [checked]
+    - text: Enabled
+  - button "Cancel"
+  - button "Save association"

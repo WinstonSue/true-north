@@ -1,0 +1,6 @@
+# Normal Desktop carrier: replay and capture only the external model seam.
+- insert:
+    - id: native-request-capture
+      name: '../manual-compact/capture-requests.mjs'
+      config:
+        path: !!js dshHomePath('native-requests.jsonl')

@@ -1,0 +1,16 @@
+/** Public UI options shared by the Host and Client. */
+import z from '@deepseek-ai/schemastery'
+
+/** UI options after schema defaults are applied. */
+export interface Config {
+  /** Offer Creator actions in navigation menus. */
+  allowPluginCreation: boolean
+}
+
+/** Validate Host configuration and the public page-bootstrap payload. */
+export const Config: z<Partial<Config>, Config> = z.object({
+  allowPluginCreation: z.boolean().default(true),
+})
+
+/** Page-global key carrying the public UI options. */
+export const CONFIG_GLOBAL = '__DSH_ENTRY_CUSTOMIZATION__'

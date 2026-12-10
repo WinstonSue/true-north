@@ -1,0 +1,65 @@
+# Normal Desktop supplies the native runtime and owns its root conversations.
+- id: llm-deepseek
+  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  disabled: true
+- id: plugin-package-inventory-deepseek
+  disabled: true
+- id: session-title-llm
+  disabled: true
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-official
+    model: deepseek-v4-flash
+- insert:
+    - id: workflow-snapshot-clock
+      name: '../../../packages/test-support/session-snapshot/tests/fixtures/workflow-clock.mjs'
+    - id: true-north-growth
+      name: '@deepseek-ai/dsh-true-north-growth'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'growth.sqlite')
+        maintenanceIntervalMs: 0
+    - id: true-north-workflow
+      name: '@deepseek-ai/dsh-true-north-workflow'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'workflow.sqlite')
+    - id: true-north-notifications
+      name: '@deepseek-ai/dsh-true-north-notifications'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'notifications.sqlite')
+    - id: true-north-growth-workflow
+      name: '@deepseek-ai/dsh-true-north-growth-workflow'
+    - id: true-north-resources
+      name: '@deepseek-ai/dsh-true-north-resources'
+    - id: agent-preset-registry
+      name: '@deepseek-ai/dsh-agent-preset-registry'
+      config:
+        default: workflow-conflict
+    - id: true-north-workflow-assist
+      name: '@deepseek-ai/dsh-true-north-workflow-assist'
+      config:
+        presetId: workflow-conflict
+    - id: preset-workflow-conflict
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: workflow-conflict
+        plugins:
+          - id: conflict-execution-policy
+            name: '@deepseek-ai/dsh-true-north-workflow-assist/policy'
+          - id: conflict-assistance-policy
+            name: '@deepseek-ai/dsh-true-north-workflow-assist/preset'
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                You help investigate the workflow conflict bound to this
+                conversation. Read its recorded evidence before suggesting a
+                supported decision. Explain the effects and uncertainties in
+                the user's language. The user reviews and applies decisions
+                separately; a recommendation does not resolve a conflict.
+              complete: true
+              includeRuntimeContext: false
+    - id: workflow-conflict-seed
+      name: './seed.mjs'
+    - id: workflow-conflict-recording-model
+      name: './recording-model.mjs'

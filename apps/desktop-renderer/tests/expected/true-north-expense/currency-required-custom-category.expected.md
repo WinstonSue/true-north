@@ -1,0 +1,29 @@
+- region "Review suggestion":
+  - heading "Lunch and groceries for the household — reviewed receipt" [level=2]
+  - paragraph: Awaiting confirmation
+  - paragraph: Review and edit the details. Business records change only when you confirm.
+  - alert: Choose currency
+  - group:
+    - text: Description
+    - textbox "Description": Lunch and groceries for the household — reviewed receipt
+    - text: Type Expense
+    - combobox "Type"
+    - text: Amount
+    - spinbutton "Amount": "12.3"
+    - text: Currency
+    - combobox "Currency Use an explicit three-letter currency code. Amounts in different currencies are kept separate."
+    - text: Use an explicit three-letter currency code. Amounts in different currencies are kept separate. Category
+    - combobox "Category": dining
+    - text: Choose a suggested category or enter your own. Date and time
+    - textbox "Date and time":
+      - /placeholder: Select date
+      - text: 2026-10-01 {{clock}}
+    - button "Clear"
+    - text: Tags
+    - textbox "Tags"
+    - text: Note
+    - textbox "Note"
+  - alert: The change was not applied. Review the fields and try again.
+  - button "Dismiss"
+  - button "Save draft"
+  - button "Confirm and apply"

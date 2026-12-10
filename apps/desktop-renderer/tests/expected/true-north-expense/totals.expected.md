@@ -1,0 +1,21 @@
+- article:
+  - heading "CNY" [level=2]
+  - term: Income
+  - definition: CNY 5.00
+  - term: Expense
+  - definition: CNY 12.30
+  - term: Net
+  - definition: "-CNY 7.30"
+- article:
+  - heading "USD" [level=2]
+  - term: Income
+  - definition: USD 0.00
+  - term: Expense
+  - definition: USD 15.50
+  - term: Net
+  - definition: "-USD 15.50"
+- article:
+  - heading "Dining · CNY" [level=2]
+  - paragraph: CNY 12.30 / CNY 100.00
+  - progressbar "12.3% used"
+  - paragraph: 12.3% used

@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for true-north-accounts.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-accounts.md
+/account-directory:
+  en: eacf6778e32956c8
+  zh: 46157ce2b195d632
+/account-directory/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/account-directory/types/accountid:
+  en: 362e583ad0c58b22
+  zh: 362e583ad0c58b22
+/account-directory/types/accountsummary:
+  en: 607926067cd6a433
+  zh: 607926067cd6a433
+/account-directory/types/accountdetail:
+  en: 09b08abf492ace60
+  zh: 09b08abf492ace60
+/account-directory/types/createaccountinput:
+  en: dc4376cd52c951d6
+  zh: dc4376cd52c951d6
+/account-directory/types/updateaccountinput:
+  en: 15695922906c9e9c
+  zh: 15695922906c9e9c
+/account-directory/types/accountfilter:
+  en: 0d7f8108f3e8008b
+  zh: 0d7f8108f3e8008b
+/account-directory/types/accountlist:
+  en: f53170ad833013cb
+  zh: f53170ad833013cb
+/account-directory/types/accountfilteroptions:
+  en: e5d173e0a88cf549
+  zh: e5d173e0a88cf549

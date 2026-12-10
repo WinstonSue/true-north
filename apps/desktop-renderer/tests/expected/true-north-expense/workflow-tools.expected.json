@@ -1,0 +1,133 @@
+[
+  {
+    "name": "read_workflow_capabilities",
+    "description": "Read registered action schemas, inverses and paired confirmations before drafting a one-off workflow. Continue with nextOffset. Omitted records are unavailable within this result budget.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Optional exact action or confirmation id."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result index; defaults to zero."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Records from 1 to 50; defaults to 50."
+        }
+      }
+    }
+  },
+  {
+    "name": "suggest_workflow",
+    "description": "Draft a one-off workflow connecting existing suggestions in this conversation for human review. Queued actions require separate approval; this call never runs them.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short user-language workflow name."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Unique single-segment alias used by edge endpoints and nodes.<key> bindings."
+              },
+              "suggestionId": {
+                "type": "string",
+                "description": "Existing business suggestion id returned in this conversation."
+              }
+            },
+            "required": [
+              "key",
+              "suggestionId"
+            ]
+          }
+        },
+        "edges": {
+          "type": "array",
+          "description": "Each connection waits for both source suggestions to be applied before its ordered actions can run.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "interactionId": {
+                "type": "string",
+                "description": "Optional confirmation id paired with the first action."
+              },
+              "commands": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "commandId": {
+                      "type": "string",
+                      "description": "Action id from read_workflow_capabilities; writes require a registered inverse."
+                    },
+                    "input": {
+                      "description": "Object of fixed fields matching the action input schema."
+                    },
+                    "bindings": {
+                      "type": "array",
+                      "description": "Assignments applied after fixed fields. Sources: nodes.<key>.input/output/resource or previous.output/resource. Targets: input or input.<field>. Previous is unavailable in the first action.",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "commandId",
+                    "input",
+                    "bindings"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "key",
+              "from",
+              "to",
+              "commands"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "sources",
+        "edges"
+      ]
+    }
+  }
+]
+

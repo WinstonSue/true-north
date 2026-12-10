@@ -1,0 +1,79 @@
+# Bilingual-pair consistency record for true-north-inventory.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-inventory.md
+/personal-inventory:
+  en: d9dd140cf8dec37a
+  zh: 73887493f99db346
+/personal-inventory/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/personal-inventory/types/inventoryitemid:
+  en: 3566fae5dd41f881
+  zh: 3566fae5dd41f881
+/personal-inventory/types/inventorylocationid:
+  en: a83f383d25d8e1b0
+  zh: a83f383d25d8e1b0
+/personal-inventory/types/inventorymovementid:
+  en: b248b447ae37baa6
+  zh: b248b447ae37baa6
+/personal-inventory/types/inventorycommandid:
+  en: ec69779a5144aa97
+  zh: ec69779a5144aa97
+/personal-inventory/types/inventoryeventid:
+  en: 80274da66fddf62d
+  zh: 80274da66fddf62d
+/personal-inventory/types/inventoryeffectownerid:
+  en: 6918b7fe119a01c7
+  zh: 6918b7fe119a01c7
+/personal-inventory/types/inventoryeffectowner:
+  en: 235f6d4f182431e0
+  zh: 235f6d4f182431e0
+/personal-inventory/types/movementtype:
+  en: 62153428806dce9e
+  zh: 62153428806dce9e
+/personal-inventory/types/inventoryrecord:
+  en: 95032e6a752e7e2f
+  zh: 95032e6a752e7e2f
+/personal-inventory/types/inventoryitem:
+  en: edd6298c10da301f
+  zh: edd6298c10da301f
+/personal-inventory/types/inventorylocation:
+  en: f096367dbcb000fa
+  zh: f096367dbcb000fa
+/personal-inventory/types/inventorybalance:
+  en: df05e70555657d6f
+  zh: df05e70555657d6f
+/personal-inventory/types/inventorymovement:
+  en: 90a013a281281e10
+  zh: 90a013a281281e10
+/personal-inventory/types/inventorysnapshot:
+  en: 635bbb99331ff0c9
+  zh: 635bbb99331ff0c9
+/personal-inventory/types/createiteminput:
+  en: 94265f8440e4fa2e
+  zh: 94265f8440e4fa2e
+/personal-inventory/types/updateiteminput:
+  en: 6e7875471cd097b5
+  zh: 6e7875471cd097b5
+/personal-inventory/types/createlocationinput:
+  en: 04caed703f6a2a69
+  zh: 04caed703f6a2a69
+/personal-inventory/types/updatelocationinput:
+  en: 173f02d2e2a06e47
+  zh: 173f02d2e2a06e47
+/personal-inventory/types/inventorycommand:
+  en: 63f44e61cdb997eb
+  zh: 63f44e61cdb997eb
+/personal-inventory/types/inventoryfailure:
+  en: 09943d4c199fd4d1
+  zh: 09943d4c199fd4d1
+/personal-inventory/types/inventoryreceipt:
+  en: a5d1d60785e6e8d3
+  zh: a5d1d60785e6e8d3
+/personal-inventory/types/inventorycommandresult:
+  en: f484e8f902cc8dcd
+  zh: f484e8f902cc8dcd
+/personal-inventory/types/inventorydomainevent:
+  en: 232764e37d36d3aa
+  zh: 232764e37d36d3aa

@@ -1,0 +1,10 @@
+version: 1
+scenario: approval
+profile: desktop
+composition: desktop-internal-approval
+recording: authored
+header:
+  class: desktop-internal-approval
+  pin: true
+workspace:
+  final: true

@@ -1,0 +1,8 @@
+version: 1
+scenario: subagent-dsh-sdk-diagnostic
+compatibilityOnly: true
+composition: sdk-dsh-sdk-diagnostic
+recording: live
+header:
+  class: sdk-dsh-sdk-diagnostic
+  pin: true

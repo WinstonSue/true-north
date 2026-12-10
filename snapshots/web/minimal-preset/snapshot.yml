@@ -1,0 +1,8 @@
+version: 1
+scenario: minimal-preset
+profile: desktop
+composition: desktop-minimal
+recording: authored
+header:
+  class: desktop-minimal
+  pin: true

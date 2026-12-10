@@ -1,0 +1,10 @@
+version: 1
+scenario: optional-string-editor
+profile: desktop
+composition: desktop-ptc-string-editor
+recording: authored
+header:
+  class: desktop-ptc-string-editor
+  pin: true
+workspace:
+  final: true

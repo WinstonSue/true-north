@@ -1,0 +1,7 @@
+version: 1
+scenario: true-north-travel-review
+profile: desktop
+composition: true-north-personal
+recording: authored
+header:
+  class: true-north-personal

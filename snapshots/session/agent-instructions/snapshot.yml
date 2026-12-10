@@ -1,0 +1,15 @@
+version: 1
+scenario: agent-instructions
+profile: acp
+composition: agent-instructions
+recording: authored
+header:
+  class: agent-instructions
+  pin: true
+  systemPromptSource: cordis-inspect-jsdoc
+  changes: 1
+replay:
+  override: true
+platform: posix
+workspace:
+  setup: delimiter-path

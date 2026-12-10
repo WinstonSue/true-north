@@ -1,0 +1,9 @@
+# Desktop providers resolve external fixture paths before any Session exists.
+- id: computer-use-cua-driver-mcp
+  config:
+    command: !!js process.execPath
+    args:
+      - !!js dshHomePath('..', 'driver.mjs')
+      - !!js dshHomePath('computer-use-fixture')
+    reconnect:
+      enabled: false

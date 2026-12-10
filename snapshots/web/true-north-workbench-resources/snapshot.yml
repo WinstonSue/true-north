@@ -1,0 +1,7 @@
+version: 1
+scenario: true-north-workbench-resources
+profile: desktop
+composition: true-north-personal
+recording: authored
+header:
+  class: true-north-personal

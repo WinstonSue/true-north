@@ -1,0 +1,11 @@
+- navigation "Task hierarchy":
+  - list:
+    - listitem:
+      - button "Paint the hallway To do"
+      - group:
+        - text: Child tasks (2)
+        - list:
+          - listitem:
+            - button "Buy paint In progress"
+          - listitem:
+            - button "Check the samples To do"

@@ -1,0 +1,10 @@
+- region "Connections":
+  - text: Start event · start
+  - combobox "From step"
+  - text: To step
+  - combobox "To step"
+  - button "Connect" [disabled]
+  - text: Start event → Review transaction start → step1
+  - button "Remove"
+  - text: Review transaction → Book transaction step1 → step2
+  - button "Remove" [disabled]

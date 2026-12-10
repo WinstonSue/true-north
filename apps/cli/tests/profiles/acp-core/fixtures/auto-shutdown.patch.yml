@@ -1,0 +1,12 @@
+# Shared test composition over ACP.
+- id: agent-default-model
+  config:
+    provider: auto-shutdown
+    model: auto-shutdown
+
+- id: session-title
+  disabled: true
+
+- insert:
+    - id: auto-shutdown-llm
+      name: '../../headless/tests/fixtures/auto-shutdown-llm.mjs'

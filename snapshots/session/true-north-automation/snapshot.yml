@@ -1,0 +1,9 @@
+version: 1
+scenario: true-north-automation
+profile: acp
+composition: true-north-automation
+recording: authored
+header:
+  class: true-north-automation
+  pin: true
+permission: workspace-write

@@ -1,65 +1,67 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-node_modules
-.pnpm-store
-.pnp
-.pnp.js
-
-# testing
-coverage
-
-# next.js
-.next/
-out/
-build
-dist
-release
-
-# vite
-.vite/
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# local env files
+CLAUDE.local.md
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.dev
-.env.prod
-
-# turbo
-.turbo
-
-# IDE
-.idea
-
-# vercel
-.vercel
-
-# typescript
+apps/desktop/.env.windows
+apps/desktop/.env.macos
+apps/desktop/*.p12
+node_modules/
+lib/
 *.tsbuildinfo
+pnpm-debug.log
+.pnpm-store/
+.cache/
+examples/*/*.jsonl
+.storages/
+.sessions/
+examples/*/.sessions/
+coverage/
+.coverage-times.json
+.doc-typecheck-*/
+.node-next-types-*/
+.oxlint-contract-*/
+.oxlintrc.contract-*.json
+oxlint-contract-*.ts
+.humanize/
+tmp/
+.claude/commands/
+.claude/launch.json
+.claude/settings.json
+.vscode/
+.DS_Store
+.idea
+mise.toml
+dist-exe/
+/dist/
+apps/desktop/.desktop-build/
+packages/**/__pycache__/
+apps/desktop-renderer/dist/
+apps/cli/docs/
+.artifacts/
+.dsh-build/
+.dsh-report/
+.ui-review/
+.playwright-mcp/
+.orig
+.worktrees/
+worktrees/
+.agents/worktrees/
+.typert-*/
+native/system/test/bin/
 
+# Generated company-signed CUA release record.
+/packages/experimental/cua-macos/cua-helper.json
 
-# eslint
-.eslintcache
-
-# stylelint
-.stylelintcache
-
-database.sqlite
+# True North migration sources and existing application data
+/.migration/
+/.turbo/
+/.codenote/
+/codenote-local/
+/.ai-config-manager/
+/.claude/plugins/
+/vendor/sue-design-web-react/dist/
+apps/desktop/dist/
+apps/desktop/database.sqlite
+apps/desktop/.dev-data*/
+apps/desktop/.dev-dist/
+apps/desktop/.dev-runtime/
 apps/desktop/plugin-data/
-
-# Cursor: keep project skill links, ignore the rest
-/.cursor/*
-!/.cursor/skills/
-!/.cursor/skills/**
+apps/desktop/resources/way-station*/

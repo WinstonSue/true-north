@@ -1,0 +1,8 @@
+version: 1
+scenario: true-north-personal-plan
+profile: desktop
+composition: true-north-personal-plan
+recording: authored
+header:
+  class: true-north-personal-plan
+  pin: true

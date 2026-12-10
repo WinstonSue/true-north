@@ -1,0 +1,149 @@
+/** The original mind engine retains domain records through view controls and theme changes. */
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { expect, it, onTestFinished } from 'vitest'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type {} from '@deepseek-ai/dsh-true-north-growth'
+import type { GrowthCommand, GrowthCommandId } from '@deepseek-ai/dsh-true-north-growth/types'
+import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
+import { openTrueNorthPlugin } from './true-north-support.ts'
+import { connectFreshWorkspace, newEnglishPage, REPO_ROOT } from './support.ts'
+
+const EXPECTED = fileURLToPath(new URL('./expected/true-north-growth-canvas', import.meta.url))
+const ROOT_TITLE = 'A long personal goal that retains its original mind map engine and complete goal hierarchy'
+const CHILD_TITLE = 'A child result whose reviewed domain record survives folding and canvas zoom'
+
+it('keeps goal records through native folding, dark theme and a constrained canvas', async () => {
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
+    extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
+    agentPresets: { default: 'personal' },
+  })
+  onTestFinished(() => scaffold.close())
+  const root = await scaffold.ctx.trueNorthGrowth.execute({ kind: 'createGoal', input: { name: ROOT_TITLE, type: 'vision' } }, brandString<GrowthCommandId>('mind-root'))
+  if (root.status !== 'applied') throw new Error(JSON.stringify(root))
+  const parent = (await scaffold.ctx.trueNorthGrowth.snapshot()).goals.find(row => row.name === ROOT_TITLE)
+  if (!parent) throw new Error('The seeded root goal is unavailable')
+  const child = await scaffold.ctx.trueNorthGrowth.execute({ kind: 'createGoal', input: { name: CHILD_TITLE, type: 'result', parentId: parent.id } }, brandString<GrowthCommandId>('mind-child'))
+  if (child.status !== 'applied') throw new Error(JSON.stringify(child))
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser), tripwire = watchConsole(page)
+  const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
+  if (artifacts) await mkdir(artifacts, { recursive: true })
+  await page.goto(scaffold.authenticatedUrl)
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await openTrueNorthPlugin(page, 'Growth')
+  const growth = page.getByRole('region', { name: 'Growth', exact: true })
+  await growth.getByRole('button', { name: 'Goals', exact: true }).click()
+  await growth.getByRole('button', { name: 'Mind map', exact: true }).click()
+  const canvas = growth.getByRole('application', { name: 'Frame canvas', exact: true })
+  const rootCell = canvas.locator('[data-cell-kind="mind-root"]')
+  await rootCell.hover()
+  await canvas.getByRole('button', { name: 'Collapse children', exact: true }).click()
+  expect(await canvas.locator('[data-cell-kind="mind-child"]').count()).toBe(0)
+  await canvas.getByRole('button', { name: 'Expand children', exact: true }).press('Space')
+  await expect.poll(() => canvas.locator('[data-cell-kind="mind-child"]').count()).toBe(1)
+  const before = await scaffold.ctx.trueNorthGrowth.snapshot()
+  expect(before.goals.map(row => row.name).sort()).toEqual([ROOT_TITLE, CHILD_TITLE].sort())
+  const light = await canvas.evaluate(element => getComputedStyle(element).backgroundColor)
+  if (artifacts) await page.screenshot({ path: join(artifacts, 'growth-original-canvas-light.png'), animations: 'disabled' })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect.poll(() => canvas.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(light)
+  if (artifacts) await page.screenshot({ path: join(artifacts, 'growth-original-canvas-dark.png'), animations: 'disabled' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await growth.getByRole('button', { name: 'Reset view', exact: true }).click()
+  await canvas.scrollIntoViewIfNeeded()
+  const bounds = await canvas.boundingBox()
+  expect(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390).toBe(true)
+  if (artifacts) await page.screenshot({ path: join(artifacts, 'growth-original-canvas-dark-390.png'), animations: 'disabled' })
+  const aria = await captureStableAria(page, '[aria-label="Mind map"]', scaffold.workspaceCwd)
+  if (artifacts) await writeFile(join(artifacts, 'growth-original-engine.aria.md'), `${aria}\n`)
+  await compareOrRefreshGolden(join(EXPECTED, 'original-engine.expected.md'), aria, webSnapshotMode())
+  expect((await scaffold.ctx.trueNorthGrowth.snapshot()).goals).toEqual(before.goals)
+  expect(tripwire.warnings).toEqual([])
+  expect(tripwire.pageErrors).toEqual([])
+})
+
+it('acts on a selected task hierarchy from the calendar and marks the exact habit check-in missed', async () => {
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
+    extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
+    agentPresets: { default: 'personal' },
+  })
+  onTestFinished(() => scaffold.close())
+  const growth = scaffold.ctx.trueNorthGrowth
+  const execute = async (key: string, command: GrowthCommand) => {
+    const result = await growth.execute(command, brandString<GrowthCommandId>(key))
+    if (result.status !== 'applied') throw new Error(JSON.stringify(result))
+    return result.output.id
+  }
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
+  const goalId = await execute('organizer-goal', {
+    kind: 'createGoal', input: { name: 'House projects', type: 'vision' },
+  })
+  const parentId = await execute('organizer-task', {
+    kind: 'createTask',
+    input: { name: 'Paint the hallway', goalId, startAt: `${day}T08:00:00+08:00`, endAt: `${day}T18:00:00+08:00` },
+  })
+  const first = await execute('organizer-first-child', {
+    kind: 'createTask', input: { name: 'Check the samples', parentId },
+  })
+  const second = await execute('organizer-second-child', {
+    kind: 'createTask', input: { name: 'Buy paint', parentId },
+  })
+  const habit = await execute('organizer-habit', {
+    kind: 'createHabit',
+    input: { name: 'Tidy the entryway', goalIds: [goalId],
+      rule: { repeatMode: 'daily', repeatStartDate: day, repeatEndMode: 'forever' } },
+  })
+  const cycle = (await growth.snapshot()).habits.find(row => row.id === habit)?.cycleTodoId
+  if (!cycle) throw new Error('The fixture habit has no current occurrence')
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  const tripwire = watchConsole(page)
+  await page.goto(scaffold.authenticatedUrl)
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await openTrueNorthPlugin(page, 'Growth')
+  const plugin = page.getByRole('region', { name: 'Growth', exact: true })
+  await plugin.getByRole('button', { name: 'Tasks', exact: true }).click()
+  await plugin.getByRole('button', { name: 'Task calendar', exact: true }).click()
+  const calendar = plugin.getByRole('region', { name: 'Task calendar', exact: true })
+  await calendar.getByRole('button', { name: 'Check the samples', exact: true }).click()
+  const detail = plugin.getByRole('region', { name: 'Associated record', exact: true })
+  await expect.poll(() => detail.getByRole('heading', { name: 'Check the samples' }).evaluate(node =>
+    node.ownerDocument.activeElement === node,
+  )).toBe(true)
+  const tree = detail.getByRole('navigation', { name: 'Task hierarchy' })
+  const disclosure = tree.getByText('Child tasks (2)', { exact: true })
+  await disclosure.click()
+  expect(await tree.getByRole('button', { name: /Buy paint/u }).count()).toBe(0)
+  await disclosure.press('Space')
+  await tree.getByRole('button', { name: /Buy paint/u }).click()
+  await detail.getByRole('button', { name: 'Start', exact: true }).click()
+  let dialog = page.getByRole('dialog', { name: 'Confirm action' })
+  await dialog.getByRole('button', { name: 'Confirm action' }).click()
+  await detail.getByRole('button', { name: 'Pause', exact: true }).waitFor()
+  expect(await calendar.isVisible()).toBe(true)
+  expect((await growth.snapshot()).tasks.find(row => row.id === first)?.status).toBe('todo')
+  expect((await growth.snapshot()).tasks.find(row => row.id === second)?.status).toBe('doing')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await tree.scrollIntoViewIfNeeded()
+  const bounds = await tree.boundingBox()
+  expect(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390).toBe(true)
+  const hierarchy = await captureStableAria(page, '[aria-label="Task hierarchy"]', scaffold.workspaceCwd)
+  await compareOrRefreshGolden(join(EXPECTED, 'task-hierarchy.expected.md'), hierarchy, webSnapshotMode())
+  await plugin.getByRole('button', { name: 'Habits', exact: true }).click()
+  await plugin.getByRole('button', { name: 'Mark this check-in as missed', exact: true }).click()
+  dialog = page.getByRole('dialog', { name: 'Confirm action' })
+  await dialog.getByRole('button', { name: 'Confirm action' }).click()
+  await expect.poll(async () => (await growth.snapshot()).todos.find(row => row.id === cycle)?.status).toBe('abandoned')
+  const continued = (await growth.snapshot()).habits.find(row => row.id === habit)
+  expect(continued?.status).toBe('active')
+  expect(continued?.cycleTodoId).not.toBe(cycle)
+  expect(tripwire.warnings).toEqual([])
+  expect(tripwire.pageErrors).toEqual([])
+})

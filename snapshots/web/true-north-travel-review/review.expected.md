@@ -1,0 +1,25 @@
+- region "Preparation actions":
+  - heading "Preparation actions" [level=3]
+  - button "Add action"
+  - group "Purchase":
+    - heading "Purchase" [level=4]
+    - text: Title
+    - textbox "Title": Reserved window seat
+    - text: Type Train
+    - combobox "Type"
+    - text: Provider
+    - textbox "Provider"
+    - text: Confirmation number
+    - textbox "Confirmation number"
+    - text: Order by
+    - textbox "Order by":
+      - /placeholder: Select date
+    - text: Amount (CNY)
+    - spinbutton "Amount (CNY)": "80"
+    - text: Notes
+    - textbox "Notes"
+    - text: Related transport leg None
+    - combobox "Related transport leg"
+    - text: Related activity None
+    - combobox "Related activity"
+    - button "Delete"

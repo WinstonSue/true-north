@@ -1,0 +1,9 @@
+version: 1
+scenario: session-inspector
+profile: desktop
+composition: desktop-default
+recording: authored
+header:
+  class: desktop-default
+session:
+  source: ../fresh-round-trip/session.v4.jsonl

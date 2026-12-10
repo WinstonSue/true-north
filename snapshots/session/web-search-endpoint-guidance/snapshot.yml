@@ -1,0 +1,12 @@
+version: 1
+scenario: web-search-endpoint-guidance
+profile: acp
+composition: desktop-search-endpoint-guidance
+recording: live
+header:
+  class: desktop-search-endpoint-guidance
+  pin: true
+  systemPromptSource: text-turn
+  toolSchemasSource: text-turn
+environment:
+  DSH_SNAPSHOT_SEARCH_KEY: snapshot-key

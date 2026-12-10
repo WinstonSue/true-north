@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for true-north-notifications.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-notifications.md
+/business-notifications:
+  en: 3385bae16ddfe7ce
+  zh: ec189f2ba1669142
+/business-notifications/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/business-notifications/types/notificationid:
+  en: 609570345bb4ea67
+  zh: 609570345bb4ea67
+/business-notifications/types/notificationcommandid:
+  en: 0550ebdbeb654638
+  zh: 0550ebdbeb654638
+/business-notifications/types/notificationpanelid:
+  en: 826ba7e71dd67bf4
+  zh: 826ba7e71dd67bf4
+/business-notifications/types/notificationtarget:
+  en: 3516b45e4b953da8
+  zh: 3516b45e4b953da8
+/business-notifications/types/notificationinput:
+  en: c7429595ebaa9a30
+  zh: c7429595ebaa9a30
+/business-notifications/types/notificationrecord:
+  en: 87df5b46984c2579
+  zh: 87df5b46984c2579
+/business-notifications/types/inboxsnapshot:
+  en: 7ee5c4d42fb038a8
+  zh: 7ee5c4d42fb038a8
+/business-notifications/types/notificationupsertresult:
+  en: 88f862fd93b3c706
+  zh: 88f862fd93b3c706
+/business-notifications/types/notificationreceipt:
+  en: 6646b89f1a0375fe
+  zh: 6646b89f1a0375fe
+/business-notifications/types/notificationcommand:
+  en: d50a54da8e16b995
+  zh: d50a54da8e16b995

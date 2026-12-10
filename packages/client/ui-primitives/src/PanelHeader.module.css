@@ -1,0 +1,130 @@
+/* Shared top chrome header matching ConversationHeader's top inset (10px),
+   first-row centre (y = 25px), and 76px tabbed height so the bottom hairline
+   meets adjacent column headers cleanly across macOS, Windows, and Web. */
+.header {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  box-sizing: border-box;
+  min-height: 50px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  user-select: none;
+}
+
+.withTabs {
+  min-height: 76px;
+  padding-bottom: 0;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  min-width: 0;
+  padding-inline-start: max(20px, var(--dsh-frame-leading-clearance, 20px));
+  padding-inline-end: max(20px, var(--dsh-frame-trailing-clearance, 20px));
+}
+
+.leading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.crumbSep {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
+  font-size: 13px;
+  line-height: 20px;
+  user-select: none;
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.subtitle {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.tabsRow {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  min-height: 26px;
+  margin-top: 9px;
+  padding: 0 20px;
+}
+
+:global([data-platform='darwin']) .back,
+:global([data-platform='darwin']) .actions {
+  -webkit-app-region: no-drag;
+}
+
+@container (max-width: 600px) {
+  .subtitle {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .topRow {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .leading {
+    flex: 1 1 100%;
+    padding-inline-start: max(0px, calc(var(--dsh-frame-leading-clearance, 12px) - 12px));
+    padding-inline-end: max(0px, calc(var(--dsh-frame-trailing-clearance, 12px) - 12px));
+  }
+
+  .actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .tabsRow {
+    padding: 0 12px;
+  }
+}

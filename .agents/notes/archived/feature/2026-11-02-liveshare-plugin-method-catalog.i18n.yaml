@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/archived/feature/2026-11-02-liveshare-plugin-method-catalog.md
+2026-11-02-liveshare-plugin-method-catalog.md: ced9888198ddfef3413c76dabd6a92f800300804
+2026-11-02-liveshare-plugin-method-catalog.zh.md: fa7d1d5af4c97167f9edbfb1323d7e2ada1b9114

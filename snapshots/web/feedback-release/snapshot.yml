@@ -1,0 +1,9 @@
+version: 1
+scenario: feedback-release
+profile: desktop
+composition: desktop-default
+recording: live
+session:
+  source: ../feedback-command/session.v4.jsonl
+header:
+  class: desktop-default

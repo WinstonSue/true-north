@@ -1,0 +1,24 @@
+# The shipped Desktop owns conversation creation, preset mounting and user decisions.
+- id: true-north-growth
+  config:
+    databasePath: !!js dshHomePath('true-north', 'growth.sqlite')
+    maintenanceIntervalMs: 0
+- id: agent-default-model
+  config:
+    provider: deepseek-official
+    model: deepseek-v4-flash
+- insert:
+    - id: workflow-snapshot-clock
+      name: '../../../packages/test-support/session-snapshot/tests/fixtures/workflow-clock.mjs'
+    - id: workflow-conflict-seed
+      name: './seed.mjs'
+    - id: workflow-conflict-ready-seed
+      name: './seed-ready.mjs'
+    - id: llm-replay
+      name: '@deepseek-ai/dsh-llm-replay'
+      config:
+        providers:
+          - id: deepseek-official
+            name: DeepSeek
+            models:
+              - id: deepseek-v4-flash

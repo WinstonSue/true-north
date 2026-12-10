@@ -1,0 +1,10 @@
+version: 1
+scenario: official-subagent-bundle
+profile: desktop
+composition: desktop-ptc-official-subagent
+recording: authored
+header:
+  class: desktop-ptc-official-subagent
+  pin: true
+workspace:
+  final: true

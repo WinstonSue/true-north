@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.2/remove-sdk-headless/guide.md
+/:
+  en: 5538e072ce14a7f8
+  zh: 8cd36f22c6403dbd
+/sdk-and-headless-retirement:
+  en: 83617cad308899a6
+  zh: 1a05683d0b0b4447
+/sdk-and-headless-retirement/change:
+  en: 567c159c86f256e5
+  zh: 9b8a182405e9bfa7
+/sdk-and-headless-retirement/migration:
+  en: 7a3c99131342b40c
+  zh: 1030995b89b44fb2

@@ -1,0 +1,11 @@
+version: 1
+scenario: missing-sandbox-runner
+profile: acp
+composition: partial-landlock
+recording: authored
+header:
+  class: sandbox
+platform: posix
+permission: read-only
+environment:
+  DSH_SNAPSHOT_MISSING_SANDBOX_RUNNER: '1'

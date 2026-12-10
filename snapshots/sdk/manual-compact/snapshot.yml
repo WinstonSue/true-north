@@ -1,0 +1,10 @@
+version: 1
+scenario: manual-compact
+profile: desktop
+composition: desktop-native-manual-compact
+# The full SDK runtime captures the Session against a controlled model endpoint.
+recording: authored
+header:
+  class: desktop-native-manual-compact
+  pin: true
+  systemPromptSource: desktop-context

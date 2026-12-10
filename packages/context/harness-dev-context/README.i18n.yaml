@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/context/harness-dev-context/README.md
+/:
+  en: 26c0f15fb3403be4
+  zh: badc89715291bf95
+/deepseek-ai-dsh-harness-dev-context:
+  en: b47701c093269adb
+  zh: e147a06ec0d6047f
+/deepseek-ai-dsh-harness-dev-context/summary:
+  en: ca6348b7ea555b64
+  zh: c81f7158f58e8ff6
+/deepseek-ai-dsh-harness-dev-context/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 97c8bce6f125b5b5
+/deepseek-ai-dsh-harness-dev-context/use-this-package:
+  en: c0a5b825ceff63ec
+  zh: 3be96b7465fbf701
+/deepseek-ai-dsh-harness-dev-context/use-this-package/what-the-model-gets:
+  en: 1a8193f2372827c4
+  zh: 83c8cdaac7ca1f0d
+/deepseek-ai-dsh-harness-dev-context/use-this-package/sessions-from-earlier-releases:
+  en: 67a3071a4d403433
+  zh: d2af0807697590a0
+/deepseek-ai-dsh-harness-dev-context/understand-the-implementation:
+  en: a9f8cfc45d6a5bfc
+  zh: dd33646fe6f02529
+/deepseek-ai-dsh-harness-dev-context/further-exploration:
+  en: 156fb66e8c56ea98
+  zh: e1746c9668f437f9
+/deepseek-ai-dsh-harness-dev-context/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-harness-dev-context/model-experience/harness-checkout-and-desktop-application:
+  en: 443becb2162afa19
+  zh: e19522ef5db2c2f1
+/deepseek-ai-dsh-harness-dev-context/model-experience/harness-checkout-and-desktop-application/what-the-model-sees:
+  en: c0754d0f61df1f8b
+  zh: a5e8e8ffc692e4fb
+/deepseek-ai-dsh-harness-dev-context/model-experience/harness-checkout-and-desktop-application/what-the-model-sees/system-prompt-paragraphs:
+  en: c6c9fa4caf6f2f30
+  zh: f501149c17c0ea60
+/deepseek-ai-dsh-harness-dev-context/model-experience/harness-checkout-and-desktop-application/what-the-model-sees/runtime-context-lines:
+  en: 37680cbe3eaabef5
+  zh: 8c1b432ddf7d20b5
+/deepseek-ai-dsh-harness-dev-context/model-experience/harness-checkout-and-desktop-application/token-effect:
+  en: b9e1ec68e75dc5f3
+  zh: fd497e715de92c6f
+/deepseek-ai-dsh-harness-dev-context/model-experience/harness-checkout-and-desktop-application/kv-cache-effect:
+  en: a357b26c2172bab2
+  zh: bbdaf057f63e507c
+/deepseek-ai-dsh-harness-dev-context/known-limitations-and-deferred-work:
+  en: 0e6e7c039758f02a
+  zh: 0ff8f9b9352116f6
+/deepseek-ai-dsh-harness-dev-context/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

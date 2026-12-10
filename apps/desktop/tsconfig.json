@@ -1,60 +1,11 @@
 {
-  "compilerOptions": {
-    "target": "ES2020",
-    "useDefineForClassFields": false,
-    "module": "ESNext",
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
-    "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
-    "allowImportingTsExtensions": true,
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "strict": false,
-    "noImplicitAny": false,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noFallthroughCasesInSwitch": true,
-    "types": ["node"],
-    "paths": {
-      "@/*": ["./src/render/*"],
-      "@true-north/dev-lab": ["../../packages/dev-lab/src/index.ts"],
-      "@true-north/dev-lab/*": ["../../packages/dev-lab/src/*"],
-      "@board/common": ["../../../verd-scrolls/packages/engine/common/dist/index.d.ts"],
-      "@board/core": ["../../../verd-scrolls/packages/engine/core/dist/index.d.ts"],
-      "@board/draw": ["../../../verd-scrolls/packages/engine/draw/dist/index.d.ts"],
-      "@board/layouts": ["../../../verd-scrolls/packages/engine/layouts/dist/index.d.ts"],
-      "@board/mind": ["../../../verd-scrolls/packages/engine/mind/dist/index.d.ts"],
-      "@board/text": ["../../../verd-scrolls/packages/engine/text/dist/index.d.ts"],
-      "@board/workflow": ["../../../verd-scrolls/packages/engine/workflow/dist/index.d.ts"],
-      "@board/react": ["../../../verd-scrolls/packages/react/board/dist/index.d.ts"],
-      "@board/react-mind": ["../../../verd-scrolls/packages/react/mind/dist/index.d.ts"],
-      "@board/react-text": ["../../../verd-scrolls/packages/react/text/dist/index.d.ts"],
-      "@board/react-workflow": ["../../../verd-scrolls/packages/react/workflow/dist/index.d.ts"]
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.host.json"
+    },
+    {
+      "path": "./tsconfig.client.json"
     }
-  },
-  "include": [
-    "src/plugin/**/*.ts",
-    "src/plugin/**/*.tsx",
-    "src/dev/**/*.ts",
-    "src/dev/**/*.tsx",
-    "src/render/**/*.ts",
-    "src/render/**/*.tsx",
-    "src/main/**/*.ts",
-    "src/service/**/*.ts",
-    "src/preload/**/*.ts",
-    "src/config/**/*.ts",
-    "**/*.d.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "**/*.md"
-  ],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  ]
 }

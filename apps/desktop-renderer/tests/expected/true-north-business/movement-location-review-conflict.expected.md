@@ -1,0 +1,24 @@
+- region "Review suggestion":
+  - heading "Replacement water-filter cartridge for the household kitchen purifier" [level=2]
+  - paragraph: Awaiting confirmation
+  - paragraph: Review and edit the details. Business records change only when you confirm.
+  - paragraph: "Current stock at this location: 6 pcs"
+  - alert: Stock changed after this suggestion was prepared. Review the current quantity before confirming.
+  - button "Use reviewed current stock"
+  - group:
+    - text: Movement type Issue
+    - combobox "Movement type"
+    - text: Location Kitchen
+    - combobox "Location"
+    - text: Storage location name
+    - textbox "Storage location name":
+      - /placeholder: Home
+      - text: Kitchen
+    - text: Quantity
+    - spinbutton "Quantity": "1"
+    - text: Note
+    - textbox "Note"
+  - alert: The record changed before confirmation. Review the current record before trying again.
+  - button "Dismiss"
+  - button "Save draft"
+  - button "Confirm and apply"

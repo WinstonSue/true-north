@@ -1,0 +1,27 @@
+# Disable the external Session uploader in this local fixture.
+- id: session-log-deepseek
+  config:
+    enabled: false
+
+- insert:
+    - id: minimal-checkpoint-observer
+      name: './checkpoint-observer.mjs'
+
+# Explicit minimal tool roster over the formal ACP application.
+- id: tool-str-replace-editor
+  disabled: true
+
+- id: tool-fs
+  disabled: false
+  config:
+    read: false
+    readImage: true
+    write: false
+    edit: false
+    applyPatch: false
+
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+    includeRuntimeContext: false
+    personaPrefix: You are a helpful software engineer assistant.

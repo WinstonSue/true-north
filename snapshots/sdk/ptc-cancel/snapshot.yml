@@ -1,0 +1,8 @@
+version: 1
+scenario: ptc-cancel
+profile: acp
+permission: danger-full-access
+composition: ptc
+recording: authored
+header:
+  class: ptc

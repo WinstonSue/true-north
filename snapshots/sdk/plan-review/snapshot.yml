@@ -1,0 +1,8 @@
+version: 1
+scenario: plan-review
+profile: desktop
+composition: desktop-native-plan-review
+recording: authored
+header:
+  class: desktop-native-plan-review
+  pin: true

@@ -1,0 +1,8 @@
+version: 1
+scenario: creator-persona
+profile: desktop
+composition: desktop-creator
+recording: authored
+header:
+  class: desktop-creator
+  pin: true

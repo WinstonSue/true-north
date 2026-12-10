@@ -1,0 +1,4 @@
+# Bilingual-pair consistency record for frozen archived snapshots.
+# SHA-1 Git blob hashes of the exact English and Chinese files.
+2026-09-20-desktop-browser-webview.md: 7fba3feb93fb0da86ccd65cb9fca9c389d389f0c
+2026-09-20-desktop-browser-webview.zh.md: 87d2d8d1ac2253bc335dbb2ad5df113acee0a360

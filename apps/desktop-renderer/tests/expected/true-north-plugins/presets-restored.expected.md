@@ -1,0 +1,45 @@
+- dialog "Settings":
+  - text: Settings
+  - navigation:
+    - button "General"
+    - button "Models"
+    - button "Agent presets"
+    - button "Agent tools"
+  - button "Open configuration file"
+  - button "Close"
+  - heading "Agent presets" [level=2]
+  - paragraph: Choose the agent’s tools and how it works. Standard mode is suitable for everyday tasks.
+  - heading "Built-in" [level=3]
+  - list:
+    - listitem:
+      - 'button "Set as new task default: Standard mode"':
+        - text: Standard mode Built-in
+        - code: standard
+        - text: Work with code, files, and information. Suitable for most tasks, with search, editing, terminal commands, and other tools available as needed.
+      - 'button "Mode details: Standard mode"': Mode details
+      - 'button "How to use: Standard mode"': How to use
+      - 'button "View configuration: Standard mode"': View configuration
+    - listitem:
+      - 'button "Set as new task default: PTC mode"':
+        - text: PTC mode Built-in
+        - code: ptc
+        - text: Includes all Standard mode capabilities. Better suited to tasks that call tools in batches and then filter, organize, deduplicate, count, or summarize the results.
+      - 'button "Mode details: PTC mode"': Mode details
+      - 'button "How to use: PTC mode"': How to use
+      - 'button "View configuration: PTC mode"': View configuration
+    - listitem:
+      - 'button "Set as new task default: Minimal mode"':
+        - text: Minimal mode Built-in
+        - code: minimal
+        - text: The agent uses a terminal and image reading, with context compaction. Useful for testing and comparing its basic performance.
+      - 'button "Mode details: Minimal mode"': Mode details
+      - 'button "How to use: Minimal mode"': How to use
+      - 'button "View configuration: Minimal mode"': View configuration
+  - heading "Custom" [level=3]
+  - list:
+    - listitem:
+      - 'button "New task default: personal" [disabled] [pressed]':
+        - text: personal New task default
+        - code: personal
+        - text: No description.
+      - 'button "View configuration: personal"': View configuration

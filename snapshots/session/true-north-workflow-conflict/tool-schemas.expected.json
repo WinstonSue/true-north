@@ -1,0 +1,204 @@
+{
+  "initial": [
+    {
+      "name": "get_growth_goal",
+      "description": "Read one goal, its priority/date limits and related records before decomposing it. The parent is first; nextOffset continues related records. Oversized omitted records remain available on the Growth page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Existing goal id from search_goals."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Zero-based result index; defaults to zero."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Records from 1 to 8; defaults to 8."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "get_growth_task",
+      "description": "Read one task, its priority/date limits and related records before decomposing it. The parent is first; nextOffset continues related records. Oversized omitted records remain available on the Growth page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Existing task id from search_tasks."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Zero-based result index; defaults to zero."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Records from 1 to 8; defaults to 8."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "list_mcp_resource_templates",
+      "description": "List parameterized resource URI templates from an MCP server.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "description": "Configured MCP server name."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Continuation cursor returned by this server."
+          }
+        },
+        "required": [
+          "server"
+        ]
+      }
+    },
+    {
+      "name": "list_mcp_resources",
+      "description": "List resources available from an MCP server.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "description": "Configured MCP server name."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Continuation cursor returned by this server."
+          }
+        },
+        "required": [
+          "server"
+        ]
+      }
+    },
+    {
+      "name": "read_mcp_resource",
+      "description": "Read an MCP resource by URI from the named server. Use a listed URI or an expanded resource template.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "description": "Configured MCP server name."
+          },
+          "uri": {
+            "type": "string",
+            "description": "Resource URI to read."
+          }
+        },
+        "required": [
+          "server",
+          "uri"
+        ]
+      }
+    },
+    {
+      "name": "read_workflow_conflict",
+      "description": "Read this conversation’s bound conflict, recorded evidence, allowed decisions and owning workflow step.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "search_goals",
+      "description": "Search goals by name, description or id. Returns current versions and parent references; continue with nextOffset.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Zero-based result index; defaults to zero."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Records from 1 to 8; defaults to 8."
+          }
+        }
+      }
+    },
+    {
+      "name": "search_tasks",
+      "description": "Search tasks by name, description or id. Returns current versions and parent references; continue with nextOffset.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Zero-based result index; defaults to zero."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Records from 1 to 8; defaults to 8."
+          }
+        }
+      }
+    },
+    {
+      "name": "suggest_workflow_conflict_resolution",
+      "description": "Suggest a supported decision for the bound workflow conflict. The user must review and apply it separately.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "description": "Ticket id from read_workflow_conflict."
+          },
+          "ticketRevision": {
+            "type": "integer",
+            "description": "Exact positive ticket version just read."
+          },
+          "action": {
+            "type": "string",
+            "description": "One of this ticket’s allowed decisions.",
+            "enum": [
+              "retryWithRevision",
+              "skipEdge",
+              "cancelPlan",
+              "acceptCurrent",
+              "openInteraction"
+            ]
+          },
+          "expectedRevision": {
+            "type": "string",
+            "description": "Required for retryWithRevision and acceptCurrent; must match the ticket’s recorded current resource version."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Explain the recommendation and its effects in the user’s language, at most 2000 characters."
+          }
+        },
+        "required": [
+          "ticketId",
+          "ticketRevision",
+          "action",
+          "reason"
+        ]
+      }
+    }
+  ],
+  "changes": []
+}

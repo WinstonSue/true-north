@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.2/automation-workflow/guide.md
+/:
+  en: 20e741fefb89493e
+  zh: 7e4f5b09b2212808
+/workflow-storage-for-asynchronous-automation:
+  en: efac5f439179a54b
+  zh: 0551dbc7b8bb9a45
+/workflow-storage-for-asynchronous-automation/change:
+  en: 75c75cb88ccd4169
+  zh: 178943a8692b6a8b
+/workflow-storage-for-asynchronous-automation/migration:
+  en: 0a7445a5212d5f75
+  zh: 349852ddb65d2f01

@@ -1,0 +1,9 @@
+version: 1
+scenario: mcp-resources-ptc
+profile: acp
+composition: mcp-resources-ptc
+recording: live
+header:
+  class: mcp-resources-ptc
+  pin: true
+  toolSchemasSource: ptc-turn

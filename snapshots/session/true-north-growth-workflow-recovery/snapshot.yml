@@ -1,0 +1,13 @@
+version: 1
+scenario: true-north-growth-workflow-recovery
+profile: acp
+composition: true-north-growth-workflow-recovery
+recording: live
+header:
+  class: true-north-growth-workflow-recovery
+  pin: true
+permission: workspace-write
+environment:
+  DEEPSEEK_API_KEY: snapshot-replay-key
+replay:
+  override: true

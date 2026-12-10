@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-09-13-liveshare-protocol-and-owner-surfaces.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-09-13-liveshare-protocol-and-owner-surfaces.md
+/agent-note-liveshare-sharing-a-dsh-session-with-a-colleague:
+  en: e73b246e19c9b412
+  zh: 06f351073518cb43
+/agent-note-liveshare-sharing-a-dsh-session-with-a-colleague/problem:
+  en: 167ff5c91ddaee50
+  zh: dec3cb0b4c5576f6
+/agent-note-liveshare-sharing-a-dsh-session-with-a-colleague/decision:
+  en: 4a6886063d6bbdd7
+  zh: 6159ceb59ce532df
+/agent-note-liveshare-sharing-a-dsh-session-with-a-colleague/decision/retained-message-principals:
+  en: 19906960cc3d8ef1
+  zh: 547bc93cba0bf837
+/agent-note-liveshare-sharing-a-dsh-session-with-a-colleague/decision/generic-bundle-visibility:
+  en: b1bc8092c9319841
+  zh: 4ce0a31983672b07
+/agent-note-liveshare-sharing-a-dsh-session-with-a-colleague/alternatives-considered:
+  en: b76ce23b6ba9e0f4
+  zh: 7095408d2cc299ec
+/agent-note-liveshare-sharing-a-dsh-session-with-a-colleague/consequences:
+  en: f2384a13025fc9bf
+  zh: 3590dd130ada92ef

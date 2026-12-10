@@ -1,0 +1,8 @@
+version: 1
+scenario: ptc-round
+profile: desktop
+composition: desktop-ptc
+recording: live
+header:
+  class: desktop-ptc
+  pin: true

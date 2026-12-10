@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-11-13-workflow-conflict-authority.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-11-13-workflow-conflict-authority.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-11-13-workflow-conflict-authority:
+  en: 6896fbc05b8ea027
+  zh: 6193c1381280b5cc
+/2026-11-13-workflow-conflict-authority/summary:
+  en: 3518724711dd773c
+  zh: 56dd983acf51610a
+/2026-11-13-workflow-conflict-authority/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-11-13-workflow-conflict-authority/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-11-13-workflow-conflict-authority/compatibility:
+  en: 89c8108e7345100b
+  zh: c4874665ac152f7a
+/2026-11-13-workflow-conflict-authority/verification:
+  en: 27d8becc79382146
+  zh: 6f03eb8d522ede57
+/2026-11-13-workflow-conflict-authority/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

@@ -1,0 +1,10 @@
+version: 1
+scenario: subagent-continuable
+profile: acp
+permission: danger-full-access
+composition: subagent-durability-failure
+recording: authored
+header:
+  class: subagent-durability-failure
+  childSystemPrompts: [1]
+  childToolSchemas: [1]

@@ -1,0 +1,10 @@
+version: 1
+scenario: auto-review-denial
+profile: desktop
+composition: desktop-auto-review
+recording: authored
+header:
+  class: desktop-default
+  pin: true
+  systemPromptSource: fresh-round-trip
+  toolSchemasSource: fresh-round-trip

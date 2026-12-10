@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/util/official-bundles/README.md
+/:
+  en: 6ef5705aaf6fee34
+  zh: e587b9572fc644bf
+/deepseek-ai-dsh-official-bundles:
+  en: 9095133679593012
+  zh: ac6b05dc3eff68b6
+/deepseek-ai-dsh-official-bundles/summary:
+  en: 5274fd1fedec2856
+  zh: 63fe087e315f4277
+/deepseek-ai-dsh-official-bundles/table-of-contents:
+  en: 80b31a934611cb4a
+  zh: 05f3f7f9cb2fd881
+/deepseek-ai-dsh-official-bundles/use-this-package:
+  en: 1cb89d16a6de115c
+  zh: 75925ae7a16278ad
+/deepseek-ai-dsh-official-bundles/use-this-package/profile-templates:
+  en: dd9638242cf46a74
+  zh: 3ffe33d696e47626
+/deepseek-ai-dsh-official-bundles/use-this-package/optional-and-retired-bundles:
+  en: 8d94e2b44efb9c1d
+  zh: c049a19e471d188b
+/deepseek-ai-dsh-official-bundles/use-this-package/plugin-manager-lists:
+  en: 040e218c41a5885e
+  zh: 7976e8d90a2ded1d
+/deepseek-ai-dsh-official-bundles/use-this-package/on-demand-bundles:
+  en: c151f5ab5d963f34
+  zh: dac0fdfd55e03f8a
+/deepseek-ai-dsh-official-bundles/understand-the-implementation:
+  en: f69f6e686d6c5eec
+  zh: ed92142698c9f44b
+/deepseek-ai-dsh-official-bundles/understand-the-implementation/source-map:
+  en: 4b45a6bc12c533bb
+  zh: c31f09ef5e34d0fc
+/deepseek-ai-dsh-official-bundles/further-exploration:
+  en: 16a331e64c81b2a5
+  zh: abfe9b1a1294b6b3
+/deepseek-ai-dsh-official-bundles/known-limitations-and-deferred-work:
+  en: 6631976cc7404166
+  zh: edb2094b17bc4009
+/deepseek-ai-dsh-official-bundles/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

@@ -1,0 +1,8 @@
+知止
+知止
+添加 API 密钥以使用 AI 功能
+配置 DeepSeek 模型以使用 AI，本地事务功能无需密钥
+输入 API 密钥 [password]
+保存并继续 [disabled]
+先使用本地功能
+返回

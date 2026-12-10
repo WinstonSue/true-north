@@ -1,0 +1,8 @@
+version: 1
+scenario: plugin-recommendations
+profile: desktop
+composition: desktop-plugin-recommendations
+recording: authored
+header:
+  class: desktop-plugin-recommendations
+  pin: true

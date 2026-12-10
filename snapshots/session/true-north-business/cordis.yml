@@ -1,0 +1,15 @@
+# Native proposal and ledger owners; the fixture controller supplies explicit user decisions.
+- insert:
+    - id: true-north-business
+      name: '@deepseek-ai/dsh-true-north-business'
+    - id: true-north-expense
+      name: '@deepseek-ai/dsh-true-north-expense'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'expense.sqlite')
+    - id: true-north-expense-agent
+      name: '@deepseek-ai/dsh-true-north-expense-agent'
+      config:
+        maxResults: 50
+        maxOutputBytes: 16384
+    - id: business-decisions
+      name: './decisions.mjs'

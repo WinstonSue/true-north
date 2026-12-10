@@ -1,0 +1,9 @@
+version: 1
+scenario: present
+profile: desktop
+composition: desktop-ptc
+recording: live
+header:
+  class: desktop-ptc
+workspace:
+  final: true

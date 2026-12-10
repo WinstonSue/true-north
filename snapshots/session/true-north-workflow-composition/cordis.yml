@@ -1,0 +1,45 @@
+# Native services and controlled external model responses, launched by the shipped ACP profile.
+- id: llm-deepseek
+  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  disabled: true
+- id: plugin-package-inventory-deepseek
+  disabled: true
+- id: session-title-llm
+  disabled: true
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-official
+    model: deepseek-v4-flash
+- insert:
+    - id: workflow-snapshot-clock
+      name: './clock.mjs'
+    - id: true-north-business
+      name: '@deepseek-ai/dsh-true-north-business'
+    - id: true-north-growth
+      name: '@deepseek-ai/dsh-true-north-growth'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'growth.sqlite')
+        maintenanceIntervalMs: 0
+    - id: true-north-workflow
+      name: '@deepseek-ai/dsh-true-north-workflow'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'workflow.sqlite')
+    - id: true-north-growth-agent
+      name: '@deepseek-ai/dsh-true-north-growth-agent'
+      config:
+        maxResults: 8
+        maxOutputBytes: 16384
+        maxSuggestions: 8
+        maxSuggestionsPerKind: 2
+        timeZone: Asia/Shanghai
+    - id: true-north-growth-workflow
+      name: '@deepseek-ai/dsh-true-north-growth-workflow'
+    - id: true-north-workflow-agent
+      name: '@deepseek-ai/dsh-true-north-workflow-agent'
+    - id: true-north-resources
+      name: '@deepseek-ai/dsh-true-north-resources'
+    - id: workflow-composition-decisions
+      name: './decisions.mjs'
+    - id: workflow-composition-recording-model
+      name: './recording-model.mjs'

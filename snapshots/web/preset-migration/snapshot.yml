@@ -1,0 +1,10 @@
+version: 1
+scenario: preset-migration
+profile: desktop
+composition: desktop-default
+recording: authored
+sessionFormat:
+  version: 2
+  coverage: [adjacent-migration]
+header:
+  class: desktop-default

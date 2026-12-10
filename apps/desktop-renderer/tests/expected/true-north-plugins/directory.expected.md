@@ -1,0 +1,17 @@
+- region "Plugins":
+  - heading "Plugins" [level=1]
+  - paragraph: Open the built-in tools for your personal affairs.
+  - heading "Built-in tools" [level=2]
+  - list:
+    - listitem:
+      - button "Growth": Growth Built-in Turn goals into tasks, habits and a daily plan.
+    - listitem:
+      - button "Expenses": Expenses Built-in Keep transactions, category budgets and personal statements together.
+    - listitem:
+      - button "Inventory": Inventory Built-in Keep household stock, storage locations and movement history together.
+    - listitem:
+      - button "Library": Library Built-in Organize bookmarks, captured articles and videos in folders.
+    - listitem:
+      - button "Travel": Travel Built-in Plan routes, activities, purchases and preparation actions.
+    - listitem:
+      - button "Accounts": Accounts Built-in Keep account identifiers and recovery notes on this device.

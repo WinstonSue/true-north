@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-09-19-concrete-web-bind-address.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-19-concrete-web-bind-address.md
+/agent-note-bind-one-concrete-web-address:
+  en: f70f2b6b24ef16dd
+  zh: 64100dbc55eee33d
+/agent-note-bind-one-concrete-web-address/problem:
+  en: ffc265e61eadc31b
+  zh: fcc70f0a8817914c
+/agent-note-bind-one-concrete-web-address/decision:
+  en: 31559518a754b07a
+  zh: 6a5368338882c3c0
+/agent-note-bind-one-concrete-web-address/alternatives-considered:
+  en: 0e4d475347796821
+  zh: e621e606bc5b1045
+/agent-note-bind-one-concrete-web-address/consequences:
+  en: 02d5eaac483944a1
+  zh: a66241fff8bbefe9
+/agent-note-bind-one-concrete-web-address/testing:
+  en: b9c30e2f5426d64d
+  zh: 7b741fc0e0b6ec26

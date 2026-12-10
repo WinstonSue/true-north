@@ -1,0 +1,28 @@
+- region "Automation tasks":
+  - heading "Automation" [level=1]
+  - paragraph: Manage scheduled tasks, workflows, event rules and connections.
+  - navigation "Automation":
+    - button "Scheduled tasks"
+    - button "Workflows"
+    - button "Event rules"
+    - button "Operations"
+    - button "Connections"
+  - region "Workflow schedules":
+    - heading "Workflow schedules" [level=2]
+    - button "Refresh tasks"
+    - button "Create schedule"
+  - heading "Scheduled instructions" [level=2]
+  - group "Create":
+    - button "New"
+    - button "Choose a creation method"
+  - tablist "Task status":
+    - tab "Enabled" [selected]
+    - tab "Paused"
+    - tab "Ended"
+    - tab "All"
+  - searchbox "Search tasks"
+  - tabpanel "Enabled":
+    - status:
+      - heading "No scheduled instructions" [level=2]
+      - button "New automation task"
+    - list "Task catalog"

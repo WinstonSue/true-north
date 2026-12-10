@@ -1,0 +1,9 @@
+version: 1
+scenario: retained-personal-session
+profile: desktop
+composition: true-north-personal-tools
+recording: authored
+header:
+  class: true-north-personal-tools
+session:
+  source: ../../web/true-north-personal-tools/session.v4.jsonl

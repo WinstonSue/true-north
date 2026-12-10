@@ -1,0 +1,7 @@
+version: 1
+scenario: headless-credentials
+profile: acp
+composition: advanced
+recording: authored
+header:
+  class: advanced

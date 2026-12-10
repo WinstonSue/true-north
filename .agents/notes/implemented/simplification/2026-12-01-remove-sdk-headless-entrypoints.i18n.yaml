@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-01-remove-sdk-headless-entrypoints.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-01-remove-sdk-headless-entrypoints.md
+/agent-note-desktop-and-acp-application-entry-points:
+  en: eb6e45f1abdad671
+  zh: 62cc469df0841296
+/agent-note-desktop-and-acp-application-entry-points/problem:
+  en: e5bd60f595516f6f
+  zh: 82bdb18af7acc405
+/agent-note-desktop-and-acp-application-entry-points/decision:
+  en: ecc9ad3d85b004ef
+  zh: 171b29ddad2af411
+/agent-note-desktop-and-acp-application-entry-points/alternatives-considered:
+  en: 0bf43422e4778923
+  zh: a3a996b7e2d7c8aa
+/agent-note-desktop-and-acp-application-entry-points/consequences:
+  en: f8ceaf38defc432e
+  zh: 65118603f48a10d3

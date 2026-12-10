@@ -1,0 +1,109 @@
+# Bilingual-pair consistency record for true-north-expense.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-expense.md
+/personal-ledger:
+  en: 6fdb2e03f7752da3
+  zh: e9054b42be9e8e45
+/personal-ledger/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/personal-ledger/types/transactionid:
+  en: bf3d359ecc548a8a
+  zh: bf3d359ecc548a8a
+/personal-ledger/types/budgetid:
+  en: f572e3133904a92b
+  zh: f572e3133904a92b
+/personal-ledger/types/expensecommandid:
+  en: 65b923d97febaecd
+  zh: 65b923d97febaecd
+/personal-ledger/types/billpreviewid:
+  en: 8991fffdcad533ba
+  zh: 8991fffdcad533ba
+/personal-ledger/types/billrowid:
+  en: 8cb581f055a40640
+  zh: 8cb581f055a40640
+/personal-ledger/types/transactiontype:
+  en: 9b05b72c79df6a05
+  zh: 9b05b72c79df6a05
+/personal-ledger/types/budgetperiod:
+  en: 58ab44c349f27d20
+  zh: 58ab44c349f27d20
+/personal-ledger/types/expenserecord:
+  en: 332cae503ceb7153
+  zh: 332cae503ceb7153
+/personal-ledger/types/expensetransaction:
+  en: c30ceff5ad788b12
+  zh: c30ceff5ad788b12
+/personal-ledger/types/transactioninput:
+  en: 7c5b38252e68403d
+  zh: 7c5b38252e68403d
+/personal-ledger/types/budgetinput:
+  en: eaa036c5365ae176
+  zh: eaa036c5365ae176
+/personal-ledger/types/expensebudget:
+  en: 614e6092205ddd60
+  zh: 614e6092205ddd60
+/personal-ledger/types/currencytotal:
+  en: 953950cdc1d4c1ec
+  zh: 953950cdc1d4c1ec
+/personal-ledger/types/expensefilters:
+  en: 252f24a5056084b1
+  zh: 252f24a5056084b1
+/personal-ledger/types/expensesnapshot:
+  en: 8d7942b658dca9aa
+  zh: 8d7942b658dca9aa
+/personal-ledger/types/billsource:
+  en: ca5276367109467f
+  zh: ca5276367109467f
+/personal-ledger/types/billimportinput:
+  en: 5585949535793873
+  zh: 5585949535793873
+/personal-ledger/types/billpreviewrequest:
+  en: c60ea1e0b8fc4da7
+  zh: c60ea1e0b8fc4da7
+/personal-ledger/types/billrowstate:
+  en: b536ba8bf77c38a4
+  zh: b536ba8bf77c38a4
+/personal-ledger/types/billrowreason:
+  en: b1cb1c65da52f9c4
+  zh: b1cb1c65da52f9c4
+/personal-ledger/types/billrow:
+  en: 46c46baed1426aa2
+  zh: 46c46baed1426aa2
+/personal-ledger/types/billpreview:
+  en: 98b578b917be5c62
+  zh: 98b578b917be5c62
+/personal-ledger/types/billselection:
+  en: 95770d0a2ee8537f
+  zh: 95770d0a2ee8537f
+/personal-ledger/types/currencyassignment:
+  en: 139efcd5d8c5fa4a
+  zh: 139efcd5d8c5fa4a
+/personal-ledger/types/expensecommand:
+  en: a803d6b38eb52f9b
+  zh: a803d6b38eb52f9b
+/personal-ledger/types/expenserejectioncode:
+  en: b9b6600b7f45e2e9
+  zh: b9b6600b7f45e2e9
+/personal-ledger/types/expensefailure:
+  en: 12e99efd1307200f
+  zh: 12e99efd1307200f
+/personal-ledger/types/expenseoutput:
+  en: d4b3efcef8f2d8d0
+  zh: d4b3efcef8f2d8d0
+/personal-ledger/types/expensereceipt:
+  en: d88fff175810a862
+  zh: d88fff175810a862
+/personal-ledger/types/expensecommandresult:
+  en: d9b5376778858660
+  zh: d9b5376778858660
+/personal-ledger/types/expensetransactionpage:
+  en: 30f31cf462e24773
+  zh: 30f31cf462e24773
+/personal-ledger/types/expenseeventid:
+  en: 26121ca2c170ca05
+  zh: 26121ca2c170ca05
+/personal-ledger/types/expensedomainevent:
+  en: dae4921b6f614f86
+  zh: dae4921b6f614f86

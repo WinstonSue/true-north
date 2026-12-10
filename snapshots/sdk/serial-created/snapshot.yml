@@ -1,0 +1,10 @@
+version: 1
+scenario: serial-created
+profile: acp
+composition: sdk-serial-created
+recording: authored
+header:
+  class: sdk-serial-created
+  pin: true
+  systemPromptSource: text-turn
+  toolSchemasSource: session/text-turn

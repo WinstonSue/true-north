@@ -1,0 +1,26 @@
+# Shared runtime fixture over the shipped ACP composition.
+- id: llm-deepseek
+  disabled: true
+
+- id: agent-instructions
+  config:
+    maxBytes: 65536
+
+- insert:
+    - id: replay
+      name: '@deepseek-ai/dsh-llm-replay'
+      config:
+        providers:
+          - id: deepseek-official
+        file: !!js process.env.DSH_SNAPSHOT_FILE
+        overrideFile: !!js process.env.DSH_SNAPSHOT_OVERRIDE
+
+- id: session-log-deepseek
+  config:
+    enabled: false
+
+- id: sandbox-policy
+  inject: []
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'
+    workspaceRoot: !!js process.cwd()

@@ -1,0 +1,49 @@
+- region "Configure step":
+  - heading "Book transaction" [level=2]
+  - paragraph: expense.createTransaction
+  - paragraph: Create a reviewed income or expense record with a confirmed currency.
+  - text: Action capability
+  - combobox "Action capability":
+    - option "Choose an action"
+    - option "Book transaction" [selected]
+    - option "Delete transaction" [disabled]
+  - text: Switching actions clears this step’s fixed input and related bindings. Amount · Required
+  - button "Unset"
+  - button "Fixed value" [pressed]
+  - button "Earlier value"
+  - textbox "Amount": "2.5"
+  - text: Currency · Required
+  - button "Unset"
+  - button "Fixed value" [pressed]
+  - button "Earlier value"
+  - textbox "Currency": CNY
+  - text: Description
+  - button "Unset" [pressed]
+  - button "Fixed value"
+  - button "Earlier value"
+  - text: Additional note
+  - button "Unset" [pressed]
+  - button "Fixed value"
+  - button "Earlier value"
+  - text: Category
+  - button "Unset" [pressed]
+  - button "Fixed value"
+  - button "Earlier value"
+  - text: Tags
+  - button "Unset" [pressed]
+  - button "Fixed value"
+  - button "Earlier value"
+  - text: Date and time
+  - button "Unset" [pressed]
+  - button "Fixed value"
+  - button "Earlier value"
+  - text: Type
+  - button "Unset" [pressed]
+  - button "Fixed value"
+  - button "Earlier value"
+  - region "Outputs":
+    - heading "Outputs" [level=3]
+    - list:
+      - listitem: Transaction id id Text Required
+  - paragraph: "Compensation: Delete transaction"
+  - button "Remove step"

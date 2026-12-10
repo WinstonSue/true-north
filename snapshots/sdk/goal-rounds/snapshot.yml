@@ -1,0 +1,11 @@
+version: 1
+scenario: goal-rounds
+profile: desktop
+composition: desktop-native-goal-rounds
+recording: authored
+header:
+  class: desktop-native-goal-rounds
+  pin: true
+  systemPromptSource: desktop-context
+replay:
+  override: true

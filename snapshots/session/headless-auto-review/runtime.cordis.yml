@@ -1,0 +1,13 @@
+# Auto stays opt-in; the reviewer is scripted while the main model replays its Session.
+- insert:
+    - id: auto-review
+      name: '@deepseek-ai/dsh-experimental-auto-review'
+    - id: headless-auto-review-fixture
+      name: '../../../packages/experimental/auto-review/tests/fixtures/headless-reviewer.ts'
+      config: {}
+
+- insert:
+    - id: snapshot-auto-selection
+      name: '../../../packages/test-support/session-snapshot/tests/fixtures/permission-selection.ts'
+      config:
+        preset: auto

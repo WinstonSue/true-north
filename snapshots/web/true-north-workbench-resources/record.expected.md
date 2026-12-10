@@ -1,0 +1,8 @@
+- article "Second saved page":
+  - heading "Second saved page" [level=2]
+  - term: Folder
+  - definition: Unfiled
+  - term: URL
+  - definition: https://example.com/second
+  - button "Edit"
+  - button "Open full page"

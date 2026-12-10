@@ -1,0 +1,14 @@
+- region "Configure step":
+  - heading "Book transaction" [level=2]
+  - text: Action
+  - paragraph: expense.createTransaction
+  - paragraph: Create a reviewed income or expense record with a confirmed currency.
+  - paragraph: The reviewed confirmation becomes the complete input of its paired action.
+  - button "Restore reviewed input"
+  - group:
+    - text: Outputs
+    - region "Outputs":
+      - list:
+        - listitem: Transaction id id Text Required
+  - paragraph: "Compensation: Delete transaction"
+  - button "Remove confirmation and paired action"

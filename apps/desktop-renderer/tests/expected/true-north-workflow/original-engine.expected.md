@@ -1,0 +1,14 @@
+- region "Workflow graph":
+  - application "Frame canvas":
+    - strong: Transaction updated
+    - text: Start event
+    - strong: Review transaction
+    - text: Human confirmation
+    - strong: Book transaction
+    - text: Action
+  - alert: The canvas edit could not be applied. Review the current draft and try again.
+  - button "Add step after Book transaction": Add step
+  - button "Arrange by dependencies"
+  - button "Zoom out"
+  - button "Zoom in"
+  - button "Fit graph"

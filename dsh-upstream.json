@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "tag": "dsh-v0.2.2-rc.2",
+  "commit": "ddac96760b6edf8fa0fe17cbdcf0b512f4c12b2c",
+  "baseline": ".migration/baseline.json",
+  "strategy": "replace-desktop-with-native-dsh",
+  "sourceSnapshot": ".migration/source-baseline.tar.gz",
+  "upgradePolicy": "manual-selective",
+  "localPatchAreas": {
+    "businessAndProduct": ["packages/true-north/"],
+    "desktopIdentityAndPackaging": ["apps/desktop/"],
+    "profileAndRuntimeSelection": ["apps/cli/", "packages/host/", "packages/bundle/"],
+    "browserCaptureAndModelSettings": ["packages/client/ui-sidebar-browser/", "packages/client/ui-sidebar-right/", "packages/client/shortcuts/", "packages/client/ui-primitives/", "packages/client/ui-dockkit/", "packages/client/ui-settings-models/"],
+    "sessionAndSdkExtensions": ["packages/core/session/src/known-event-types.ts", "packages/session/", "packages/sdk/", "python/sdk/"],
+    "buildAndValidation": ["scripts/", "tsconfig.host.json", "tsconfig.client.json", "tsconfig.base.json", "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml"],
+    "documentationAndNotices": ["README.md", "README.zh.md", "docs/", ".agents/notes/implemented/", ".agents/notes/archived/", "THIRD_PARTY_NOTICES.md"]
+  }
+}

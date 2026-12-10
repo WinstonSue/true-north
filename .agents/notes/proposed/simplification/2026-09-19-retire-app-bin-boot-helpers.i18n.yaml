@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-09-19-retire-app-bin-boot-helpers.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/simplification/2026-09-19-retire-app-bin-boot-helpers.md
+/agent-note-retire-app-boot-helpers-used-only-by-fixtures:
+  en: db7c1d105d67279e
+  zh: 299512664ce8a27f
+/agent-note-retire-app-boot-helpers-used-only-by-fixtures/problem:
+  en: f1d3b6285f35aeae
+  zh: 1f662aff237766b9
+/agent-note-retire-app-boot-helpers-used-only-by-fixtures/proposal:
+  en: e3c2477a7ffa6450
+  zh: 9b290b8b90cda57e
+/agent-note-retire-app-boot-helpers-used-only-by-fixtures/alternatives-considered:
+  en: f499ef428d83c63d
+  zh: 6d0d486fde2a7193
+/agent-note-retire-app-boot-helpers-used-only-by-fixtures/acceptance-criteria:
+  en: 531e56a4069613ec
+  zh: 44851079bc80dfbc
+/agent-note-retire-app-boot-helpers-used-only-by-fixtures/risks:
+  en: 554755f3a87b9286
+  zh: ac0266eed617c334

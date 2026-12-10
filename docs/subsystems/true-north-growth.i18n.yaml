@@ -1,0 +1,142 @@
+# Bilingual-pair consistency record for true-north-growth.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-growth.md
+/growth-domain-types:
+  en: 73af5ac55fc07ca5
+  zh: afecfe5fc37731cc
+/growth-domain-types/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/growth-domain-types/types/growthid:
+  en: 02d374f5460e5241
+  zh: 02d374f5460e5241
+/growth-domain-types/types/growthcommandid:
+  en: 9725e4e06ba7e5e9
+  zh: 9725e4e06ba7e5e9
+/growth-domain-types/types/growtheventid:
+  en: 40f0b5f100b2cd92
+  zh: 40f0b5f100b2cd92
+/growth-domain-types/types/growthnotificationid:
+  en: 61619843e13a231f
+  zh: 61619843e13a231f
+/growth-domain-types/types/growthcollection:
+  en: 2f2915b25ef2d6bc
+  zh: 2f2915b25ef2d6bc
+/growth-domain-types/types/growthstatus:
+  en: aa056b3fe53d8ca9
+  zh: aa056b3fe53d8ca9
+/growth-domain-types/types/growthtodoreminder:
+  en: 13e67d3f04071903
+  zh: 13e67d3f04071903
+/growth-domain-types/types/growthtaskreminder:
+  en: fa0b320b075aaef7
+  zh: fa0b320b075aaef7
+/growth-domain-types/types/growthhabitreminder:
+  en: abd7ac53219933ba
+  zh: abd7ac53219933ba
+/growth-domain-types/types/growthremindersettings:
+  en: 7d0cee1cb2ef777a
+  zh: 7d0cee1cb2ef777a
+/growth-domain-types/types/growthreminderstate:
+  en: 02f5d41aed1b847d
+  zh: 02f5d41aed1b847d
+/growth-domain-types/types/growthnotification:
+  en: c8fcd1ec2524de78
+  zh: c8fcd1ec2524de78
+/growth-domain-types/types/growthrecord:
+  en: baaeeaa7d0910d1a
+  zh: baaeeaa7d0910d1a
+/growth-domain-types/types/growthbounds:
+  en: 7e8ed99da86b807e
+  zh: 7e8ed99da86b807e
+/growth-domain-types/types/growthgoal:
+  en: 639c1a39e0078f07
+  zh: 639c1a39e0078f07
+/growth-domain-types/types/growthtask:
+  en: 8cc65c8c64e3bb7a
+  zh: 8cc65c8c64e3bb7a
+/growth-domain-types/types/growthtodosource:
+  en: 105184384dd443be
+  zh: 105184384dd443be
+/growth-domain-types/types/growthtodo:
+  en: c0f9062cab785803
+  zh: c0f9062cab785803
+/growth-domain-types/types/growthordinal:
+  en: 46232d7447fc30a9
+  zh: 46232d7447fc30a9
+/growth-domain-types/types/growthweekday:
+  en: 44252eed98d26bf0
+  zh: 44252eed98d26bf0
+/growth-domain-types/types/growthordinalweek:
+  en: e96118e1a6818421
+  zh: e96118e1a6818421
+/growth-domain-types/types/growthmonthlyrule:
+  en: cd5cf6c285997a03
+  zh: cd5cf6c285997a03
+/growth-domain-types/types/growthyearlyrule:
+  en: 9a9db43f50debfff
+  zh: 9a9db43f50debfff
+/growth-domain-types/types/growthrepeatmode:
+  en: 3b40f79594e5bdd4
+  zh: 3b40f79594e5bdd4
+/growth-domain-types/types/growthrepeatend:
+  en: 2a0ce3af557d54ea
+  zh: 2a0ce3af557d54ea
+/growth-domain-types/types/growthrepeatrule:
+  en: b353fbbdefb219db
+  zh: b353fbbdefb219db
+/growth-domain-types/types/growthschedule:
+  en: e3de82a4d16900bc
+  zh: e3de82a4d16900bc
+/growth-domain-types/types/growthhabit:
+  en: cb23ecb0e25f1eac
+  zh: cb23ecb0e25f1eac
+/growth-domain-types/types/growthrepeat:
+  en: ebf5eeeebb299d0a
+  zh: ebf5eeeebb299d0a
+/growth-domain-types/types/growthtime:
+  en: 1cbdff181fcb9776
+  zh: 1cbdff181fcb9776
+/growth-domain-types/types/growthrecords:
+  en: f3d9e7543328c386
+  zh: f3d9e7543328c386
+/growth-domain-types/types/growthsnapshot:
+  en: 029dcaf77adbc2a2
+  zh: 029dcaf77adbc2a2
+/growth-domain-types/types/growthgoalinput:
+  en: 04152adb5b67717d
+  zh: 04152adb5b67717d
+/growth-domain-types/types/growthtaskinput:
+  en: 080f3dd0fb255004
+  zh: 080f3dd0fb255004
+/growth-domain-types/types/growthtodoinput:
+  en: de129f92db0290c2
+  zh: de129f92db0290c2
+/growth-domain-types/types/growthhabitinput:
+  en: 57c78847a29f17e2
+  zh: 57c78847a29f17e2
+/growth-domain-types/types/growthrepeatinput:
+  en: 6385ae5bcf6ffa09
+  zh: 6385ae5bcf6ffa09
+/growth-domain-types/types/growthtimeinput:
+  en: 0f8538bd29317e97
+  zh: 0f8538bd29317e97
+/growth-domain-types/types/growthdecomposechild:
+  en: 7cca34b34d8e31b4
+  zh: 7cca34b34d8e31b4
+/growth-domain-types/types/growthcommand:
+  en: 35ce828722a7c360
+  zh: 35ce828722a7c360
+/growth-domain-types/types/growthfailure:
+  en: f0a83c753df54188
+  zh: f0a83c753df54188
+/growth-domain-types/types/growthreceipt:
+  en: 939a2a5fe4c7ef41
+  zh: 939a2a5fe4c7ef41
+/growth-domain-types/types/growthcommandresult:
+  en: 2fd24afdf900c1d3
+  zh: 2fd24afdf900c1d3
+/growth-domain-types/types/growthdomainevent:
+  en: c7f056c75c90887a
+  zh: c7f056c75c90887a

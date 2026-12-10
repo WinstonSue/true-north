@@ -1,0 +1,17 @@
+# Test-only goal composition over the shipped ACP profile.
+- id: goal
+  config:
+    defaultMaxGoalRounds: 11
+
+- insert:
+    - id: cli-mock-llm
+      name: '../../../../../test-support/loader-smoke/tests/fixtures/cli-mock-llm.ts'
+
+    - id: seed-goal
+      name: './seed-goal.ts'
+
+- id: sandbox-policy
+  inject: []
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'
+    workspaceRoot: !!js process.cwd()

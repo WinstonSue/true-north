@@ -1,0 +1,8 @@
+version: 1
+scenario: minimal-read-image
+profile: desktop
+composition: desktop-minimal-image
+recording: authored
+header:
+  class: desktop-minimal-image
+  pin: true

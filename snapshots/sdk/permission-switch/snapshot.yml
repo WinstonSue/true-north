@@ -1,0 +1,10 @@
+version: 1
+scenario: permission-switch
+profile: desktop
+composition: desktop-native-permission-switch
+recording: authored
+header:
+  class: desktop-native-permission-switch
+  pin: true
+  systemPromptSource: desktop-context
+  toolSchemasSource: desktop-context

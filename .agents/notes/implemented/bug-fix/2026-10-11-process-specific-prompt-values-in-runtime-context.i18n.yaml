@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-10-11-process-specific-prompt-values-in-runtime-context.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-10-11-process-specific-prompt-values-in-runtime-context.md
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context:
+  en: 711ce3e3afb1f905
+  zh: 2d4e4aea44043c4a
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/problem:
+  en: f6c3732554cde62d
+  zh: cd8f941e791b9acc
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/decision:
+  en: e0247f57660d027d
+  zh: d861d3d1909a5b14
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/decision/ownership:
+  en: 834f610879047377
+  zh: 3bdff3888d2393f9
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/decision/new-sessions:
+  en: 18aafaacf0274c8b
+  zh: 8ef81f84a1acc779
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/decision/earlier-format-sessions:
+  en: ca32c158a3036b3c
+  zh: 84ea23ba03706877
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/alternatives-considered:
+  en: f0222a0478bb4825
+  zh: 28133e209a6bed39
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/consequences:
+  en: b41c47022f277992
+  zh: 6038c5626f437b4a
+/agent-note-process-specific-checkout-path-and-web-url-move-to-runtime-context/testing:
+  en: af4467300be11291
+  zh: 99a97f69f5442b28

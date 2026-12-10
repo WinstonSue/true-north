@@ -1,0 +1,52 @@
+# Bilingual-pair consistency record for true-north-business.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-business.md
+/business-suggestions:
+  en: 7e3f7cb02dfa2303
+  zh: 5be84e996ace2ad7
+/business-suggestions/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/business-suggestions/types/businesskindid:
+  en: 486c0b556a397e98
+  zh: 486c0b556a397e98
+/business-suggestions/types/businessproposalid:
+  en: 9147693618bec2ae
+  zh: 9147693618bec2ae
+/business-suggestions/types/businesscommandid:
+  en: 06ade7556151b47d
+  zh: 06ade7556151b47d
+/business-suggestions/types/businessfields:
+  en: 342bbf4b5c1cd130
+  zh: 342bbf4b5c1cd130
+/business-suggestions/types/businessreceipt:
+  en: 0cb78561ce5cf19a
+  zh: 0cb78561ce5cf19a
+/business-suggestions/types/businessfailure:
+  en: 0ae51a0117ebee88
+  zh: 0ae51a0117ebee88
+/business-suggestions/types/businesscommandresult:
+  en: c1ab7932af7de529
+  zh: c1ab7932af7de529
+/business-suggestions/types/businessproposalref:
+  en: aa819963ab850fb2
+  zh: aa819963ab850fb2
+/business-suggestions/types/businessproposalfields:
+  en: a4bcd6e4d46c5705
+  zh: a4bcd6e4d46c5705
+/business-suggestions/types/businessproposal:
+  en: cb49a5e7bb79bfe1
+  zh: cb49a5e7bb79bfe1
+/business-suggestions/types/businessview:
+  en: 8389001f59a09c90
+  zh: 8389001f59a09c90
+/business-suggestions/types/businessactionresult:
+  en: b6dca2ff16036b91
+  zh: b6dca2ff16036b91
+/business-suggestions/types/businessproposalchange:
+  en: d2aaadd48a224480
+  zh: d2aaadd48a224480
+/business-suggestions/types/businesskind:
+  en: 74f3314a9d652fa4
+  zh: 74f3314a9d652fa4

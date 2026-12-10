@@ -1,0 +1,7 @@
+- application "Frame canvas":
+  - paragraph: A child result whose reviewed domain record survives folding and canvas zoom
+  - paragraph: A long personal goal that retains its original mind map engine and complete goal hierarchy
+  - button "Collapse children" [expanded]
+- button "Zoom out"
+- button "Zoom in"
+- button "Reset view"

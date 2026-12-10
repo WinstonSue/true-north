@@ -24,11 +24,13 @@
     "dev": {
       "cache": false,
       "persistent": true,
+      "passThroughEnv": ["TN_WATCH_MAIN"],
       "inputs": ["apps/desktop/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"]
     },
     "dev:product": {
       "cache": false,
       "persistent": true,
+      "passThroughEnv": ["TN_WATCH_MAIN"],
       "inputs": ["apps/desktop/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"]
     }
   }

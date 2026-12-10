@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-06-backend-continuation-performance.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/testing/2026-09-06-backend-continuation-performance.md
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation:
+  en: 542fea07db8861a3
+  zh: 3a9d381c2366f5ec
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation/problem:
+  en: c6a89dac7dea293a
+  zh: b10610932d55996c
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation/decision:
+  en: 7a6f88d13ce9d0d3
+  zh: a0ebd53490191c0a
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation/calibration-evidence:
+  en: 16498006f02baebb
+  zh: 7b64cb0629ee1753
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation/calibration-evidence/historical-sdk-minimal-checkpoint-calibration:
+  en: 6e9e235654058179
+  zh: e5526915aea91259
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation/calibration-evidence/acp-integration-measurement:
+  en: 07ade3a064b16da7
+  zh: da2f967dcdceab12
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation/alternatives-considered:
+  en: 3a61dff7c926eb22
+  zh: 8f2633b16be78233
+/agent-note-performance-baselines-for-tool-heavy-backend-continuation/consequences:
+  en: f80fb2ec63c339c9
+  zh: f435cdd915f153c8

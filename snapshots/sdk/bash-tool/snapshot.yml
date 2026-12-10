@@ -1,0 +1,10 @@
+version: 1
+scenario: bash-tool
+profile: acp
+composition: sdk-default
+recording: live
+header:
+  class: sdk-default
+  pin: true
+  systemPromptSource: text-turn
+  toolSchemasSource: session/text-turn

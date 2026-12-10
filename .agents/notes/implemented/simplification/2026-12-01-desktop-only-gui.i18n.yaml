@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-01-desktop-only-gui.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-01-desktop-only-gui.md
+/agent-note-desktop-owns-the-product-gui:
+  en: b6a4a6ffe0729ad1
+  zh: 06f66ba6023e709c
+/agent-note-desktop-owns-the-product-gui/problem:
+  en: 5a80b60f63e21afd
+  zh: f0fe378b46246134
+/agent-note-desktop-owns-the-product-gui/decision:
+  en: a5b877d066d4f599
+  zh: 1d6b519438a5a517
+/agent-note-desktop-owns-the-product-gui/alternatives-considered:
+  en: 80f89576d02a66ae
+  zh: 7574e5e964390054
+/agent-note-desktop-owns-the-product-gui/consequences:
+  en: 3b6c48a127bbf149
+  zh: 2f6f07bc04171121

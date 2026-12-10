@@ -1,0 +1,27 @@
+# Shared test composition over ACP.
+- id: llm-deepseek
+  disabled: true
+
+- id: llm-pi-ai
+  config:
+    providers:
+      deepseek:
+        apiKeyEnv: DEEPSEEK_API_KEY
+        baseURL: !!js process.env.DSH_SNAPSHOT_BASE_URL
+        reasoning: low
+        modelOverrides:
+          deepseek-flash:
+            maxTokens: 1024
+        streamIdleTimeoutMs: 1000
+
+- id: agent-instructions
+  disabled: true
+
+- id: sandbox-policy
+  inject: []
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'
+    workspaceRoot: !!js process.cwd()
+
+- id: session-title-llm
+  disabled: false

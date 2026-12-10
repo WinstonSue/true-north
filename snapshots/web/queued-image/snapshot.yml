@@ -1,0 +1,9 @@
+version: 1
+scenario: queued-image
+profile: desktop
+composition: desktop-default
+recording: authored
+header:
+  class: desktop-default
+session:
+  source: ../live-interactions/session.v4.jsonl

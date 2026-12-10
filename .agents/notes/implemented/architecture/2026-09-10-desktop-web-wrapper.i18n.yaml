@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-09-10-desktop-web-wrapper.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-10-desktop-web-wrapper.md
+/agent-note-run-desktop-through-the-shared-application-runtime:
+  en: 79cb7edd991755a0
+  zh: 16f3f79fbb5a6884
+/agent-note-run-desktop-through-the-shared-application-runtime/problem:
+  en: 085b445846af76c1
+  zh: fdddf72401292bbd
+/agent-note-run-desktop-through-the-shared-application-runtime/decision:
+  en: c570584fb8692e16
+  zh: f77929525fb2c238
+/agent-note-run-desktop-through-the-shared-application-runtime/alternatives-considered:
+  en: 4161c64cd9b09bb0
+  zh: 422743f6a6159c02
+/agent-note-run-desktop-through-the-shared-application-runtime/consequences:
+  en: 1c99edca3a3e5c08
+  zh: a7071f82d4806c92

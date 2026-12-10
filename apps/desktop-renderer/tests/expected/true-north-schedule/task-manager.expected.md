@@ -1,0 +1,57 @@
+- region "Automation tasks":
+  - navigation "Automation":
+    - button "Scheduled tasks"
+    - button "Workflows"
+  - heading "Scheduled tasks" [level=1]
+  - region "Workflow schedules":
+    - heading "Workflow schedules" [level=2]
+    - button "Create schedule"
+    - button "Refresh tasks"
+  - heading "Scheduled instructions" [level=2]
+  - group "Create":
+    - button "New"
+    - button "Choose a creation method"
+  - tablist "Task status":
+    - tab "Enabled" [selected]
+    - tab "Paused"
+    - tab "Ended"
+    - tab "All"
+  - searchbox "Search tasks"
+  - tabpanel "Enabled":
+    - status:
+      - heading "No scheduled instructions" [level=2]
+      - button "New automation task"
+    - list "Task catalog"
+  - complementary "Task details":
+    - tablist "Task detail views":
+      - tab "Rules" [selected]
+      - tab "Records"
+    - button "Resume"
+    - button "Automation task actions"
+    - button "Close details"
+    - tabpanel "Rules":
+      - heading "Personal weekly review" [level=2]
+      - paragraph: Paused
+      - group:
+        - text: Automation task name
+        - textbox "Automation task name":
+          - /placeholder: E.g. Daily reading digest
+          - text: Personal weekly review
+        - text: Automation task instruction
+        - textbox "Automation task instruction":
+          - /placeholder: "Describe the task and result.\nE.g. Summarize my reading list with source links."
+          - text: Keep this unsaved review instruction.
+        - button "Run in Create a session and reuse it"
+        - button "Linked workspace Ungrouped"
+        - group:
+          - region "Run time":
+            - heading "Run time" [level=3]
+            - button "Repeat Once"
+            - text: Date
+            - button "Date": 2099/01/01
+            - text: Time
+            - button "Time": {{clock}}
+            - button "Time zone UTC+{{clock}}"
+    - text: Linked session Pending creation
+    - button "Discard" [disabled]
+    - button "Save changes" [disabled]

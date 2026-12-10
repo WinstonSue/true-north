@@ -1,0 +1,10 @@
+version: 1
+scenario: command-identity
+profile: desktop
+composition: desktop-native-command-identity
+recording: authored
+header:
+  class: desktop-native-command-identity
+  pin: true
+  systemPromptSource: desktop-context
+  toolSchemasSource: desktop-context

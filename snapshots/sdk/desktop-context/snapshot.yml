@@ -1,0 +1,8 @@
+version: 1
+scenario: desktop-context
+profile: desktop
+composition: desktop-native-desktop-context
+recording: authored
+header:
+  class: desktop-native-desktop-context
+  pin: true

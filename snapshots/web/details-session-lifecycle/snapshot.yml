@@ -1,0 +1,9 @@
+version: 1
+scenario: details-session-lifecycle
+profile: desktop
+composition: desktop-default
+recording: authored
+header:
+  class: desktop-default
+session:
+  source: ../lifecycle-chrome/session.v4.jsonl

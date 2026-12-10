@@ -1,0 +1,7 @@
+version: 1
+scenario: auto-review-approval
+profile: desktop
+composition: desktop-auto-review
+recording: authored
+header:
+  class: desktop-default

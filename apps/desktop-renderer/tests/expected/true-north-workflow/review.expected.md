@@ -1,0 +1,23 @@
+- dialog "Review workflow action":
+  - heading "Review workflow action" [level=2]
+  - button "Close"
+  - paragraph: Review transaction
+  - text: Amount · Required
+  - textbox "Amount": "15.5"
+  - text: Currency · Required
+  - textbox "Currency": USD
+  - text: Description
+  - textbox "Description": Confirmed from workflow
+  - text: Additional note
+  - textbox "Additional note"
+  - text: Category
+  - textbox "Category"
+  - text: Tags
+  - textbox "Tags · JSON value"
+  - text: Date and time
+  - textbox "Date and time"
+  - text: "Type Default: Expense"
+  - combobox "Type"
+  - button "Close"
+  - button "Save reviewed draft"
+  - button "Confirm action"

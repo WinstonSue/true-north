@@ -1,0 +1,8 @@
+# The fixture seeds rules without starting background Agent sessions.
+- insert:
+    - id: true-north-automation
+      name: '@deepseek-ai/dsh-true-north-automation'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'automation.sqlite')
+    - id: automation-decisions
+      name: './decisions.mjs'

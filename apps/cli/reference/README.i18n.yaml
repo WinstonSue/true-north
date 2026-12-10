@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write apps/cli/reference/README.md
+/dsh-cli-behavior-reference:
+  en: abffba1bcc44698c
+  zh: d58c479481cfa5fe
+/dsh-cli-behavior-reference/profile-boot:
+  en: 20bd66399b3a7505
+  zh: 391466b03df7b999
+/dsh-cli-behavior-reference/profile-boot/app-arguments:
+  en: 0418aa9e0089ee95
+  zh: eec58ed27bab2209
+/dsh-cli-behavior-reference/profile-boot/config-schema-dump:
+  en: a356f8a68f3b3685
+  zh: c718713b5d709295
+/dsh-cli-behavior-reference/startup-diagnostics:
+  en: d6368bf97a02bd57
+  zh: 2ab7888a108961ce
+/dsh-cli-behavior-reference/plugin-management:
+  en: 8d2cfff9bab7327f
+  zh: 21515ab6e6798504
+/dsh-cli-behavior-reference/runtime-behavior:
+  en: 05b7d99fcd411a49
+  zh: db5fa0187df7620f
+/dsh-cli-behavior-reference/shared-deployment-behavior:
+  en: 3ad8889c9e169935
+  zh: d431651524ba01f4
+/dsh-cli-behavior-reference/source-execution:
+  en: 3c668d3f9c43c6a1
+  zh: 4eba622c969963c2

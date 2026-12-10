@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.2/library-video-storage/guide.md
+/:
+  en: 5d0771bb51d3ae9c
+  zh: 6a1321d20d3e0ae7
+/library-video-storage:
+  en: c86cd8b200a48dc7
+  zh: 02e22a11bb4e7c7d
+/library-video-storage/change:
+  en: dab9dcdb992bd85e
+  zh: a563bee5067619b1
+/library-video-storage/migration:
+  en: 274a045c02d7ddc3
+  zh: 3271045840eb3e80

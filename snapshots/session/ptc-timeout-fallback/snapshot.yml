@@ -1,0 +1,10 @@
+version: 1
+scenario: ptc-timeout-fallback
+profile: acp
+composition: ptc
+recording: authored
+header:
+  class: ptc-timeout-fallback
+  pin: true
+  systemPromptSource: ptc-persistent
+permission: workspace-write

@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+/** Physical stage lifetime is independent of the native tab occurrence. */
+import { expect, it, onTestFinished, vi } from 'vitest'
+import type { DesktopBrowserReservation } from '../src/types.ts'
+import { electronFixture } from './electron-harness.client.ts'
+
+const target = { kind: 'https' as const, url: 'https://example.test/', title: 'Example' }
+it('waits for a mounted stage and retains one native page through remounting', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  f.frame.goBack(); f.frame.goForward(); f.frame.reload(); f.frame.loadUrl(target)
+  expect(f.bridge.acquire).not.toHaveBeenCalled()
+  const unmount = f.mount(); await f.ready()
+  unmount(); await f.coordinator.flush()
+  expect(f.bridge.present.mock.lastCall?.[0].views[0]).toMatchObject({ visible: false, bounds: null })
+  expect(f.bridge.release).not.toHaveBeenCalled()
+  f.mount(); await f.coordinator.flush()
+  expect(f.bridge.acquire).toHaveBeenCalledOnce()
+  expect(f.bridge.navigate).toHaveBeenCalledExactlyOnceWith(f.reservation.lease, target.url)
+  f.frame.loadUrl(target)
+  expect(f.bridge.command).toHaveBeenCalledWith(f.reservation.lease, 'reload')
+})
+it('releases an acquisition completed after tab disposal without attaching a stage', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  const pending = Promise.withResolvers<DesktopBrowserReservation>()
+  f.bridge.acquire.mockReturnValueOnce(pending.promise)
+  f.mount(); f.frame.loadUrl(target)
+  const disposal = f.frame.dispose()
+  try { expect(f.frame.dispose()).toBe(disposal) }
+  finally { pending.resolve(f.reservation) }
+  await disposal
+  expect(f.bridge.release).toHaveBeenCalledExactlyOnceWith(f.reservation.lease)
+  expect(f.bridge.navigate).not.toHaveBeenCalled()
+})
+it('does not navigate a tab closed synchronously by its initial native state subscriber', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  f.mount(); f.frame.loadUrl(target)
+  const unsubscribe = f.frame.subscribe(() => {
+    if (!f.frame.getSnapshot().loading) void f.frame.dispose()
+  })
+  onTestFinished(unsubscribe)
+  await vi.waitFor(() => { expect(f.bridge.release).toHaveBeenCalledOnce() })
+  expect(f.bridge.navigate).not.toHaveBeenCalled()
+  expect(f.host.dataset.sidebarBrowserLease).toBeUndefined()
+})
+it('keeps native open requests scoped to the live lease and removes subscriptions on disposal', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  f.mount(); f.frame.loadUrl(target); await f.ready()
+  const listener = [...f.opens][0]!
+  listener('https://new.example/')
+  expect(f.openRequested).toHaveBeenCalledExactlyOnceWith('https://new.example/')
+  await f.frame.dispose()
+  listener('https://late.example/')
+  expect(f.openRequested).toHaveBeenCalledOnce()
+  expect(f.states.size).toBe(0); expect(f.opens.size).toBe(0)
+  expect(f.bridge.release).toHaveBeenCalledExactlyOnceWith(f.reservation.lease)
+  f.frame.loadUrl(target); f.frame.reload()
+  expect(f.bridge.acquire).toHaveBeenCalledOnce()
+})
+it('ignores a superseded navigation rejection and reports a current failure', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {}); onTestFinished(() =>{  report.mockRestore() })
+  f.mount(); f.frame.loadUrl(target); await f.ready()
+  const old = Promise.withResolvers<undefined>()
+  f.bridge.navigate.mockReturnValueOnce(old.promise)
+  f.frame.loadUrl({ ...target, url: 'https://example.test/old' })
+  f.frame.loadUrl({ ...target, url: 'https://example.test/new' })
+  old.reject(new Error('old request failed'))
+  await expect(old.promise).rejects.toThrow('old request failed')
+  expect(f.frame.getSnapshot().error).toBeUndefined()
+  f.bridge.navigate.mockRejectedValueOnce(new Error('new request failed'))
+  f.frame.loadUrl(target)
+  await vi.waitFor(() => { expect(f.frame.getSnapshot().error).toBeDefined() })
+  expect(report).toHaveBeenCalledOnce()
+})
+it('ignores navigation abortion and contains release rejection after unsubscribing', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {}); onTestFinished(() => { report.mockRestore() })
+  f.mount(); f.frame.loadUrl(target); await f.ready()
+  f.bridge.navigate.mockRejectedValueOnce(Object.assign(new Error('aborted'), { code: 'ERR_ABORTED' }))
+  f.frame.loadUrl({ ...target, url: 'https://example.test/abort' })
+  await Promise.resolve()
+  expect(f.frame.getSnapshot().error).toBeUndefined()
+  f.bridge.release.mockRejectedValueOnce(new Error('release failed'))
+  await f.frame.dispose()
+  expect(report).toHaveBeenCalledExactlyOnceWith('Desktop browser guest release failed', expect.any(Error))
+})
+it('contains late acquisition failure after disposal and leaves no native subscriptions', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  const acquisition = Promise.withResolvers<DesktopBrowserReservation>()
+  f.bridge.acquire.mockReturnValueOnce(acquisition.promise)
+  f.mount(); f.frame.loadUrl(target)
+  const disposal = f.frame.dispose()
+  acquisition.reject(new Error('stale acquisition'))
+  await disposal
+  expect(f.states.size).toBe(0)
+  expect(f.bridge.release).not.toHaveBeenCalled()
+})
+it('ignores commands and their pending failures after the tab has been released', async () => {
+  const f = electronFixture(); onTestFinished(() => f.dispose())
+  f.mount(); f.frame.loadUrl(target); await f.ready()
+  f.emit({ canGoBack: true })
+  const command = Promise.withResolvers<undefined>()
+  f.bridge.command.mockReturnValueOnce(command.promise)
+  f.frame.reload()
+  await f.frame.dispose()
+  command.reject(new Error('retired reload'))
+  await expect(command.promise).rejects.toThrow('retired reload')
+  f.frame.goBack()
+  expect(f.bridge.command).toHaveBeenCalledOnce()
+})

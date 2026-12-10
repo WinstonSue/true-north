@@ -1,0 +1,9 @@
+version: 1
+scenario: minimal-compact
+profile: desktop
+composition: desktop-minimal-compact
+recording: authored
+header:
+  class: desktop-minimal-compact
+  pin: true
+  changes: 1

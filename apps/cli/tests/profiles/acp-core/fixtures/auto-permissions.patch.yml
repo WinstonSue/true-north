@@ -1,0 +1,6 @@
+- insert:
+    - id: permission-test-selection
+      name: './permission-selection.ts'
+      config:
+        preset: !!js process.env.DSH_TEST_PRESET || undefined
+        policy: !!js process.env.DSH_TEST_APPROVAL_POLICY || undefined

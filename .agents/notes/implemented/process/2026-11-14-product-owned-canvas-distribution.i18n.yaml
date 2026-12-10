@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-11-14-product-owned-canvas-distribution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-11-14-product-owned-canvas-distribution.md
+/agent-note-product-owned-canvas-distribution:
+  en: 32f1ceecbe7501dc
+  zh: 8fa1227ccde791cd
+/agent-note-product-owned-canvas-distribution/problem:
+  en: 8fd50eceb8efaf3e
+  zh: ce27c3b8f85bfa92
+/agent-note-product-owned-canvas-distribution/decision:
+  en: 53c13304fae6a678
+  zh: 1d186571abe5e5b3
+/agent-note-product-owned-canvas-distribution/alternatives-considered:
+  en: c6a00174fba0e259
+  zh: 474fa7b961c28328
+/agent-note-product-owned-canvas-distribution/consequences:
+  en: 65778cc1352651b8
+  zh: a9f7cc00aba8d548

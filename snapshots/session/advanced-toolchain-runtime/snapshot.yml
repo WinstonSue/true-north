@@ -1,0 +1,9 @@
+version: 1
+scenario: advanced-toolchain-runtime
+profile: acp
+composition: advanced
+recording: authored
+header:
+  class: advanced
+  systemPromptSource: cordis-inspect-jsdoc
+  toolSchemasSource: cordis-inspect-jsdoc

@@ -1,0 +1,8 @@
+version: 1
+scenario: true-north-personal-tools
+profile: desktop
+composition: true-north-personal-tools
+recording: authored
+header:
+  class: true-north-personal-tools
+  pin: true

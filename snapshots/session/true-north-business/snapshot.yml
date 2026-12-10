@@ -1,0 +1,9 @@
+version: 1
+scenario: true-north-business
+profile: acp
+composition: true-north-business
+recording: authored
+header:
+  class: true-north-business
+  pin: true
+permission: workspace-write

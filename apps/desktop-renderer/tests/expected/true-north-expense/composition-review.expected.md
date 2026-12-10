@@ -1,0 +1,85 @@
+- paragraph: Review the source suggestions and queued actions. Saving does not run actions. Source suggestions still need their own confirmation.
+- paragraph: Version 2
+- alert: Draft saved
+- text: Name
+- textbox "Name": Queued native ledger actions
+- region "Source suggestions":
+  - heading "Source suggestions" [level=2]
+  - article:
+    - heading "Lunch and groceries for the household — reviewed receipt" [level=2]
+    - paragraph: first
+    - text: Source applied
+    - group: Inputs
+    - group: Outputs
+    - button "Reconnect"
+  - article:
+    - heading "Queue source receipt" [level=2]
+    - paragraph: second
+    - text: Source applied
+    - group: Inputs
+    - group: Outputs
+    - button "Reconnect"
+- region "Actions from first to second":
+  - heading "Actions from first to second" [level=2]
+  - paragraph: Both suggestions must have committed receipts before these actions run in order.
+  - paragraph: "Human confirmation: Review transaction"
+  - article:
+    - heading "1. Book transaction" [level=2]
+    - paragraph: "Compensation: Delete transaction"
+    - text: Amount · Required
+    - textbox "Amount"
+    - text: Currency · Required
+    - textbox "Currency"
+    - text: Description
+    - textbox "Description": Queued native receipt one
+    - text: Additional note
+    - textbox "Additional note"
+    - text: Category
+    - textbox "Category"
+    - text: Tags
+    - textbox "Tags · JSON value"
+    - text: Date and time
+    - textbox "Date and time"
+    - text: "Type Default: Expense"
+    - combobox "Type"
+    - heading "Input bindings" [level=3]
+    - paragraph: Bindings replace the corresponding fixed fields when the action runs.
+    - text: Earlier value path
+    - textbox "Earlier value path": nodes.first.input.amount
+    - text: Input field path
+    - textbox "Input field path": input.amount
+    - text: Earlier value path
+    - textbox "Earlier value path": nodes.second.input.currency
+    - text: Input field path
+    - textbox "Input field path": input.currency
+  - article:
+    - heading "2. Book transaction" [level=2]
+    - paragraph: "Compensation: Delete transaction"
+    - text: Amount · Required
+    - textbox "Amount": "6"
+    - text: Currency · Required
+    - textbox "Currency": USD
+    - text: Description
+    - textbox "Description": Queued native receipt two
+    - text: Additional note
+    - textbox "Additional note"
+    - text: Category
+    - textbox "Category"
+    - text: Tags
+    - textbox "Tags · JSON value"
+    - text: Date and time
+    - textbox "Date and time"
+    - text: "Type Default: Expense"
+    - combobox "Type"
+    - heading "Input bindings" [level=3]
+    - paragraph: Bindings replace the corresponding fixed fields when the action runs.
+    - text: Earlier value path
+    - textbox "Earlier value path": previous.output.id
+    - text: Input field path
+    - textbox "Input field path": input.description
+- checkbox "I approve this saved version and its queued actions."
+- text: I approve this saved version and its queued actions.
+- button "Reload current version"
+- button "Save draft" [disabled]
+- button "Approve and start" [disabled]
+- button "Close"

@@ -1,0 +1,13 @@
+version: 1
+scenario: true-north-workflow-composition
+profile: acp
+composition: true-north-workflow-composition
+recording: live
+header:
+  class: true-north-workflow-composition
+  pin: true
+permission: workspace-write
+environment:
+  DEEPSEEK_API_KEY: snapshot-replay-key
+replay:
+  override: true

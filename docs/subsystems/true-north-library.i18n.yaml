@@ -1,0 +1,115 @@
+# Bilingual-pair consistency record for true-north-library.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-library.md
+/library:
+  en: 85512407c29901a3
+  zh: 86e2bda3739dbd73
+/library/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/library/types/libraryitemid:
+  en: b892b27340a9e95b
+  zh: b892b27340a9e95b
+/library/types/libraryfolderid:
+  en: ac3ab028ca68b539
+  zh: ac3ab028ca68b539
+/library/types/librarycommandid:
+  en: 87891948f62c6722
+  zh: 87891948f62c6722
+/library/types/libraryeventid:
+  en: 48bde0e2e41087ba
+  zh: 48bde0e2e41087ba
+/library/types/librarykind:
+  en: 7b09a0c395cdde7c
+  zh: 7b09a0c395cdde7c
+/library/types/libraryfilestatus:
+  en: 611a37d7520aaf8c
+  zh: 611a37d7520aaf8c
+/library/types/libraryrecord:
+  en: 2349697627fd7f2c
+  zh: 2349697627fd7f2c
+/library/types/libraryfolder:
+  en: 888ba09f9c2dfe47
+  zh: 888ba09f9c2dfe47
+/library/types/libraryvideometadata:
+  en: 3c2b4749ffe96165
+  zh: 3c2b4749ffe96165
+/library/types/librarystagedvideo:
+  en: 5c73e3078a5c2886
+  zh: 5c73e3078a5c2886
+/library/types/libraryvideoreview:
+  en: b33f4fd199ce053f
+  zh: b33f4fd199ce053f
+/library/types/libraryitem:
+  en: 31407ec5de06f193
+  zh: 31407ec5de06f193
+/library/types/bookmarkinput:
+  en: 4cddd7c9807b3456
+  zh: 4cddd7c9807b3456
+/library/types/bookmarkpatch:
+  en: 94f65f8e92c539fd
+  zh: 94f65f8e92c539fd
+/library/types/libraryextractionruleid:
+  en: 035a71a361f6a9a5
+  zh: 035a71a361f6a9a5
+/library/types/libraryextracteddocument:
+  en: 122afb6a16634505
+  zh: 122afb6a16634505
+/library/types/librarycaptureasset:
+  en: fb32a03c55d97c97
+  zh: fb32a03c55d97c97
+/library/types/libraryextractpage:
+  en: bd18863837d2d5e0
+  zh: bd18863837d2d5e0
+/library/types/libraryselection:
+  en: 2f1432fe0852b5e4
+  zh: 2f1432fe0852b5e4
+/library/types/libraryquery:
+  en: fb51f2d655e326c9
+  zh: fb51f2d655e326c9
+/library/types/librarysnapshot:
+  en: 3bcb10249c35bcee
+  zh: 3bcb10249c35bcee
+/library/types/libraryitempage:
+  en: 47217d6e915b9e14
+  zh: 47217d6e915b9e14
+/library/types/librarycommand:
+  en: 0b57a046132b8720
+  zh: 0b57a046132b8720
+/library/types/libraryrejectioncode:
+  en: be69fe5594e2db31
+  zh: be69fe5594e2db31
+/library/types/libraryfailure:
+  en: ef20b765437d2b84
+  zh: ef20b765437d2b84
+/library/types/libraryreceipt:
+  en: fd8b54851638021e
+  zh: fd8b54851638021e
+/library/types/librarycommandresult:
+  en: 202449391f6b4206
+  zh: 202449391f6b4206
+/library/types/librarydomainevent:
+  en: 62098356cb4ebd9e
+  zh: 62098356cb4ebd9e
+/library/types/librarydocumentcontent:
+  en: b05e9ac5eaac558e
+  zh: b05e9ac5eaac558e
+/library/types/libraryimagemediatype:
+  en: 535f8c1eae916933
+  zh: 535f8c1eae916933
+/library/types/librarydocumentimage:
+  en: 6a0be3ba5af97df1
+  zh: 6a0be3ba5af97df1
+/library/types/librarydocumentimagesresult:
+  en: 7bc8d2bfde70226c
+  zh: 7bc8d2bfde70226c
+/library/types/librarydocumentsyncresult:
+  en: b585fd027f461941
+  zh: b585fd027f461941
+/library/types/librarydocumentopenresult:
+  en: 4b910cea868f3067
+  zh: 4b910cea868f3067
+/library/types/libraryextractionrule:
+  en: 2222a211b902793a
+  zh: 2222a211b902793a

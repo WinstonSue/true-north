@@ -1,0 +1,40 @@
+{
+  "patches": [
+    {
+      "at": 6,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_composition_saved_todo",
+            "name": "read_mcp_resource",
+            "argumentsDelta": "{\"server\":\"true-north\",\"uri\":\"{{fromRequest:\\\"uri\\\":\\\"(tn://growth/todos/[0-9a-f-]{36})\\\",\\\"name\\\":\\\"Chapter draft source\\\"}}\"}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_composition_saved_todo",
+              "name": "read_mcp_resource",
+              "arguments": "{\"server\":\"true-north\",\"uri\":\"{{fromRequest:\\\"uri\\\":\\\"(tn://growth/todos/[0-9a-f-]{36})\\\",\\\"name\\\":\\\"Chapter draft source\\\"}}\"}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

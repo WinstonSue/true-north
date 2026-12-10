@@ -1,0 +1,112 @@
+{
+  "patches": [
+    {
+      "at": 1,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_growth_context",
+            "name": "get_growth_goal",
+            "argumentsDelta": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\"}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_growth_context",
+              "name": "get_growth_goal",
+              "arguments": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\"}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": 2,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_growth_decompose",
+            "name": "decompose_goal",
+            "argumentsDelta": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\",\"analysisSummary\":\"Draft, review and defer the duplicate independently.\",\"suggestions\":[{\"kind\":\"task\",\"title\":\"Snapshot chapter draft\",\"reason\":\"Prepare one draft chapter.\",\"impact\":\"Make the outline concrete.\",\"planned\":\"2026-11-20\",\"importance\":2,\"difficulty\":2},{\"kind\":\"todo\",\"title\":\"Snapshot outline review\",\"reason\":\"Review the outline separately.\",\"planned\":\"2026-11-21\",\"importance\":2,\"difficulty\":1},{\"kind\":\"task\",\"title\":\"Snapshot rejected duplicate\",\"reason\":\"Review this independent alternative.\",\"planned\":\"2026-11-22\",\"importance\":1,\"difficulty\":1}]}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_growth_decompose",
+              "name": "decompose_goal",
+              "arguments": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\",\"analysisSummary\":\"Draft, review and defer the duplicate independently.\",\"suggestions\":[{\"kind\":\"task\",\"title\":\"Snapshot chapter draft\",\"reason\":\"Prepare one draft chapter.\",\"impact\":\"Make the outline concrete.\",\"planned\":\"2026-11-20\",\"importance\":2,\"difficulty\":2},{\"kind\":\"todo\",\"title\":\"Snapshot outline review\",\"reason\":\"Review the outline separately.\",\"planned\":\"2026-11-21\",\"importance\":2,\"difficulty\":1},{\"kind\":\"task\",\"title\":\"Snapshot rejected duplicate\",\"reason\":\"Review this independent alternative.\",\"planned\":\"2026-11-22\",\"importance\":1,\"difficulty\":1}]}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": 4,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_growth_saved_context",
+            "name": "get_growth_goal",
+            "argumentsDelta": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\"}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_growth_saved_context",
+              "name": "get_growth_goal",
+              "arguments": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\"}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

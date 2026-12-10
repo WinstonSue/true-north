@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for tool.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/user/develop/basic/tool.md
+/build-a-tool:
+  en: 1a3ba590a2b974e5
+  zh: 81762fd60d6aca62
+/build-a-tool/create-the-tool-plugin:
+  en: ee66fee86af58d93
+  zh: ee7d157e69d01ae4
+/build-a-tool/run-and-call-the-tool:
+  en: 866fcf31de6db8ce
+  zh: ba24f8fce58a9fcd
+/build-a-tool/next-steps:
+  en: aba2c55a0ba557f9
+  zh: d4615e9e57c540bd

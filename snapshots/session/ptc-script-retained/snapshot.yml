@@ -1,0 +1,12 @@
+version: 1
+scenario: ptc-script-retained
+profile: acp
+composition: ptc
+recording: authored
+header:
+  class: ptc-script-retained
+  pin: true
+  toolSchemasSource: ptc-reset
+permission: workspace-write
+workspace:
+  setup: cua-script-guidance

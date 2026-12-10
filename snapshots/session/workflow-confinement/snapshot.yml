@@ -1,0 +1,15 @@
+version: 1
+scenario: workflow-confinement
+profile: acp
+composition: workflow-confinement
+recording: authored
+header:
+  class: workflow-confinement
+  pin: true
+  systemPromptSource: text-turn
+  toolSchemasSource: text-turn
+platform: posix
+permission: read-only
+workspace:
+  final: true
+  parent: outside-temp

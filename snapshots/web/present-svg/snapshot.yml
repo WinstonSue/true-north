@@ -1,0 +1,9 @@
+version: 1
+scenario: present-svg
+profile: desktop
+composition: desktop-default
+recording: live
+header:
+  class: desktop-default
+workspace:
+  final: true

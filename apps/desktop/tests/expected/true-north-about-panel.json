@@ -1,0 +1,72 @@
+{
+  "darwin:en-US": {
+    "menu": [
+      {
+        "label": "About True North",
+        "role": "about"
+      },
+      {
+        "type": "separator"
+      }
+    ],
+    "options": {
+      "applicationName": "知止",
+      "applicationVersion": "1.0.0",
+      "version": "",
+      "copyright": "",
+      "iconPath": "<app icon>"
+    }
+  },
+  "darwin:zh-CN": {
+    "menu": [
+      {
+        "label": "关于知止",
+        "role": "about"
+      },
+      {
+        "type": "separator"
+      }
+    ],
+    "options": {
+      "applicationName": "知止",
+      "applicationVersion": "1.0.0",
+      "version": "",
+      "copyright": "",
+      "iconPath": "<app icon>"
+    }
+  },
+  "win32:zh-CN": {
+    "menu": [
+      {
+        "label": "关于知止"
+      },
+      {
+        "type": "separator"
+      }
+    ],
+    "options": {
+      "applicationName": "知止",
+      "applicationVersion": "1.0.0",
+      "version": "",
+      "copyright": "",
+      "iconPath": "<app icon>"
+    }
+  },
+  "win32:en-US": {
+    "menu": [
+      {
+        "label": "About True North"
+      },
+      {
+        "type": "separator"
+      }
+    ],
+    "options": {
+      "applicationName": "知止",
+      "applicationVersion": "1.0.0",
+      "version": "",
+      "copyright": "",
+      "iconPath": "<app icon>"
+    }
+  }
+}

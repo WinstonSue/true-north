@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for true-north-client.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-client.md
+/true-north-client-navigation:
+  en: c9ab2473b37a090a
+  zh: 1b13b9e953e07c05
+/true-north-client-navigation/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/true-north-client-navigation/types/builtinpluginregistration:
+  en: c7a8dedfcb40df9f
+  zh: c7a8dedfcb40df9f
+/true-north-client-navigation/types/builtinpluginentry:
+  en: 3858dd754b31b3b0
+  zh: 3858dd754b31b3b0
+/true-north-client-navigation/types/truenorthplugins:
+  en: f9b9d69fc0de0571
+  zh: f9b9d69fc0de0571

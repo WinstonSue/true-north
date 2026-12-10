@@ -1,0 +1,13 @@
+version: 1
+scenario: subagent-continuable-inheritance
+profile: acp
+permission: danger-full-access
+composition: subagent-continuable-inheritance
+recording: authored
+header:
+  class: subagent-continuable-inheritance
+  pin: true
+  systemPromptSource: session/text-turn
+  toolSchemasSource: session/text-turn
+  childSystemPrompts: [1]
+  childToolSchemas: [1]

@@ -1,0 +1,7 @@
+version: 1
+scenario: live-interactions
+profile: desktop
+composition: desktop-default
+recording: live
+header:
+  class: desktop-default

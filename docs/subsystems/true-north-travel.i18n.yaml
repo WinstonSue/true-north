@@ -1,0 +1,151 @@
+# Bilingual-pair consistency record for true-north-travel.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-travel.md
+/travel:
+  en: 3a0efe779ae0b0ff
+  zh: c06cc104591b0af8
+/travel/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/travel/types/travelid:
+  en: 614c5f58d6495cbc
+  zh: 614c5f58d6495cbc
+/travel/types/travelcommandid:
+  en: db0b3f3969a7476b
+  zh: db0b3f3969a7476b
+/travel/types/traveleventid:
+  en: 970b6bdb17ef949e
+  zh: 970b6bdb17ef949e
+/travel/types/travelrecord:
+  en: b50272a9a9efaec1
+  zh: b50272a9a9efaec1
+/travel/types/tripstatus:
+  en: c6d01248cb8f707f
+  zh: c6d01248cb8f707f
+/travel/types/legmode:
+  en: bd801e5845b611ea
+  zh: bd801e5845b611ea
+/travel/types/legstatus:
+  en: 2867279cacdc1d96
+  zh: 2867279cacdc1d96
+/travel/types/activitykind:
+  en: 1771704621f6c0a3
+  zh: 1771704621f6c0a3
+/travel/types/activitystatus:
+  en: 6f3f936dadf2dbe5
+  zh: 6f3f936dadf2dbe5
+/travel/types/purchasekind:
+  en: c4c54f24e1aab6a1
+  zh: c4c54f24e1aab6a1
+/travel/types/procurementstatus:
+  en: c66f04e48bf687e8
+  zh: c66f04e48bf687e8
+/travel/types/paymentstatus:
+  en: ada5b84dd063d29b
+  zh: ada5b84dd063d29b
+/travel/types/accountingstate:
+  en: 175dedac502c9011
+  zh: 175dedac502c9011
+/travel/types/actionstatus:
+  en: f01e4fcc4c2ab53b
+  zh: f01e4fcc4c2ab53b
+/travel/types/schedulemode:
+  en: 4861485a2a83a9f3
+  zh: 4861485a2a83a9f3
+/travel/types/anchortype:
+  en: 21a4be47a6e23ff4
+  zh: 21a4be47a6e23ff4
+/travel/types/anchorpoint:
+  en: 80c92adcf4376013
+  zh: 80c92adcf4376013
+/travel/types/completioneffect:
+  en: df82e25593111a1c
+  zh: df82e25593111a1c
+/travel/types/syncstate:
+  en: de5a24887d1f9e4d
+  zh: de5a24887d1f9e4d
+/travel/types/tripspan:
+  en: b3436b655d2e0324
+  zh: b3436b655d2e0324
+/travel/types/traveltrip:
+  en: 20951c6b12b3e9f6
+  zh: 20951c6b12b3e9f6
+/travel/types/traveltripsummary:
+  en: c5f1cedcc535afb8
+  zh: c5f1cedcc535afb8
+/travel/types/travelleg:
+  en: be8b11f5c7ac8574
+  zh: be8b11f5c7ac8574
+/travel/types/travelactivity:
+  en: 52bcaac8f0ad79c9
+  zh: 52bcaac8f0ad79c9
+/travel/types/actiondispatchsnapshot:
+  en: b8e3e499e4ef42b9
+  zh: b8e3e499e4ef42b9
+/travel/types/purchasepostingsnapshot:
+  en: 5a16ec087066d766
+  zh: 5a16ec087066d766
+/travel/types/effectsnapshot:
+  en: e72076de4d04c51e
+  zh: e72076de4d04c51e
+/travel/types/travelpurchase:
+  en: 3875b656bb9a1b1d
+  zh: 3875b656bb9a1b1d
+/travel/types/travelaction:
+  en: fe3e518349033ab1
+  zh: fe3e518349033ab1
+/travel/types/traveltripdetail:
+  en: a179351dc94eb28a
+  zh: a179351dc94eb28a
+/travel/types/traveldeletepreview:
+  en: 91889591baea6860
+  zh: 91889591baea6860
+/travel/types/draftleg:
+  en: cb1c766d10ccaa1f
+  zh: cb1c766d10ccaa1f
+/travel/types/draftactivity:
+  en: c62d0be801feb15b
+  zh: c62d0be801feb15b
+/travel/types/draftpurchase:
+  en: 3ad6cf88dbd8ccd1
+  zh: 3ad6cf88dbd8ccd1
+/travel/types/draftaction:
+  en: be14ef7a50f5389e
+  zh: be14ef7a50f5389e
+/travel/types/tripinput:
+  en: 5754642cfcd0d5a0
+  zh: 5754642cfcd0d5a0
+/travel/types/tripupdate:
+  en: 602af55d7f8a4734
+  zh: 602af55d7f8a4734
+/travel/types/leginput:
+  en: e49fee81deba177f
+  zh: e49fee81deba177f
+/travel/types/activityinput:
+  en: 2ec745fac0465a37
+  zh: 2ec745fac0465a37
+/travel/types/purchaseinput:
+  en: 42190af1fca050a1
+  zh: 42190af1fca050a1
+/travel/types/actioninput:
+  en: 05b046e9f89cee92
+  zh: 05b046e9f89cee92
+/travel/types/travelcommand:
+  en: 8a025493d4c00159
+  zh: 8a025493d4c00159
+/travel/types/travelfailure:
+  en: 0a0ccfb8a6b89636
+  zh: 0a0ccfb8a6b89636
+/travel/types/travelreceipt:
+  en: cdddd8916842f8de
+  zh: cdddd8916842f8de
+/travel/types/travelcommandresult:
+  en: e30eb84a5503819b
+  zh: e30eb84a5503819b
+/travel/types/travelsnapshot:
+  en: 85304102c15ff465
+  zh: 85304102c15ff465
+/travel/types/traveldomainevent:
+  en: 386e9b2b1e33946e
+  zh: 386e9b2b1e33946e

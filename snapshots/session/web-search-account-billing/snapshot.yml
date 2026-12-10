@@ -1,0 +1,13 @@
+version: 1
+scenario: web-search-account-billing
+profile: acp
+composition: desktop-search-account-billing
+recording: authored
+header:
+  class: desktop-search-account-billing
+  pin: true
+  toolSchemasSource: text-turn
+environment:
+  # No DeepSeek API key, and a fixed DeepSeek origin for the account token.
+  DEEPSEEK_API_KEY: ''
+  DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic

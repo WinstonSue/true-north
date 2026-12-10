@@ -1,0 +1,256 @@
+# Bilingual-pair consistency record for true-north-workflow.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-workflow.md
+/business-workflows:
+  en: b579006c47f0b23c
+  zh: ce960668e48b08af
+/business-workflows/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/business-workflows/types/workflowfields:
+  en: d40ffd5aa83720b6
+  zh: d40ffd5aa83720b6
+/business-workflows/types/jsonschemaobject:
+  en: 4d5cebc8da8f791f
+  zh: 4d5cebc8da8f791f
+/business-workflows/types/workflowdefinitionid:
+  en: 5adcedaba73143a5
+  zh: 5adcedaba73143a5
+/business-workflows/types/workflowplanid:
+  en: 5e0905930bf20b22
+  zh: 5e0905930bf20b22
+/business-workflows/types/workflowassociationid:
+  en: a2e1773ce97aa349
+  zh: a2e1773ce97aa349
+/business-workflows/types/workfloweventid:
+  en: b866e9cf29d4c87f
+  zh: b866e9cf29d4c87f
+/business-workflows/types/workflowattemptid:
+  en: 7c60d57792bf4643
+  zh: 7c60d57792bf4643
+/business-workflows/types/workflowcommandkey:
+  en: 16ed86662459a71b
+  zh: 16ed86662459a71b
+/business-workflows/types/workflowassociationcommandid:
+  en: 41450c2a1ba20844
+  zh: 41450c2a1ba20844
+/business-workflows/types/workflowworkspaceid:
+  en: 4dc8bc55155076a3
+  zh: 4dc8bc55155076a3
+/business-workflows/types/workflowticketid:
+  en: eb475dc0ce64a822
+  zh: eb475dc0ce64a822
+/business-workflows/types/workflowcontributionid:
+  en: 327cad3b9fbec77a
+  zh: 327cad3b9fbec77a
+/business-workflows/types/workflowownerresourceid:
+  en: 0f0c8fb81cbd5cd3
+  zh: 0f0c8fb81cbd5cd3
+/business-workflows/types/workflowresourcekindid:
+  en: 852abecc13b62583
+  zh: 852abecc13b62583
+/business-workflows/types/workflowcompositionid:
+  en: f7681983a92eb797
+  zh: f7681983a92eb797
+/business-workflows/types/workflowworkspacesourceid:
+  en: 4c891b8c3e143d0f
+  zh: 4c891b8c3e143d0f
+/business-workflows/types/workflowsourceworkspaceid:
+  en: 3c5bc409f77e8cfc
+  zh: 3c5bc409f77e8cfc
+/business-workflows/types/workflowsourceworkspaceref:
+  en: 7d36ae1f6f8497e3
+  zh: 7d36ae1f6f8497e3
+/business-workflows/types/workflowsourceworkspace:
+  en: 1fcf18058c399a3d
+  zh: 1fcf18058c399a3d
+/business-workflows/types/workflowworkspacesource:
+  en: 25e33cfb2031fd16
+  zh: 25e33cfb2031fd16
+/business-workflows/types/workflowqueuedcommand:
+  en: ba4aa99dcdecd38e
+  zh: ba4aa99dcdecd38e
+/business-workflows/types/workflowcompositionnode:
+  en: 095a0ed10d05b6c5
+  zh: 095a0ed10d05b6c5
+/business-workflows/types/workflowcompositionedge:
+  en: abb3cf6e102e0b5e
+  zh: abb3cf6e102e0b5e
+/business-workflows/types/workflowcompositioninput:
+  en: 15a9bcb73d561ece
+  zh: 15a9bcb73d561ece
+/business-workflows/types/workflowcompositiondraft:
+  en: 598a5574313c7125
+  zh: 598a5574313c7125
+/business-workflows/types/resourceref:
+  en: d3446cc4c1b61e7d
+  zh: d3446cc4c1b61e7d
+/business-workflows/types/workflowresourceowner:
+  en: 472dbc7eec5a3e1a
+  zh: 472dbc7eec5a3e1a
+/business-workflows/types/workflowprimitivepresentation:
+  en: 9db775e0bfb745dd
+  zh: 9db775e0bfb745dd
+/business-workflows/types/workflowresourcecontribution:
+  en: 803f31cc24bbe172
+  zh: 803f31cc24bbe172
+/business-workflows/types/workflowresourcerecord:
+  en: 4793202197286feb
+  zh: 4793202197286feb
+/business-workflows/types/workflowresourceoption:
+  en: ef3adcc2853c9439
+  zh: ef3adcc2853c9439
+/business-workflows/types/workflowresourcepage:
+  en: 9a9fe70f7116b9b7
+  zh: 9a9fe70f7116b9b7
+/business-workflows/types/workflowresourcehandler:
+  en: de23fcd2c64e9109
+  zh: de23fcd2c64e9109
+/business-workflows/types/workflowcommandcontribution:
+  en: 8fdc066a91441af5
+  zh: 8fdc066a91441af5
+/business-workflows/types/workfloweventcontribution:
+  en: a41d916a37029f3f
+  zh: a41d916a37029f3f
+/business-workflows/types/workflowworkspacecontribution:
+  en: 73cd83f8e84f60a2
+  zh: 73cd83f8e84f60a2
+/business-workflows/types/workflownodekind:
+  en: 2b6c638493eea35a
+  zh: 2b6c638493eea35a
+/business-workflows/types/workflowdefinitionnode:
+  en: e64101c22836705f
+  zh: e64101c22836705f
+/business-workflows/types/workflowdefinitionedge:
+  en: 7d77cdfcc7fa37af
+  zh: 7d77cdfcc7fa37af
+/business-workflows/types/workflowbinding:
+  en: 4b84e57d96bcf3d6
+  zh: 4b84e57d96bcf3d6
+/business-workflows/types/workflowdefinitiongraph:
+  en: c3a628d47dcc2566
+  zh: c3a628d47dcc2566
+/business-workflows/types/workflowdefinitionissue:
+  en: 1780c0aaac11946f
+  zh: 1780c0aaac11946f
+/business-workflows/types/workflowprimitivecatalog:
+  en: e42f1d2d4addc9f2
+  zh: e42f1d2d4addc9f2
+/business-workflows/types/workflowpins:
+  en: e9e728c1931929bf
+  zh: e9e728c1931929bf
+/business-workflows/types/workflowtemplatecontribution:
+  en: 2a644f920a3bf83a
+  zh: 2a644f920a3bf83a
+/business-workflows/types/workflowemittedevent:
+  en: 16dfb3dc266283c1
+  zh: 16dfb3dc266283c1
+/business-workflows/types/workflowcommandresult:
+  en: a09fa8d5fc2ca5b8
+  zh: a09fa8d5fc2ca5b8
+/business-workflows/types/workflowcommandcontext:
+  en: bf7bd4aea76423e0
+  zh: bf7bd4aea76423e0
+/business-workflows/types/workflowcommandhandler:
+  en: e94aec31e3bd9d00
+  zh: e94aec31e3bd9d00
+/business-workflows/types/workflowprovider:
+  en: 5a018931bc79a3b0
+  zh: 5a018931bc79a3b0
+/business-workflows/types/workflowcatalogsnapshot:
+  en: cbf781f499d30d19
+  zh: cbf781f499d30d19
+/business-workflows/types/workflowdefinition:
+  en: 0f6693598f406f50
+  zh: 0f6693598f406f50
+/business-workflows/types/workflowdefinitionversion:
+  en: e2d6c494e848ac72
+  zh: e2d6c494e848ac72
+/business-workflows/types/workflowassociation:
+  en: 996630ca7ca4f472
+  zh: 996630ca7ca4f472
+/business-workflows/types/workflowassociationinput:
+  en: e2856009c2e2c8e4
+  zh: e2856009c2e2c8e4
+/business-workflows/types/workflowplanstatus:
+  en: 6199c7126ab796a4
+  zh: 6199c7126ab796a4
+/business-workflows/types/workflowplan:
+  en: 677a1fb6df481085
+  zh: 677a1fb6df481085
+/business-workflows/types/workflownodestate:
+  en: a42c3f29cacf98ea
+  zh: a42c3f29cacf98ea
+/business-workflows/types/workflowworkspace:
+  en: 35fe807aa56d89df
+  zh: 35fe807aa56d89df
+/business-workflows/types/workflowcommandattempt:
+  en: 50692ad0c80440cc
+  zh: 50692ad0c80440cc
+/business-workflows/types/workflowdomainevent:
+  en: c61b13f97536ed39
+  zh: c61b13f97536ed39
+/business-workflows/types/workfloweventinput:
+  en: d88c1e4a9a4a6c73
+  zh: d88c1e4a9a4a6c73
+/business-workflows/types/conflictaction:
+  en: 588d0e75f5ede41d
+  zh: 588d0e75f5ede41d
+/business-workflows/types/workflowconflictticket:
+  en: b2672bfb9df03760
+  zh: b2672bfb9df03760
+/business-workflows/types/workflowcommandrequest:
+  en: b1623f82ca1e98ed
+  zh: b1623f82ca1e98ed
+/business-workflows/types/workflowmutationresult:
+  en: 07d283a484be2443
+  zh: 07d283a484be2443
+/business-workflows/types/workflowsnapshot:
+  en: dbd37b92604fa313
+  zh: dbd37b92604fa313
+/business-workflows/types/workflowscheduletaskid:
+  en: c05f835ac02acf09
+  zh: c05f835ac02acf09
+/business-workflows/types/workflowoccurrenceid:
+  en: 19fa66bada22736f
+  zh: 19fa66bada22736f
+/business-workflows/types/workflowscheduledstart:
+  en: 1815d2606699d26f
+  zh: 1815d2606699d26f
+/business-workflows/types/workflowplanorigin:
+  en: 3e8d0042a329657f
+  zh: 3e8d0042a329657f
+/business-workflows/types/workflowsourcenode:
+  en: e592a2e2a95deca2
+  zh: e592a2e2a95deca2
+/business-workflows/types/workflowexecutiongraph:
+  en: d26f0bec45415fd8
+  zh: d26f0bec45415fd8
+/business-workflows/types/workflowsourceproblem:
+  en: e252223d7bf0fbc7
+  zh: e252223d7bf0fbc7
+/business-workflows/types/workfloweventcursor:
+  en: 5e9e0b5acf21a64a
+  zh: 5e9e0b5acf21a64a
+/business-workflows/types/workfloweventpage:
+  en: e45f88eba38b7cc9
+  zh: e45f88eba38b7cc9
+/business-workflows/types/workflowautomationoperationid:
+  en: 1fa80ff56661cac4
+  zh: 1fa80ff56661cac4
+/business-workflows/types/workflowpublishedstart:
+  en: c2e787d928451baf
+  zh: c2e787d928451baf
+/business-workflows/types/workflowexternalcontribution:
+  en: 173abe402212f2cd
+  zh: 173abe402212f2cd
+/business-workflows/types/workflowexternalobservation:
+  en: cadd24970e766185
+  zh: cadd24970e766185
+/business-workflows/types/workflowexternalcontext:
+  en: 550785199a075a29
+  zh: 550785199a075a29
+/business-workflows/types/workflowexternalhandler:
+  en: 67a88c7a620258c0
+  zh: 67a88c7a620258c0

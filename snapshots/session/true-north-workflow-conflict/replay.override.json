@@ -1,0 +1,112 @@
+{
+  "patches": [
+    {
+      "at": 1,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_conflict_current",
+            "name": "read_mcp_resource",
+            "argumentsDelta": "{\"server\":\"true-north\",\"uri\":\"{{fromRequest:\\\"uri\\\":\\\"(tn://growth/todos/[0-9a-f-]{36})\\\"}}\"}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_conflict_current",
+              "name": "read_mcp_resource",
+              "arguments": "{\"server\":\"true-north\",\"uri\":\"{{fromRequest:\\\"uri\\\":\\\"(tn://growth/todos/[0-9a-f-]{36})\\\"}}\"}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": 2,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_conflict_suggestion",
+            "name": "suggest_workflow_conflict_resolution",
+            "argumentsDelta": "{\"ticketId\":\"{{fromRequest:\\\"ticketId\\\":\\\"([0-9a-f-]{36})\\\"}}\",\"ticketRevision\":1,\"action\":\"retryWithRevision\",\"expectedRevision\":\"2\",\"reason\":\"The ticket records revision 2, while the live resource is already revision 3. Review the current value and explicitly choose the revision to retry; this suggestion applies no decision.\"}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_conflict_suggestion",
+              "name": "suggest_workflow_conflict_resolution",
+              "arguments": "{\"ticketId\":\"{{fromRequest:\\\"ticketId\\\":\\\"([0-9a-f-]{36})\\\"}}\",\"ticketRevision\":1,\"action\":\"retryWithRevision\",\"expectedRevision\":\"2\",\"reason\":\"The ticket records revision 2, while the live resource is already revision 3. Review the current value and explicitly choose the revision to retry; this suggestion applies no decision.\"}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": 4,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_conflict_saved",
+            "name": "read_mcp_resource",
+            "argumentsDelta": "{\"server\":\"true-north\",\"uri\":\"{{fromRequest:\\\"uri\\\":\\\"(tn://growth/todos/[0-9a-f-]{36})\\\"}}\"}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_conflict_saved",
+              "name": "read_mcp_resource",
+              "arguments": "{\"server\":\"true-north\",\"uri\":\"{{fromRequest:\\\"uri\\\":\\\"(tn://growth/todos/[0-9a-f-]{36})\\\"}}\"}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

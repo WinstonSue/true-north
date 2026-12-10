@@ -1,0 +1,26 @@
+- region "Review suggestion":
+  - heading "Replacement water-filter cartridge for the household kitchen purifier" [level=2]
+  - paragraph: Awaiting confirmation
+  - paragraph: Review and edit the details. Business records change only when you confirm.
+  - group:
+    - text: Name
+    - textbox "Name": Replacement water-filter cartridge for the household kitchen purifier
+    - text: Category
+    - textbox "Category"
+    - text: Unit
+    - textbox "Unit": pcs
+    - text: Minimum stock
+    - spinbutton "Minimum stock": "2"
+    - text: Target stock
+    - spinbutton "Target stock": "5"
+    - text: Initial quantity
+    - spinbutton "Initial quantity": "4"
+    - text: Storage location name
+    - textbox "Storage location name":
+      - /placeholder: Home
+      - text: Kitchen
+    - text: Note
+    - textbox "Note"
+  - button "Dismiss"
+  - button "Save draft"
+  - button "Confirm and apply"

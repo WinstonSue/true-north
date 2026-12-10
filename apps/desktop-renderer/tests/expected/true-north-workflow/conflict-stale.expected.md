@@ -1,0 +1,16 @@
+- dialog "Review a workflow conflict":
+  - heading "Review a workflow conflict" [level=2]
+  - button "Close"
+  - paragraph: expense.deleteTransaction · step2
+  - text: "{ \"status\": \"conflict\", \"reason\": \"trueNorthExpense.conflict\", \"resource\": { \"uri\": \"tn://expense/transactions/{{uuid}}\", \"revision\": \"2\" }, \"expectedRevision\": \"1\", \"actualRevision\": \"2\" } Apply decision"
+  - combobox "Apply decision" [disabled]:
+    - option "Apply decision"
+    - option "Cancel execution"
+    - option "Retry with reviewed version" [selected]
+  - text: Reviewed resource version
+  - textbox "Reviewed resource version" [disabled]: "2"
+  - status: The record changed. Your draft is retained; reload to review the current version.
+  - paragraph: Reloading replaces the unsaved fields in this form.
+  - button "Reload current version"
+  - button "Cancel"
+  - button "Apply decision" [disabled]

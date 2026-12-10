@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for true-north-workflow-assist.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/true-north-workflow-assist.md
+/workflow-conflict-assistance:
+  en: ce5010398f9bf128
+  zh: c4bdc05c83e54ab4
+/workflow-conflict-assistance/types:
+  en: d3501a7dcfa1381a
+  zh: 1f48e49e293ba7f0
+/workflow-conflict-assistance/types/workflowconflictbinding:
+  en: 5eb4cb3802cfb6ec
+  zh: 5eb4cb3802cfb6ec
+/workflow-conflict-assistance/types/workflowconflictbindingchange:
+  en: b307308d659fed1f
+  zh: b307308d659fed1f
+/workflow-conflict-assistance/types/workflowconflictsuggestion:
+  en: 62e46fa4beaa0bda
+  zh: 62e46fa4beaa0bda
+/workflow-conflict-assistance/types/workflowconflictassistanceview:
+  en: dbd378bc2948fd45
+  zh: dbd378bc2948fd45
+/workflow-conflict-assistance/types/workflowconflictbeginresult:
+  en: dd0abc9b8bb8fea7
+  zh: dd0abc9b8bb8fea7
+/workflow-conflict-assistance/types/workflowconflictopenresult:
+  en: ce2defdd9dc3c718
+  zh: ce2defdd9dc3c718

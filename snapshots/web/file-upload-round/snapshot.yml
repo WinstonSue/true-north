@@ -1,0 +1,9 @@
+version: 1
+scenario: file-upload-round
+profile: desktop
+composition: desktop-default
+recording: live
+header:
+  class: desktop-default
+replay:
+  override: true

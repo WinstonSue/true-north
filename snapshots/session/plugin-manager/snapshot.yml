@@ -1,0 +1,10 @@
+version: 1
+scenario: plugin-manager
+profile: acp
+composition: plugin-manager
+recording: live
+permission: danger-full-access
+header:
+  class: plugin-manager
+  pin: true
+  systemPromptSource: text-turn

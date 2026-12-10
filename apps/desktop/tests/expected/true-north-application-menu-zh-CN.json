@@ -1,0 +1,41 @@
+[
+  {
+    "label": "关于知止",
+    "role": "about"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "label": "检查更新…"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "role": "toggleDevTools",
+    "label": "开发者工具"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "role": "hide",
+    "label": "隐藏知止"
+  },
+  {
+    "role": "hideOthers",
+    "label": "隐藏其他"
+  },
+  {
+    "role": "unhide",
+    "label": "显示全部"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "role": "quit",
+    "label": "退出知止"
+  }
+]
