@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Entrega de notificaciones",
+    "description": "Registra las entregas de escritorio y por webhook, los reintentos y la verificación explícita de resultados desconocidos."
+  }
+}

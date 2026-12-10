@@ -1,0 +1,61 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-automation/README.md
+/:
+  en: 3aa5a54f8db7afdb
+  zh: d138c0154659f123
+/deepseek-ai-dsh-true-north-automation:
+  en: 86381c1490399d44
+  zh: 5f847a428ed58605
+/deepseek-ai-dsh-true-north-automation/summary:
+  en: cabbf7cdfb978ea3
+  zh: 08163495be0318d6
+/deepseek-ai-dsh-true-north-automation/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 01e3cf191d4bd47d
+/deepseek-ai-dsh-true-north-automation/use-this-package:
+  en: d7cd3c35ac5d15f8
+  zh: 58cf59a3cb98ab24
+/deepseek-ai-dsh-true-north-automation/understand-the-implementation:
+  en: a1fd1ac77f43b440
+  zh: 9f222cea7a142302
+/deepseek-ai-dsh-true-north-automation/further-exploration:
+  en: 951d85ecaf37b156
+  zh: 6adf93e373694155
+/deepseek-ai-dsh-true-north-automation/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-true-north-automation/model-experience/rule-discovery-and-task-requests:
+  en: 30b60fcd65f515a3
+  zh: 6ef9cf3552c57a16
+/deepseek-ai-dsh-true-north-automation/model-experience/rule-discovery-and-task-requests/what-the-model-sees:
+  en: 3566dff329bd3cce
+  zh: b6f989f8a15c9d71
+/deepseek-ai-dsh-true-north-automation/model-experience/rule-discovery-and-task-requests/token-effect:
+  en: 13b55dc10bc0e17f
+  zh: 2fb102ca62f61560
+/deepseek-ai-dsh-true-north-automation/model-experience/rule-discovery-and-task-requests/kv-cache-effect:
+  en: cd112c3069cb1e56
+  zh: fe23945a8a3ef2c3
+/deepseek-ai-dsh-true-north-automation/model-experience/operation-bound-result-material:
+  en: 86f84a180c384a32
+  zh: 9bb5ccaa17c53497
+/deepseek-ai-dsh-true-north-automation/model-experience/operation-bound-result-material/what-the-model-sees:
+  en: 980566f3e8156749
+  zh: 4cdd82209b7c46fe
+/deepseek-ai-dsh-true-north-automation/model-experience/operation-bound-result-material/what-the-model-sees/task-notice:
+  en: 798420794ebb7f17
+  zh: 878dcac6609e2cae
+/deepseek-ai-dsh-true-north-automation/model-experience/operation-bound-result-material/token-effect:
+  en: cab4dcc8a1a52daf
+  zh: 32e8158d63309a1f
+/deepseek-ai-dsh-true-north-automation/model-experience/operation-bound-result-material/kv-cache-effect:
+  en: e604cda6e6fbb088
+  zh: d755109a272c114b
+/deepseek-ai-dsh-true-north-automation/known-limitations-and-deferred-work:
+  en: fce029b2ee4c7c62
+  zh: 041cbb11aef8fa6c
+/deepseek-ai-dsh-true-north-automation/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 6df6019931844fb2

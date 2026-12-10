@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Envoi de notifications",
+    "description": "Enregistre les envois sur le bureau et par webhook, les nouvelles tentatives et la vérification explicite des résultats inconnus."
+  }
+}

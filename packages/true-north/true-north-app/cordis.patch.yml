@@ -1,0 +1,644 @@
+# Applied after the unchanged base and Web bundles.
+- id: agent-preset-registry
+  config:
+    default: personal
+
+- id: preset-standard
+  disabled: false
+  config:
+    id: standard
+    order: 1
+    plugins:
+      - id: persona
+        name: '@deepseek-ai/dsh-persona'
+        config:
+          prefix: You are a coding agent powered by the {{model}} model.
+      - id: agent-instructions
+        name: '@deepseek-ai/dsh-agent-instructions'
+        config:
+          maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
+      - id: tool-bash
+        name: '@deepseek-ai/dsh-tool-bash'
+        disabled: !!js process.platform === 'win32'
+      - id: tool-pwsh
+        name: '@deepseek-ai/dsh-tool-pwsh'
+        disabled: !!js process.platform !== 'win32'
+      - id: tool-fs
+        name: '@deepseek-ai/dsh-tool-fs'
+        config:
+          # Set false to drop the apply_patch tool beside edit.
+          applyPatch: false
+      - id: tool-fs-search
+        name: '@deepseek-ai/dsh-tool-fs-search'
+        config:
+          sampleOverCapGlobResults: false
+      - id: tool-jobs
+        name: '@deepseek-ai/dsh-tool-jobs'
+      - id: tool-schedule
+        name: '@deepseek-ai/dsh-tool-schedule'
+      - id: skill-filesystem
+        name: '@deepseek-ai/dsh-skill-filesystem'
+        config:
+          customSkillDirs:
+            - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+      - id: tool-skill
+        name: '@deepseek-ai/dsh-tool-skill'
+      - id: command-goal
+        name: '@deepseek-ai/dsh-command-goal'
+      - id: tool-goal
+        name: '@deepseek-ai/dsh-tool-goal'
+      - id: planning
+        name: cordis:group
+        group: true
+        isolate:
+          planMode: true
+        config:
+          - id: plan-mode
+            name: '@deepseek-ai/dsh-plan-mode'
+            config:
+              section: |
+                You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+          toolResultPruner: true
+        config:
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
+          - id: tool-result-pruner
+            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+            config:
+              thresholdChars: 8192
+              headChars: 4096
+              tailChars: 1024
+      - id: delegation
+        name: cordis:group
+        group: true
+        isolate:
+          workflowEngine: true
+        config:
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: true
+              modelDiscovery: true
+          - id: tool-subagent-fork
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: fork
+              toolName: subagent_fork
+          - id: workflow-ptc
+            name: '@deepseek-ai/dsh-workflow-ptc'
+            config:
+              provider: spawn
+          - id: tool-workflow
+            name: '@deepseek-ai/dsh-tool-workflow'
+      - id: tool-ask-user
+        name: '@deepseek-ai/dsh-tool-ask-user'
+      - id: tool-todo
+        name: '@deepseek-ai/dsh-tool-todo'
+        config:
+          allowParallelInProgress: true
+      - id: tool-web
+        name: '@deepseek-ai/dsh-tool-web'
+        config:
+          fetch: true
+          searchTimeoutMs: 60000
+      - id: present
+        name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-office
+        name: '@deepseek-ai/dsh-tool-office'
+- id: preset-minimal
+  disabled: false
+- id: preset-cordis
+  disabled: true
+- id: preset-ptc
+  disabled: false
+  config:
+    id: ptc
+    order: 2
+    plugins:
+      - id: persona
+        name: '@deepseek-ai/dsh-persona'
+        config:
+          prefix: You are a coding agent powered by the {{model}} model.
+      - id: agent-instructions
+        name: '@deepseek-ai/dsh-agent-instructions'
+        config:
+          maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
+      - id: tool-bash
+        name: '@deepseek-ai/dsh-tool-bash'
+        disabled: !!js process.platform === 'win32'
+      - id: tool-pwsh
+        name: '@deepseek-ai/dsh-tool-pwsh'
+        disabled: !!js process.platform !== 'win32'
+      - id: tool-fs
+        name: '@deepseek-ai/dsh-tool-fs'
+        config:
+          # Set true to add the apply_patch tool beside edit.
+          applyPatch: false
+      - id: tool-fs-search
+        name: '@deepseek-ai/dsh-tool-fs-search'
+        config:
+          sampleOverCapGlobResults: false
+      - id: tool-jobs
+        name: '@deepseek-ai/dsh-tool-jobs'
+      - id: tool-schedule
+        name: '@deepseek-ai/dsh-tool-schedule'
+      - id: skill-filesystem
+        name: '@deepseek-ai/dsh-skill-filesystem'
+      - id: tool-skill
+        name: '@deepseek-ai/dsh-tool-skill'
+      - id: command-goal
+        name: '@deepseek-ai/dsh-command-goal'
+      - id: tool-goal
+        name: '@deepseek-ai/dsh-tool-goal'
+      - id: planning
+        name: cordis:group
+        group: true
+        isolate:
+          planMode: true
+        config:
+          - id: plan-mode
+            name: '@deepseek-ai/dsh-plan-mode'
+            config:
+              section: |
+                You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+          toolResultPruner: true
+        config:
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
+          - id: tool-result-pruner
+            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+            config:
+              thresholdChars: 8192
+              headChars: 4096
+              tailChars: 1024
+      - id: delegation
+        name: cordis:group
+        group: true
+        isolate:
+          workflowEngine: true
+        config:
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: true
+              modelDiscovery: true
+          - id: tool-subagent-fork
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: fork
+              toolName: subagent_fork
+          - id: workflow-ptc
+            name: '@deepseek-ai/dsh-workflow-ptc'
+            disabled: true
+            config:
+              provider: spawn
+          - id: tool-workflow
+            name: '@deepseek-ai/dsh-tool-workflow'
+            disabled: true
+      - id: tool-ask-user
+        name: '@deepseek-ai/dsh-tool-ask-user'
+      - id: tool-todo
+        name: '@deepseek-ai/dsh-tool-todo'
+        config:
+          allowParallelInProgress: true
+      - id: tool-web
+        name: '@deepseek-ai/dsh-tool-web'
+        config:
+          fetch: true
+          searchTimeoutMs: 60000
+      - id: tool-executor-ptc
+        name: '@deepseek-ai/dsh-tool-executor-ptc'
+      - id: present
+        name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-office
+        name: '@deepseek-ai/dsh-tool-office'
+
+- id: ui-brand-official
+  disabled: true
+- id: ui-plugin-manager
+  disabled: true
+- id: entry-customization
+  disabled: false
+  config:
+    allowPluginCreation: false
+- id: ui-settings-plugin-inventory
+  disabled: true
+- id: ui-settings-plugins
+  disabled: true
+- id: ui-cordis
+  disabled: true
+- id: ui-agent-team
+  disabled: false
+- id: ui-subagent
+  disabled: false
+- id: ui-settings-subagent
+  disabled: false
+- id: ui-sidebar-terminal
+  disabled: false
+- id: ui-sidebar-files
+  disabled: false
+- id: workspace-changes
+  disabled: false
+- id: ui-deliverables
+  disabled: false
+- id: ui-settings-shell
+  disabled: false
+- id: ui-agent-preset
+  disabled: false
+  config:
+    hiddenPresetIds: [workflow-conflict]
+- id: ui-goal
+  disabled: false
+- id: ui-plan
+  disabled: false
+- id: ui-schedule
+  disabled: false
+  config:
+    sidebarEntry: false
+    taskTerminology: instructions
+- id: ui-jobs
+  disabled: false
+- id: ui-message-feedback
+  disabled: false
+- id: command-feedback
+  disabled: false
+- id: desktop-product-telemetry
+  disabled: true
+- id: product-analytics
+  disabled: true
+- id: session-log-deepseek
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+- id: ui-settings-account
+  disabled: true
+- id: ui-settings-session-log
+  disabled: true
+- id: ui-account-notifications
+  disabled: true
+
+- id: ui-sidebar-right
+  config:
+    workbench: true
+
+- id: ui-sidebar-browser
+  disabled: false
+
+- id: ui-settings-models
+  config:
+    credentialOnboarding: true
+    previewNotice: false
+
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+
+- insert:
+    - id: true-north-codenote
+      name: '@deepseek-ai/dsh-true-north-codenote'
+
+    - id: true-north-notification-delivery
+      name: '@deepseek-ai/dsh-true-north-notification-delivery'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'notification-delivery.sqlite')
+
+    - id: true-north-automation
+      name: '@deepseek-ai/dsh-true-north-automation'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'automation.sqlite')
+
+    - id: true-north-automation-ui
+      name: '@deepseek-ai/dsh-true-north-automation-ui'
+
+    - id: true-north-notifications
+      name: '@deepseek-ai/dsh-true-north-notifications'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'notifications.sqlite')
+
+    - id: true-north-notifications-ui
+      name: '@deepseek-ai/dsh-true-north-notifications-ui'
+
+    - id: true-north-business
+      name: '@deepseek-ai/dsh-true-north-business'
+
+    - id: true-north-accounts
+      name: '@deepseek-ai/dsh-true-north-accounts'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'accounts.sqlite')
+
+    - id: true-north-growth
+      name: '@deepseek-ai/dsh-true-north-growth'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'growth.sqlite')
+
+    - id: true-north-library
+      name: '@deepseek-ai/dsh-true-north-library'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'library.sqlite')
+        documentsPath: !!js dshHomePath('true-north', 'documents')
+
+    - id: true-north-travel
+      name: '@deepseek-ai/dsh-true-north-travel'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'travel.sqlite')
+
+    - id: true-north-workflow
+      name: '@deepseek-ai/dsh-true-north-workflow'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'workflow.sqlite')
+
+    - id: true-north-expense
+      name: '@deepseek-ai/dsh-true-north-expense'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'expense.sqlite')
+
+    - id: true-north-growth-workflow
+      name: '@deepseek-ai/dsh-true-north-growth-workflow'
+
+    - id: true-north-growth-agent
+      name: '@deepseek-ai/dsh-true-north-growth-agent'
+
+    - id: true-north-growth-ui
+      name: '@deepseek-ai/dsh-true-north-growth-ui'
+
+    - id: true-north-library-workflow
+      name: '@deepseek-ai/dsh-true-north-library-workflow'
+
+    - id: true-north-library-agent
+      name: '@deepseek-ai/dsh-true-north-library-agent'
+
+    - id: true-north-library-capture-ui
+      name: '@deepseek-ai/dsh-true-north-library-capture-ui'
+
+    - id: true-north-library-ui
+      name: '@deepseek-ai/dsh-true-north-library-ui'
+
+    - id: true-north-travel-workflow
+      name: '@deepseek-ai/dsh-true-north-travel-workflow'
+
+    - id: true-north-travel-agent
+      name: '@deepseek-ai/dsh-true-north-travel-agent'
+
+    - id: true-north-travel-ui
+      name: '@deepseek-ai/dsh-true-north-travel-ui'
+
+    - id: true-north-expense-workflow
+      name: '@deepseek-ai/dsh-true-north-expense-workflow'
+
+    - id: true-north-workflow-ui
+      name: '@deepseek-ai/dsh-true-north-workflow-ui'
+
+    - id: true-north-expense-ui
+      name: '@deepseek-ai/dsh-true-north-expense-ui'
+
+    - id: true-north-workflow-agent
+      name: '@deepseek-ai/dsh-true-north-workflow-agent'
+      config:
+        maxResults: 50
+        maxOutputBytes: 16384
+
+    - id: true-north-resources
+      name: '@deepseek-ai/dsh-true-north-resources'
+      config:
+        pageSize: 50
+        maxOutputBytes: 16384
+
+    - id: true-north-workflow-assist
+      name: '@deepseek-ai/dsh-true-north-workflow-assist'
+      config:
+        presetId: workflow-conflict
+        maxOutputBytes: 16384
+        maxReasonChars: 2000
+
+    - id: true-north-expense-agent
+      name: '@deepseek-ai/dsh-true-north-expense-agent'
+      config:
+        maxResults: 50
+        maxOutputBytes: 16384
+
+    - id: true-north-inventory
+      name: '@deepseek-ai/dsh-true-north-inventory'
+      config:
+        databasePath: !!js dshHomePath('true-north', 'inventory.sqlite')
+
+    - id: true-north-ui
+      name: '@deepseek-ai/dsh-true-north-ui'
+
+    - id: true-north-inventory-workflow
+      name: '@deepseek-ai/dsh-true-north-inventory-workflow'
+
+    - id: true-north-inventory-ui
+      name: '@deepseek-ai/dsh-true-north-inventory-ui'
+
+    - id: true-north-inventory-agent
+      name: '@deepseek-ai/dsh-true-north-inventory-agent'
+      config:
+        maxResults: 50
+        maxOutputBytes: 16384
+
+    - id: true-north-business-ui
+      name: '@deepseek-ai/dsh-true-north-business-ui'
+
+    - id: preset-personal
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: personal
+        order: 1
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                You are True North, a personal-affairs assistant. Project coding and code maintenance requests go to CodeNote, which delegates coding to T3. Personal affairs use your internal tools and business workflows. Help the user
+                manage goals, tasks, habits, spending, household inventory,
+                saved material and travel. Read existing records before making
+                suggestions. Propose changes for the user to review; a generated
+                suggestion is not permission to write business records. Account
+                recovery hints remain outside conversations and tools.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: true
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: false
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-office
+            name: '@deepseek-ai/dsh-tool-office'
+
+    - id: preset-workflow-conflict
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: workflow-conflict
+        plugins:
+          - id: conflict-execution-policy
+            name: '@deepseek-ai/dsh-true-north-workflow-assist/policy'
+          - id: conflict-assistance-policy
+            name: '@deepseek-ai/dsh-true-north-workflow-assist/preset'
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                You help investigate the workflow conflict bound to this
+                conversation. Read its recorded evidence before suggesting a
+                supported decision. Explain the effects and uncertainties in
+                the user's language. The user reviews and applies decisions
+                separately; a recommendation does not resolve a conflict.
+              complete: true
+              includeRuntimeContext: false

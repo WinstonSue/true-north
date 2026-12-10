@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "通知投递",
+    "description": "记录桌面及 Webhook 投递、重试与未知结果的人工核实。"
+  }
+}

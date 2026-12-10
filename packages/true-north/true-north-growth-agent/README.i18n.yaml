@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-growth-agent/README.md
+/:
+  en: cc89b31212b8997e
+  zh: 7d233af1ee985c7f
+/deepseek-ai-dsh-true-north-growth-agent:
+  en: 4951ceefaa03e26f
+  zh: 8482bac1d6eb457f
+/deepseek-ai-dsh-true-north-growth-agent/summary:
+  en: e74b48af9e629e24
+  zh: dda1d97d0f0fa8aa
+/deepseek-ai-dsh-true-north-growth-agent/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: ce40cab8e7534137
+/deepseek-ai-dsh-true-north-growth-agent/use-this-package:
+  en: 7baf094ad706f3cf
+  zh: 96e82ef14459c41c
+/deepseek-ai-dsh-true-north-growth-agent/understand-the-implementation:
+  en: 7f46628f41578aa6
+  zh: c282647d121e302b
+/deepseek-ai-dsh-true-north-growth-agent/further-exploration:
+  en: 1d77f048103c0939
+  zh: 3ae57f4aa7673924
+/deepseek-ai-dsh-true-north-growth-agent/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-true-north-growth-agent/model-experience/tools-and-results:
+  en: 49187ad229f7a952
+  zh: 4da6fd8796177c94
+/deepseek-ai-dsh-true-north-growth-agent/model-experience/tools-and-results/what-the-model-sees:
+  en: b46b47200a6ff6e4
+  zh: 1122dbb009e7d7d4
+/deepseek-ai-dsh-true-north-growth-agent/model-experience/tools-and-results/token-effect:
+  en: 35dea5d3a7a1a07a
+  zh: 710fd0ccd2188bb9
+/deepseek-ai-dsh-true-north-growth-agent/model-experience/tools-and-results/kv-cache-effect:
+  en: 28c0b99da9b427db
+  zh: 9eaf78e642a7c8e9
+/deepseek-ai-dsh-true-north-growth-agent/known-limitations-and-deferred-work:
+  en: 3daf3728c0ff84c9
+  zh: d910e49ebfeb0f2b
+/deepseek-ai-dsh-true-north-growth-agent/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

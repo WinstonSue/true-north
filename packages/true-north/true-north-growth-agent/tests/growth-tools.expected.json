@@ -1,0 +1,245 @@
+[
+  {
+    "name": "decompose_goal",
+    "description": "Prepare several independently editable goal decomposition suggestions for user review. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Existing goal id."
+        },
+        "analysisSummary": {
+          "type": "string",
+          "description": "Brief shared explanation for the review group."
+        },
+        "suggestions": {
+          "type": "array",
+          "description": "From 1 to 8 suggestions, at most 2 per kind.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "goal",
+                  "task",
+                  "todo",
+                  "habit"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "impact": {
+                "type": "string"
+              },
+              "planned": {
+                "type": "string",
+                "description": "YYYY-MM-DD within the parent date range; omitted means the current logged call date constrained to the parent range."
+              },
+              "importance": {
+                "type": "integer",
+                "description": "From 1 to the parent importance; inherits the parent when omitted."
+              },
+              "difficulty": {
+                "type": "integer",
+                "description": "From 1 to the parent difficulty; inherits the parent when omitted."
+              }
+            },
+            "required": [
+              "kind",
+              "title"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "suggestions"
+      ]
+    }
+  },
+  {
+    "name": "decompose_task",
+    "description": "Prepare several independently editable task decomposition suggestions for user review. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Existing task id."
+        },
+        "analysisSummary": {
+          "type": "string",
+          "description": "Brief shared explanation for the review group."
+        },
+        "suggestions": {
+          "type": "array",
+          "description": "From 1 to 8 suggestions, at most 2 per kind.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "todo"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "impact": {
+                "type": "string"
+              },
+              "planned": {
+                "type": "string",
+                "description": "YYYY-MM-DD within the parent date range; omitted means the current logged call date constrained to the parent range."
+              },
+              "importance": {
+                "type": "integer",
+                "description": "From 1 to the parent importance; inherits the parent when omitted."
+              },
+              "difficulty": {
+                "type": "integer",
+                "description": "From 1 to the parent difficulty; inherits the parent when omitted."
+              }
+            },
+            "required": [
+              "kind",
+              "title"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "suggestions"
+      ]
+    }
+  },
+  {
+    "name": "get_growth_goal",
+    "description": "Read one goal, its priority/date limits and related records before decomposing it. The parent is first; nextOffset continues related records. Oversized omitted records remain available on the Growth page.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Existing goal id from search_goals."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result index; defaults to zero."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Records from 1 to 8; defaults to 8."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "get_growth_task",
+    "description": "Read one task, its priority/date limits and related records before decomposing it. The parent is first; nextOffset continues related records. Oversized omitted records remain available on the Growth page.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Existing task id from search_tasks."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result index; defaults to zero."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Records from 1 to 8; defaults to 8."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "search_goals",
+    "description": "Search goals by name, description or id. Returns current versions and parent references; continue with nextOffset.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result index; defaults to zero."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Records from 1 to 8; defaults to 8."
+        }
+      }
+    }
+  },
+  {
+    "name": "search_tasks",
+    "description": "Search tasks by name, description or id. Returns current versions and parent references; continue with nextOffset.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result index; defaults to zero."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Records from 1 to 8; defaults to 8."
+        }
+      }
+    }
+  },
+  {
+    "name": "suggest_todo",
+    "description": "Propose a todo or reminder for user review and confirmation. Purchase reminders stay todos even when they mention quantities; tickets, hotels, services and subscriptions are actions, not stocked physical inventory.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "planned": {
+          "type": "string",
+          "description": "YYYY-MM-DD using the current runtime calendar; choose the nearest future occurrence for an ambiguous month/day. Omitted means the logged tool-call date."
+        },
+        "plannedTime": {
+          "type": "string",
+          "description": "HH:mm local planned clock; defaults to 09:00."
+        },
+        "note": {
+          "type": "string",
+          "description": "Extra details; do not repeat the planned date or time."
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  }
+]

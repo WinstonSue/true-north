@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-expense-agent/README.md
+/:
+  en: 8453f298a96f45fb
+  zh: 45d3bdf92cedc14b
+/deepseek-ai-dsh-true-north-expense-agent:
+  en: ce31caf566cfe0f9
+  zh: 1692a3eede48f904
+/deepseek-ai-dsh-true-north-expense-agent/summary:
+  en: aa50f4ad370e84c7
+  zh: b12b68b96f2b3b9d
+/deepseek-ai-dsh-true-north-expense-agent/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 5acc0d3807846b6e
+/deepseek-ai-dsh-true-north-expense-agent/use-this-package:
+  en: 19bf9cd5dfaf3f56
+  zh: 16aded0230cb3ac1
+/deepseek-ai-dsh-true-north-expense-agent/understand-the-implementation:
+  en: 4034c6f8a491a326
+  zh: 16ef223d7f46eb19
+/deepseek-ai-dsh-true-north-expense-agent/further-exploration:
+  en: 7d7b6e29995b109a
+  zh: 14de6218222cec08
+/deepseek-ai-dsh-true-north-expense-agent/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-true-north-expense-agent/model-experience/tools-and-results:
+  en: 49187ad229f7a952
+  zh: 4da6fd8796177c94
+/deepseek-ai-dsh-true-north-expense-agent/model-experience/tools-and-results/what-the-model-sees:
+  en: a2a16c9ba87e0fec
+  zh: 0ee626e51c9e5613
+/deepseek-ai-dsh-true-north-expense-agent/model-experience/tools-and-results/token-effect:
+  en: 8cd17ac737d83c3a
+  zh: 032f3da3aed379e2
+/deepseek-ai-dsh-true-north-expense-agent/model-experience/tools-and-results/kv-cache-effect:
+  en: f61f7e71b22805c0
+  zh: 076dc0b22446f8d5
+/deepseek-ai-dsh-true-north-expense-agent/known-limitations-and-deferred-work:
+  en: c697cecff31f9e65
+  zh: ddeff35ff0bb526d
+/deepseek-ai-dsh-true-north-expense-agent/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

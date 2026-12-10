@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/README.md
+/:
+  en: e21799628c2c0d73
+  zh: 9fcf82593b431e14
+/true-north:
+  en: e77f97c66f55b3d0
+  zh: d2d5179c014ae173
+/true-north/summary:
+  en: c45e756bb4d4f23c
+  zh: 86f0a5c39d242b77
+/true-north/table-of-contents:
+  en: 1eb35b015a6c423f
+  zh: 95941478062dcd8a
+/true-north/packages:
+  en: 1462a3c68a933016
+  zh: 4de93a71b00e866b
+/true-north/related-documentation:
+  en: afb9effe2e019a8d
+  zh: c713eea0514b2b30
+/true-north/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

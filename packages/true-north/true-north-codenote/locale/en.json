@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "CodeNote connection",
+    "description": "Discovers local CodeNote capabilities and submits projects through a compatible versioned adapter."
+  }
+}

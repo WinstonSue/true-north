@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-notification-delivery/README.md
+/:
+  en: d2e1e287d18b5408
+  zh: 749d87df9fd4a88b
+/deepseek-ai-dsh-true-north-notification-delivery:
+  en: fb0cb3f365afbb82
+  zh: cc72e7e5678fd784
+/deepseek-ai-dsh-true-north-notification-delivery/summary:
+  en: ba90237f58d46a87
+  zh: 996fab044fc007f2
+/deepseek-ai-dsh-true-north-notification-delivery/table-of-contents:
+  en: e6747830a09a09aa
+  zh: 08590556f0b20b8e
+/deepseek-ai-dsh-true-north-notification-delivery/use-this-package:
+  en: 459bb7faa02fa60e
+  zh: c041ea8db8ee3da5
+/deepseek-ai-dsh-true-north-notification-delivery/understand-the-implementation:
+  en: 36899f86b900c19f
+  zh: 2e94ac440fdf8d8e
+/deepseek-ai-dsh-true-north-notification-delivery/further-exploration:
+  en: 746730faa65f2e08
+  zh: d91f8d9fecb8f933
+/deepseek-ai-dsh-true-north-notification-delivery/model-experience:
+  en: cf9ee10d704eaaab
+  zh: 9c78edb6ba460c6a
+/deepseek-ai-dsh-true-north-notification-delivery/model-experience/kv-cache-effect:
+  en: ad0c4c90f53fbb1b
+  zh: 774d1237b3a33ec4
+/deepseek-ai-dsh-true-north-notification-delivery/known-limitations-and-deferred-work:
+  en: 62748d2715a40a50
+  zh: 329ed4cd33c448b2
+/deepseek-ai-dsh-true-north-notification-delivery/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

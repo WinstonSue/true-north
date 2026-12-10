@@ -1,0 +1,120 @@
+[
+  {
+    "name": "read_expenses",
+    "description": "Read personal income, expenses, category budgets or currency-separated totals. Continue with nextOffset; inspect oversized omitted records in the ledger.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "enum": [
+            "transactions",
+            "budgets",
+            "totals",
+            "categories"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter currency code, or unconfirmed for records without a currency; omit for all currencies."
+        },
+        "type": {
+          "type": "string",
+          "description": "Filter transactions and totals.",
+          "enum": [
+            "income",
+            "expense"
+          ]
+        },
+        "categories": {
+          "type": "array",
+          "description": "Category ids from a categories read; filters transactions and totals.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "description": "Match any listed tag in transactions and totals.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "from": {
+          "type": "string",
+          "description": "Inclusive YYYY-MM-DD in mainland-China calendar time; filters transactions and totals."
+        },
+        "to": {
+          "type": "string",
+          "description": "Inclusive YYYY-MM-DD in mainland-China calendar time; filters transactions and totals."
+        },
+        "query": {
+          "type": "string",
+          "description": "Search transaction descriptions, categories and tags."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result index; defaults to zero."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Records from 1 to 50; defaults to 50."
+        }
+      },
+      "required": [
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "suggest_transaction",
+    "description": "Propose an income or expense for user review and confirmation. Currency must come from explicit evidence; omit it when unknown so the user can select it.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short transaction description."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive amount in the stated currency, without conversion."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Explicit three-letter currency code; never infer it from language or location."
+        },
+        "transactionType": {
+          "type": "string",
+          "enum": [
+            "income",
+            "expense"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "description": "Category id from read_expenses, matching the transaction type."
+        },
+        "occurredAt": {
+          "type": "string",
+          "description": "ISO 8601 date and time with offset; omitted means proposal creation time."
+        },
+        "note": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "title",
+        "amount",
+        "transactionType",
+        "category"
+      ]
+    }
+  }
+]

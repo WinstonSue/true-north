@@ -1,0 +1,69 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../util/error"
+    },
+    {
+      "path": "../../util/values"
+    },
+    {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/session"
+    },
+    {
+      "path": "../../llm/llm"
+    },
+    {
+      "path": "../../core/tools"
+    },
+    {
+      "path": "../../api/session-controller/tsconfig.host.json"
+    },
+    {
+      "path": "../../schedule/schedule"
+    },
+    {
+      "path": "../true-north-workflow"
+    },
+    {
+      "path": "../true-north-notifications"
+    },
+    {
+      "path": "../true-north-codenote"
+    },
+    {
+      "path": "../true-north-notification-delivery"
+    },
+    {
+      "path": "../../host/webserver"
+    },
+    {
+      "path": "../../credentials/credentials"
+    },
+    {
+      "path": "../../session/session-projection"
+    }
+  ]
+}

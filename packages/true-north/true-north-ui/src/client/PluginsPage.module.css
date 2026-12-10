@@ -1,0 +1,212 @@
+.page {
+  --dsh-list-bleed: 12px;
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+}
+
+.pageScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  --dsh-scrollbar-width: 9px;
+  --dsh-scrollbar-thumb-border: 2px;
+}
+
+.pageContent {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px clamp(20px, 4vw, 40px) 48px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupTitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+  user-select: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--dsh-list-bleed));
+  margin-inline: calc(-1 * var(--dsh-list-bleed));
+  padding: 10px var(--dsh-list-bleed);
+  border: none;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms ease;
+}
+
+.row:active {
+  background: var(--dsw-alias-interactive-bg-active);
+}
+
+.row:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+.iconTile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-card-fill);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.iconTile[data-plugin='true-north-growth'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.iconTile[data-plugin='true-north-expense'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+  color: var(--dsw-alias-state-warn-label);
+}
+
+.iconTile[data-plugin='true-north-inventory'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 12%, transparent);
+  color: var(--dsw-alias-state-done-primary);
+}
+
+.iconTile[data-plugin='true-north-library'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.iconTile[data-plugin='true-north-travel'] {
+  background: color-mix(in srgb, var(--dsw-alias-canvas-kind-start) 12%, transparent);
+  color: var(--dsw-alias-canvas-kind-start);
+}
+
+.iconTile[data-plugin='true-north-accounts'] {
+  background: var(--dsw-alias-card-fill);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.rowBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rowTitleLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rowTitle {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+.builtinTag {
+  user-select: none;
+}
+
+.rowDescription {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--dsw-alias-label-caption);
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.backButton {
+  height: 28px;
+  margin-inline-start: -8px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .row:hover .chevron {
+    color: var(--dsw-alias-label-secondary);
+    transform: translateX(2px);
+  }
+
+  .backButton:hover:not(:disabled) {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+@media (max-width: 767px) {
+  .pageContent {
+    padding-inline: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .chevron {
+    transition: none;
+  }
+
+  @media (hover: hover) {
+    .row:hover .chevron {
+      transform: none;
+    }
+  }
+}

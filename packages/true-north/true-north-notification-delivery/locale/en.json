@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Notification delivery",
+    "description": "Records desktop and webhook delivery, retries and explicit reconciliation of unknown outcomes."
+  }
+}

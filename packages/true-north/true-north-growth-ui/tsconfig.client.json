@@ -1,0 +1,100 @@
+{
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../client/ui-renderer"
+    },
+    {
+      "path": "../../client/ui-primitives"
+    },
+    {
+      "path": "../../client/ui-sidebar"
+    },
+    {
+      "path": "../../client/ui-slots"
+    },
+    {
+      "path": "../../client/locale/tsconfig.client.json"
+    },
+    {
+      "path": "../../api/remotes/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/resources"
+    },
+    {
+      "path": "../../client/ui-layout"
+    },
+    {
+      "path": "../../typert/protocol"
+    },
+    {
+      "path": "../true-north-growth"
+    },
+    {
+      "path": "../true-north-business-ui"
+    },
+    {
+      "path": "../true-north-business"
+    },
+    {
+      "path": "../../client/ui-tool"
+    },
+    {
+      "path": "../../util/crypto"
+    },
+    {
+      "path": "../../util/values"
+    },
+    {
+      "path": "../true-north-ui"
+    },
+    {
+      "path": "../../client/store"
+    },
+    {
+      "path": "../../client/ui-sidebar-right"
+    },
+    {
+      "path": "../../client/ui-conversation/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/ui-chat/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/ui-session"
+    },
+    {
+      "path": "../../core/session"
+    },
+    {
+      "path": "../../client/ui-workspace"
+    },
+    {
+      "path": "../true-north-workflow"
+    },
+    {
+      "path": "../true-north-workflow-ui"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    }
+  ],
+  "exclude": [
+    "src/index.ts"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Benachrichtigungszustellung",
+    "description": "Protokolliert Desktop- und Webhook-Zustellungen, Wiederholungsversuche und die ausdrückliche Klärung unbekannter Ergebnisse."
+  }
+}

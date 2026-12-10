@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-workflow-agent/README.md
+/:
+  en: 2774f87c86cde889
+  zh: 69d44ecae0a2c19e
+/deepseek-ai-dsh-true-north-workflow-agent:
+  en: 964a65651af25a75
+  zh: 2ea991a9930f1c62
+/deepseek-ai-dsh-true-north-workflow-agent/summary:
+  en: 9481274023005778
+  zh: a2ccad4f091c0063
+/deepseek-ai-dsh-true-north-workflow-agent/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 1db86285abf6c499
+/deepseek-ai-dsh-true-north-workflow-agent/use-this-package:
+  en: 0de33a175ad26dca
+  zh: 7dc0c7e4e8557b07
+/deepseek-ai-dsh-true-north-workflow-agent/understand-the-implementation:
+  en: bd062dd803fbc202
+  zh: 94d2ef6ae995125d
+/deepseek-ai-dsh-true-north-workflow-agent/further-exploration:
+  en: c9ffa13200d4e0bb
+  zh: b4bf6ce005cae5bc
+/deepseek-ai-dsh-true-north-workflow-agent/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-true-north-workflow-agent/model-experience/tools-and-results:
+  en: 49187ad229f7a952
+  zh: 4da6fd8796177c94
+/deepseek-ai-dsh-true-north-workflow-agent/model-experience/tools-and-results/what-the-model-sees:
+  en: 762deda395e8d939
+  zh: 44c2b5758c224222
+/deepseek-ai-dsh-true-north-workflow-agent/model-experience/tools-and-results/token-effect:
+  en: 0adca346be633700
+  zh: 0d0a900bdc0e9483
+/deepseek-ai-dsh-true-north-workflow-agent/model-experience/tools-and-results/kv-cache-effect:
+  en: 3a49b580da7bdba8
+  zh: 076391b4381213db
+/deepseek-ai-dsh-true-north-workflow-agent/known-limitations-and-deferred-work:
+  en: 713fd589d59f0720
+  zh: ae04114612a4c2d9
+/deepseek-ai-dsh-true-north-workflow-agent/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-travel/README.md
+/:
+  en: 8e9e57f063b6c07d
+  zh: 066deab9e64072f4
+/deepseek-ai-dsh-true-north-travel:
+  en: fe7674ac85943070
+  zh: b39bb3ee6797aedb
+/deepseek-ai-dsh-true-north-travel/summary:
+  en: b21ec16c42641534
+  zh: 61e75e38d69c4fdb
+/deepseek-ai-dsh-true-north-travel/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: ce40cab8e7534137
+/deepseek-ai-dsh-true-north-travel/use-this-package:
+  en: 2efc07c94c9fdbf6
+  zh: dd7a4245ffbce87f
+/deepseek-ai-dsh-true-north-travel/understand-the-implementation:
+  en: f9234c9e08897b10
+  zh: 1ea97aa1afc50dc0
+/deepseek-ai-dsh-true-north-travel/further-exploration:
+  en: 6dc5d9b0d5261f92
+  zh: 11050b9a7f277a10
+/deepseek-ai-dsh-true-north-travel/model-experience:
+  en: 3e74a8eb207c3b40
+  zh: 0f282c90a9bf1b66
+/deepseek-ai-dsh-true-north-travel/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 4f8a6ec170ebbfb6
+/deepseek-ai-dsh-true-north-travel/known-limitations-and-deferred-work:
+  en: 26a3ed20e5fcaaed
+  zh: 97bfbcac9acb2d18
+/deepseek-ai-dsh-true-north-travel/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

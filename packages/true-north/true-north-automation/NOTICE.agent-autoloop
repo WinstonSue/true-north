@@ -1,0 +1,25 @@
+Upstream source and license
+
+Project: agent-autoloop
+Repository: https://github.com/KKKKhazix/agent-autoloop
+Revision: 9e424ebbcefd36fd0c723e41d6319c5768f97c28
+Copyright (c) 2026 数字生命卡兹克
+License: MIT; the complete upstream text is preserved in LICENSE.agent-autoloop.
+
+Reviewed source and test references at this revision:
+
+- kernel/decide.ts: source-event deduplication, pending-matter coalescing,
+  question answers, keyed review appointments and inherited event depth.
+  https://github.com/KKKKhazix/agent-autoloop/blob/9e424ebbcefd36fd0c723e41d6319c5768f97c28/kernel/decide.ts
+- kernel/due.ts: deadlines for scheduled review work.
+  https://github.com/KKKKhazix/agent-autoloop/blob/9e424ebbcefd36fd0c723e41d6319c5768f97c28/kernel/due.ts
+- tests/events.test.ts: event admission and pending-work behavior.
+  https://github.com/KKKKhazix/agent-autoloop/blob/9e424ebbcefd36fd0c723e41d6319c5768f97c28/tests/events.test.ts
+- tests/hops.test.ts: event-depth limits and preserving the source chain through
+  answers and timers.
+  https://github.com/KKKKhazix/agent-autoloop/blob/9e424ebbcefd36fd0c723e41d6319c5768f97c28/tests/hops.test.ts
+
+This package adapts business-event admission, question waiting, scheduled review
+and causal-ancestry mechanisms. Execution remains with native assistant/workflow
+providers and CodeNote. Autoloop's independent host, worker supervision, Agent
+adapters and installation/update system are not included.

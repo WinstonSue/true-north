@@ -1,0 +1,54 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../util/values"
+    },
+    {
+      "path": "../true-north-workflow"
+    },
+    {
+      "path": "../true-north-travel"
+    },
+    {
+      "path": "../true-north-growth"
+    },
+    {
+      "path": "../true-north-growth-workflow"
+    },
+    {
+      "path": "../true-north-expense"
+    },
+    {
+      "path": "../true-north-expense-workflow"
+    },
+    {
+      "path": "../../util/time"
+    },
+    {
+      "path": "../../test-support/loader-smoke"
+    },
+    {
+      "path": "../../boot/app-boot"
+    }
+  ]
+}

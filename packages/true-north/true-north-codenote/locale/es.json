@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Conexión con CodeNote",
+    "description": "Detecta las capacidades locales de CodeNote y envía solicitudes de proyectos mediante un adaptador compatible con versión definida."
+  }
+}

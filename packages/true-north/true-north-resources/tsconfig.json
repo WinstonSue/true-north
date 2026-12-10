@@ -1,0 +1,48 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../../mcp/mcp-resources"
+    },
+    {
+      "path": "../../core/tools"
+    },
+    {
+      "path": "../../util/error"
+    },
+    {
+      "path": "../../util/values"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../true-north-growth"
+    },
+    {
+      "path": "../true-north-expense"
+    },
+    {
+      "path": "../true-north-inventory"
+    },
+    {
+      "path": "../true-north-library"
+    },
+    {
+      "path": "../true-north-travel"
+    }
+  ]
+}

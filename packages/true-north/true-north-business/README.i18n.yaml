@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-business/README.md
+/:
+  en: 862f2621125d0955
+  zh: f713f71ba58db68f
+/deepseek-ai-dsh-true-north-business:
+  en: 27dcef0161b1cb5b
+  zh: 50a273fd1a85556e
+/deepseek-ai-dsh-true-north-business/summary:
+  en: 781b553da08902b3
+  zh: 1ff6115f41307ff9
+/deepseek-ai-dsh-true-north-business/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 5acc0d3807846b6e
+/deepseek-ai-dsh-true-north-business/use-this-package:
+  en: 805c7f53430d99b6
+  zh: 19f2456aaecbe744
+/deepseek-ai-dsh-true-north-business/understand-the-implementation:
+  en: aa10bfeac09b4ce1
+  zh: 897e2c5c422b1d65
+/deepseek-ai-dsh-true-north-business/further-exploration:
+  en: 85b0308d2563955c
+  zh: a5c7ad97f9f99e73
+/deepseek-ai-dsh-true-north-business/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-true-north-business/model-experience/user-action-status:
+  en: ebb5b10ec4b113b6
+  zh: cc3499ad0e10d3d8
+/deepseek-ai-dsh-true-north-business/model-experience/user-action-status/what-the-model-sees:
+  en: 6142ea2f6fbbe0ec
+  zh: 620cd1ee865dc03f
+/deepseek-ai-dsh-true-north-business/model-experience/user-action-status/token-effect:
+  en: 8e2228611d225a99
+  zh: 424469911ce0a196
+/deepseek-ai-dsh-true-north-business/model-experience/user-action-status/kv-cache-effect:
+  en: e901496ce7c4439f
+  zh: a77fd60aedeb1958
+/deepseek-ai-dsh-true-north-business/known-limitations-and-deferred-work:
+  en: e51ba3f0af8ccd52
+  zh: 9d93ca617a008bae
+/deepseek-ai-dsh-true-north-business/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: b018a7d643af1aa6

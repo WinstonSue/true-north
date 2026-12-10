@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-inventory-agent/README.md
+/:
+  en: e3716520b53fef78
+  zh: 4b9a0836f57cafc9
+/deepseek-ai-dsh-true-north-inventory-agent:
+  en: 47753994e5136019
+  zh: 339c4311e500f256
+/deepseek-ai-dsh-true-north-inventory-agent/summary:
+  en: f850d8787334b8a0
+  zh: 170253885f245a04
+/deepseek-ai-dsh-true-north-inventory-agent/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 5acc0d3807846b6e
+/deepseek-ai-dsh-true-north-inventory-agent/use-this-package:
+  en: 056d3362499cf85a
+  zh: dfdb35f76ef9eb45
+/deepseek-ai-dsh-true-north-inventory-agent/understand-the-implementation:
+  en: e182d142694d6d6d
+  zh: eeec965e5b696933
+/deepseek-ai-dsh-true-north-inventory-agent/further-exploration:
+  en: f0553902fb177345
+  zh: 0a9239a6b4b6e4e3
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/tool-schemas:
+  en: 3039bc5e7a796b21
+  zh: 6b7a9eaf69c9ea53
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/tool-schemas/what-the-model-sees:
+  en: f3184b38b6a08a23
+  zh: fd2e4a7c3f9c2183
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/tool-schemas/token-effect:
+  en: 79ae9e70ac5c3944
+  zh: a3718ef7fa2fa47b
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/tool-schemas/kv-cache-effect:
+  en: e901496ce7c4439f
+  zh: a77fd60aedeb1958
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/suggestion-results:
+  en: bfe610e7024155d8
+  zh: c8930d072bc8244a
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/suggestion-results/what-the-model-sees:
+  en: 6c6115f2f52b3591
+  zh: 77b964101ef92985
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/suggestion-results/token-effect:
+  en: d625d122cad3785a
+  zh: b7f346185119ff1f
+/deepseek-ai-dsh-true-north-inventory-agent/model-experience/suggestion-results/kv-cache-effect:
+  en: e901496ce7c4439f
+  zh: a77fd60aedeb1958
+/deepseek-ai-dsh-true-north-inventory-agent/known-limitations-and-deferred-work:
+  en: d8bc5d753bfeee22
+  zh: 22610373c2334b6d
+/deepseek-ai-dsh-true-north-inventory-agent/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: b018a7d643af1aa6

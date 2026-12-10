@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-library/README.md
+/:
+  en: 6d79e86c7e44b2db
+  zh: c2d6ba81e499eab1
+/deepseek-ai-dsh-true-north-library:
+  en: 01f76abf4c2d0862
+  zh: 86aa3b1805b4a928
+/deepseek-ai-dsh-true-north-library/summary:
+  en: ffafebefd1a33ef8
+  zh: 4bd72e17e351ab63
+/deepseek-ai-dsh-true-north-library/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 5acc0d3807846b6e
+/deepseek-ai-dsh-true-north-library/use-this-package:
+  en: 849cb06ae819fedf
+  zh: 9d84fc2afdfbb140
+/deepseek-ai-dsh-true-north-library/understand-the-implementation:
+  en: d3bf280d252d9465
+  zh: 937e71f9497d1195
+/deepseek-ai-dsh-true-north-library/further-exploration:
+  en: a651bdb3951a9c9b
+  zh: cc48810bd08b240d
+/deepseek-ai-dsh-true-north-library/model-experience:
+  en: 3e74a8eb207c3b40
+  zh: 2e6aff429f8cc884
+/deepseek-ai-dsh-true-north-library/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 4f8a6ec170ebbfb6
+/deepseek-ai-dsh-true-north-library/known-limitations-and-deferred-work:
+  en: 0f3d43d4b398f4c5
+  zh: fb6dfe143eca3a09
+/deepseek-ai-dsh-true-north-library/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6
