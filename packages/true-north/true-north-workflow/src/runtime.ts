@@ -52,8 +52,9 @@ export class WorkflowRuntime {
     readonly config: WorkflowRuntimeConfig,
     private readonly changed: () => void,
     private readonly report: (error: unknown) => void,
+    serialize?: <T>(work: () => Promise<T>) => Promise<T>,
   ) {
-    this.db = new WorkflowDatabase(config.databasePath, changed)
+    this.db = new WorkflowDatabase(config.databasePath, changed, serialize)
     this.registry = new WorkflowRegistry(report)
     this.definitions = new WorkflowDefinitions(this.db, this.registry)
     this.attempts = new WorkflowAttempts(

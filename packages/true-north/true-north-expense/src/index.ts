@@ -78,7 +78,10 @@ export interface Config {
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    /** Personal money records, budgets and explicitly reviewed imports. */ trueNorthExpense: TrueNorthExpense
+    /** Personal money records, budgets and explicitly reviewed imports. */
+    trueNorthExpense: TrueNorthExpense
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
   }
 }
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -190,25 +193,47 @@ export class TrueNorthExpense extends TypertRemoteService {
     })
   }
 
+  private withDbLock<T>(work: () => Promise<T>): Promise<T> {
+    const lock = this.ctx.get('trueNorthSqliteLock')
+    return lock ? lock.serialize(this.config.databasePath, work) : work()
+  }
+
   /** Initialize only the fresh schema; unsupported generations stop startup. */
   async [Service.init](): Promise<void> {
     try {
-      await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
-      await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
-      if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
-      await this.database.initialize()
-      await this.database.query('PRAGMA journal_mode = WAL')
-      await this.database.query('PRAGMA foreign_keys = ON')
-      await this.database.query('PRAGMA busy_timeout = 5000')
-      await this.database.query('PRAGMA synchronous = NORMAL')
-      const rows: { user_version: number }[] = await this.database.query('PRAGMA user_version')
-      const version = rows[0]?.user_version
-      if (version === 2) { this.startMonthNotifications(); return }
-      if (version !== 0 && version !== 1)
-        throw new RemoteError('expense/schema-version', 'Expense database uses an unsupported schema version', {})
-      await this.database.transaction(async (manager) => {
-        for (const sql of version === 0 ? EXPENSE_SCHEMA_SQL : EXPENSE_EVENT_SCHEMA_SQL) await manager.query(sql)
-        await manager.query('PRAGMA user_version = 2')
+      await this.withDbLock(async () => {
+        await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+        await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+        if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
+        await this.database.initialize()
+        await this.database.query('PRAGMA busy_timeout = 5000')
+        await this.database.query('PRAGMA journal_mode = WAL')
+        await this.database.query('PRAGMA foreign_keys = ON')
+        await this.database.query('PRAGMA synchronous = NORMAL')
+        let shared = false
+        const rows: { user_version: number }[] = await this.database.query('PRAGMA user_version')
+        let version = rows[0]?.user_version
+        const metaTables: { name: string }[] = await this.database.query(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'true_north_domain_meta'",
+        )
+        if (metaTables.length) {
+          const metaRows: { domain: string; version: number }[] = await this.database.query(
+            'SELECT domain, version FROM true_north_domain_meta',
+          )
+          shared = metaRows.some(row => row.domain !== 'expense')
+          if (shared) version = metaRows.find(row => row.domain === 'expense')?.version ?? 0
+        }
+        if (version === 2) return
+        if (version !== 0 && version !== 1)
+          throw new RemoteError('expense/schema-version', 'Expense database uses an unsupported schema version', {})
+        await this.database.transaction(async (manager) => {
+          await manager.query(
+            'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+          )
+          for (const sql of version === 0 ? EXPENSE_SCHEMA_SQL : EXPENSE_EVENT_SCHEMA_SQL) await manager.query(sql)
+          await manager.query("INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('expense', 2)")
+          if (!shared) await manager.query('PRAGMA user_version = 2')
+        })
       })
       this.startMonthNotifications()
     } catch (error) {
@@ -240,7 +265,7 @@ export class TrueNorthExpense extends TypertRemoteService {
       return Promise.reject(new RemoteError('expense/closed', 'Expense service is stopping', {}))
     const result = this.operations.then(async () => {
       try {
-        return await work()
+        return await this.withDbLock(work)
       } catch (error) {
         if (remoteErrorOf(error)) throw error
         throw new RemoteError(

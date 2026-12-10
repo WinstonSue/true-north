@@ -54,6 +54,8 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Bookmarks, nested folders, managed documents and durable mutation receipts. */
     trueNorthLibrary: TrueNorthLibrary
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
   }
 }
 
@@ -168,28 +170,51 @@ export class TrueNorthLibrary extends TypertRemoteService {
     )
   }
 
+  private withDbLock<V>(work: () => Promise<V>): Promise<V> {
+    const lock = this.ctx.get('trueNorthSqliteLock')
+    return lock ? lock.serialize(this.config.databasePath, work) : work()
+  }
+
   /** Initialize the fresh schema and reject future storage generations before exposing operations. */
   async [Service.init](): Promise<void> {
     try {
-      await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
-      await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
-      if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
-      await this.database.initialize()
-      await this.database.query('PRAGMA journal_mode = WAL')
-      await this.database.query('PRAGMA foreign_keys = ON')
-      await this.database.query('PRAGMA busy_timeout = 5000')
-      await this.database.query('PRAGMA synchronous = NORMAL')
-      const current: unknown = await this.database.query('PRAGMA user_version')
-      const version = z.array(z.object({ user_version: z.number().int() })).parse(current)[0]?.user_version
-      if (version !== LIBRARY_SCHEMA_VERSION) {
-        if (version !== 0 && version !== 1)
-          throw new RemoteError('library/storage', 'Library database uses an unsupported schema version', {})
-        await this.database.transaction(async (manager) => {
-          if (version === 0) for (const sql of LIBRARY_SCHEMA_SQL) await manager.query(sql)
-          await manager.query(`PRAGMA user_version = ${LIBRARY_SCHEMA_VERSION}`)
-        })
-      }
-      await this.database.query('CREATE INDEX IF NOT EXISTS library_event_delivered ON library_event(delivered)')
+      await this.withDbLock(async () => {
+        await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+        await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+        if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
+        await this.database.initialize()
+        await this.database.query('PRAGMA busy_timeout = 5000')
+        await this.database.query('PRAGMA journal_mode = WAL')
+        await this.database.query('PRAGMA foreign_keys = ON')
+        await this.database.query('PRAGMA synchronous = NORMAL')
+        let shared = false
+        const current: unknown = await this.database.query('PRAGMA user_version')
+        let version = z.array(z.object({ user_version: z.number().int() })).parse(current)[0]?.user_version
+        const metaTables: unknown = await this.database.query(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'true_north_domain_meta'",
+        )
+        if (z.array(z.object({ name: z.string() })).parse(metaTables).length) {
+          const rawMeta: unknown = await this.database.query('SELECT domain, version FROM true_north_domain_meta')
+          const metaRows = z.array(z.object({ domain: z.string(), version: z.number().int() })).parse(rawMeta)
+          shared = metaRows.some(row => row.domain !== 'library')
+          if (shared) version = metaRows.find(row => row.domain === 'library')?.version ?? 0
+        }
+        if (version !== LIBRARY_SCHEMA_VERSION) {
+          if (version !== 0 && version !== 1)
+            throw new RemoteError('library/storage', 'Library database uses an unsupported schema version', {})
+          await this.database.transaction(async (manager) => {
+            await manager.query(
+              'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+            )
+            if (version === 0) for (const sql of LIBRARY_SCHEMA_SQL) await manager.query(sql)
+            await manager.query(
+              `INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('library', ${LIBRARY_SCHEMA_VERSION})`,
+            )
+            if (!shared) await manager.query(`PRAGMA user_version = ${LIBRARY_SCHEMA_VERSION}`)
+          })
+        }
+        await this.database.query('CREATE INDEX IF NOT EXISTS library_event_delivered ON library_event(delivered)')
+      })
       try {
         await this.synchronizeDocuments()
       } catch (error) {
@@ -577,7 +602,7 @@ export class TrueNorthLibrary extends TypertRemoteService {
       return Promise.reject(new RemoteError('library/unavailable', 'Library service is stopping', {}))
     const admitted = this.operations.then(async () => {
       try {
-        return await operation()
+        return await this.withDbLock(operation)
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') throw error
         if (remoteErrorOf(error)) throw error

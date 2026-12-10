@@ -836,20 +836,15 @@ export class WorkflowInstances {
           const expectedRevision =
             input.expectedRevision ?? (ticket.result.status === 'conflict' ? ticket.result.actualRevision : undefined)
           if (!expectedRevision) return { result: reject('An explicitly reviewed resource revision is required') }
-          const pinnedSchema = plan.pins.commands[ticket.commandId]?.inputSchema
-          const revProp =
-            pinnedSchema && typeof pinnedSchema === 'object' && 'properties' in pinnedSchema && pinnedSchema.properties && typeof pinnedSchema.properties === 'object'
-              ? (pinnedSchema.properties as Record<string, unknown>).expectedRevision
-              : undefined
-          const expectsNumber =
-            !!revProp &&
-            typeof revProp === 'object' &&
-            (('type' in revProp && (revProp.type === 'number' || revProp.type === 'integer')) ||
-              ('anyOf' in revProp &&
-                Array.isArray(revProp.anyOf) &&
-                revProp.anyOf.some(
-                  branch => !!branch && typeof branch === 'object' && 'type' in branch && (branch.type === 'number' || branch.type === 'integer'),
-                )))
+          const isRecord = (value: unknown): value is Record<string, unknown> =>
+            typeof value === 'object' && value !== null && !Array.isArray(value)
+          const isNumericSchema = (schemaNode: unknown): boolean =>
+            isRecord(schemaNode) && (schemaNode.type === 'number' || schemaNode.type === 'integer')
+          const pinnedSchema: unknown = plan.pins.commands[ticket.commandId]?.inputSchema
+          const properties = isRecord(pinnedSchema) ? pinnedSchema.properties : undefined
+          const revProp = isRecord(properties) ? properties.expectedRevision : undefined
+          const anyOf = isRecord(revProp) ? revProp.anyOf : undefined
+          const expectsNumber = isNumericSchema(revProp) || (Array.isArray(anyOf) && anyOf.some(isNumericSchema))
           const normalizedRevision =
             expectsNumber && /^\d+$/.test(expectedRevision) ? Number(expectedRevision) : expectedRevision
           const fields = {

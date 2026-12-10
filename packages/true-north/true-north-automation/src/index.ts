@@ -50,7 +50,12 @@ export interface Config {
   notificationRetryDelayMs: number
 }
 declare module '@deepseek-ai/cordis' {
-  interface Context { /** Durable personal business rules and project request references. */ trueNorthAutomation: TrueNorthAutomation }
+  interface Context {
+    /** Durable personal business rules and project request references. */
+    trueNorthAutomation: TrueNorthAutomation
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
+  }
 }
 
 /**
@@ -90,7 +95,10 @@ export class TrueNorthAutomation extends TypertRemoteService {
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'trueNorthAutomation')
     this.changes.setMaxListeners(0)
-    this.db = new AutomationDatabase(config.databasePath)
+    this.db = new AutomationDatabase(config.databasePath, (work) => {
+      const lock = this.ctx.get('trueNorthSqliteLock')
+      return lock ? lock.serialize(config.databasePath, work) : work()
+    })
     ctx.effect(() => () => this.shutdown(), 'automation: stop, drain accepted execution and close storage')
   }
 
@@ -839,8 +847,7 @@ export class TrueNorthAutomation extends TypertRemoteService {
       const current = await this.operation(operation.id)
       if (!current) return
       operation = current
-      if (terminal(operation.status) || operation.status === 'pending' ||
-        operation.status === 'waiting_answer' || operation.status === 'waiting_recheck') return
+      if (!isActiveExecutionStatus(operation.status)) return
       signal.throwIfAborted()
       if (operation.status === 'cancel_pending') {
         if (!operation.execution) return
@@ -848,38 +855,91 @@ export class TrueNorthAutomation extends TypertRemoteService {
       }
       const observed = await executor.observe(operation, signal)
       signal.throwIfAborted()
-      await this.db.transaction(async (tx) => {
-        const current = await tx.get('operation', operation.id)
-        if (!current || signal.aborted || current.attempt !== operation.attempt || current.status === 'pending' ||
-          terminal(current.status) || current.status === 'waiting_answer' || current.status === 'waiting_recheck') return
-        if (observed.status === 'completed') {
-          this.bounded(observed)
-          validateOutput(current.rule.outputSchema, observed.output)
-          await tx.put('operation', current.id, { ...current, status: 'completed', output: observed.output, summary: observed.summary,
-            executionStatus: 'completed', waitingReason: current.status === 'cancel_pending' ? 'Execution finished before cancellation was confirmed.' : null, updatedAt: new Date().toISOString() })
-        } else if (observed.status === 'pending') {
-          if (current.status !== 'cancel_pending') await tx.put('operation', current.id, { ...current, status: current.rule.action.kind === 'assistant' ? 'running' : 'waiting_external', waitingReason: observed.reason ?? null })
-        } else await tx.put('operation', current.id, { ...current,
-          status: observed.status === 'unknown'
-            ? (current.status === 'cancel_pending' ? 'cancel_pending' : 'result_unknown')
-            : observed.status,
-          executionStatus: observed.status, problem: observed.reason, updatedAt: new Date().toISOString() })
-      })
+      await this.settleObservedOperation(operation, observed, signal)
       this.changes.emit('changed')
     } catch (error) {
       if (signal.aborted) return
-      await this.db.transaction(async (tx) => {
-        const current = await tx.get('operation', operation.id)
-        if (!current || current.attempt !== operation.attempt || current.status === 'pending' ||
-          terminal(current.status) || current.status === 'waiting_answer' || current.status === 'waiting_recheck') return
-        await tx.put('operation', current.id, { ...current,
-          status: current.status === 'cancel_pending' ? 'cancel_pending'
-            : error instanceof AutomationError && error.code === 'AUTOMATION_CONFIGURATION' ? 'blocked' : 'result_unknown',
-          executionStatus: error instanceof AutomationError && error.code === 'AUTOMATION_CONFIGURATION' ? 'configuration_blocked' : 'unknown',
-          problem: error instanceof Error ? error.message : String(error), updatedAt: new Date().toISOString() })
-      })
+      await this.settleFailedOperation(operation, error)
       this.changes.emit('changed')
     }
   }
+
+  private async settleObservedOperation(
+    operation: T.AutomationOperation,
+    observed: Awaited<ReturnType<T.AutomationExecutor['observe']>>,
+    signal: AbortSignal,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const current = await tx.get('operation', operation.id)
+      if (!current || signal.aborted || current.attempt !== operation.attempt) return
+      if (!isActiveExecutionStatus(current.status)) return
+      const now = new Date().toISOString()
+      if (observed.status === 'completed') {
+        this.bounded(observed)
+        validateOutput(current.rule.outputSchema, observed.output)
+        const waitingReason = current.status === 'cancel_pending'
+          ? 'Execution finished before cancellation was confirmed.'
+          : null
+        await tx.put('operation', current.id, {
+          ...current,
+          status: 'completed',
+          output: observed.output,
+          summary: observed.summary,
+          executionStatus: 'completed',
+          waitingReason,
+          updatedAt: now,
+        })
+        return
+      }
+      if (observed.status === 'pending') {
+        if (current.status === 'cancel_pending') return
+        const nextStatus = current.rule.action.kind === 'assistant' ? 'running' : 'waiting_external'
+        await tx.put('operation', current.id, {
+          ...current,
+          status: nextStatus,
+          waitingReason: observed.reason ?? null,
+        })
+        return
+      }
+      const nextStatus = observed.status === 'unknown'
+        ? (current.status === 'cancel_pending' ? 'cancel_pending' : 'result_unknown')
+        : observed.status
+      await tx.put('operation', current.id, {
+        ...current,
+        status: nextStatus,
+        executionStatus: observed.status,
+        problem: observed.reason,
+        updatedAt: now,
+      })
+    })
+  }
+
+  private async settleFailedOperation(operation: T.AutomationOperation, error: unknown): Promise<void> {
+    const isConfigBlocked = error instanceof AutomationError && error.code === 'AUTOMATION_CONFIGURATION'
+    const problem = error instanceof Error ? error.message : String(error)
+    await this.db.transaction(async (tx) => {
+      const current = await tx.get('operation', operation.id)
+      if (!current || current.attempt !== operation.attempt || !isActiveExecutionStatus(current.status)) return
+      const nextStatus = current.status === 'cancel_pending'
+        ? 'cancel_pending'
+        : isConfigBlocked
+          ? 'blocked'
+          : 'result_unknown'
+      await tx.put('operation', current.id, {
+        ...current,
+        status: nextStatus,
+        executionStatus: isConfigBlocked ? 'configuration_blocked' : 'unknown',
+        problem,
+        updatedAt: new Date().toISOString(),
+      })
+    })
+  }
+}
+
+function isActiveExecutionStatus(status: T.AutomationOperation['status']): boolean {
+  return !terminal(status)
+    && status !== 'pending'
+    && status !== 'waiting_answer'
+    && status !== 'waiting_recheck'
 }
 export default TrueNorthAutomation

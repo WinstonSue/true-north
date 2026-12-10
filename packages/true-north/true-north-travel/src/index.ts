@@ -23,6 +23,8 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Personal itineraries and reviewed travel business commands. */
     trueNorthTravel: TrueNorthTravel
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
   }
 }
 function hash(command: T.TravelCommand): string {
@@ -62,7 +64,10 @@ export class TrueNorthTravel extends TypertRemoteService {
     this.owner = ctx.fiber
     if (!isAbsolute(config.databasePath))
       throw new RemoteError('travel/configuration', 'Travel database path must be absolute', {})
-    this.store = new TravelStore(config.databasePath)
+    this.store = new TravelStore(config.databasePath, (work) => {
+      const lock = this.ctx.get('trueNorthSqliteLock')
+      return lock ? lock.serialize(config.databasePath, work) : work()
+    })
     ctx.effect(() => async () => {
       this.lifetime.abort()
       await this.operations

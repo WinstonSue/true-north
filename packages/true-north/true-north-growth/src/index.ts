@@ -58,6 +58,8 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Goals, tasks, habits, todos, recurring occurrences and focus records. */
     trueNorthGrowth: TrueNorthGrowth
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
   }
 }
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -199,40 +201,54 @@ export class TrueNorthGrowth extends TypertRemoteService {
     )
   }
 
+  private withDbLock<R>(work: () => Promise<R>): Promise<R> {
+    const lock = this.ctx.get('trueNorthSqliteLock')
+    return lock ? lock.serialize(this.config.databasePath, work) : work()
+  }
+
   /** Initialize the fresh schema before accepting domain operations. */
   async [Service.init](): Promise<void> {
-    await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
-    await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
-    if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
-    await this.database.initialize()
-    await this.database.query('PRAGMA journal_mode = WAL')
-    await this.database.query('PRAGMA foreign_keys = ON')
-    await this.database.query('PRAGMA busy_timeout = 5000')
-    await this.database.query('PRAGMA synchronous = NORMAL')
-    const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
-    const version = versions[0]?.user_version
-    if (version === 3) {
-      this.startConsumers()
-      return
-    }
-    if (version !== 0 && version !== 1 && version !== 2)
-      throw new RemoteError('growth/schema-version', 'Growth database schema version is unsupported.', {})
-    if (version === 0) {
-      const tables: { name: string }[] = await this.database.query(
+    await this.withDbLock(async () => {
+      await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+      await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+      if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
+      await this.database.initialize()
+      await this.database.query('PRAGMA busy_timeout = 5000')
+      await this.database.query('PRAGMA journal_mode = WAL')
+      await this.database.query('PRAGMA foreign_keys = ON')
+      await this.database.query('PRAGMA synchronous = NORMAL')
+      let shared = false
+      const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
+      let version = versions[0]?.user_version
+      const allTables: { name: string }[] = await this.database.query(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
       )
-      if (tables.length)
+      if (allTables.some(row => row.name === 'true_north_domain_meta')) {
+        const metaRows: { domain: string; version: number }[] = await this.database.query(
+          'SELECT domain, version FROM true_north_domain_meta',
+        )
+        shared = metaRows.some(row => row.domain !== 'growth')
+        if (shared) version = metaRows.find(row => row.domain === 'growth')?.version ?? 0
+      }
+      if (version === 3) return
+      if (version !== 0 && version !== 1 && version !== 2)
+        throw new RemoteError('growth/schema-version', 'Growth database schema version is unsupported.', {})
+      if (version === 0 && !shared && allTables.some(row => row.name !== 'true_north_domain_meta'))
         throw new RemoteError(
           'growth/configuration',
           'Growth requires a fresh product database; existing unrelated tables were found.',
           {},
         )
-    }
-    await this.database.transaction(async (manager) => {
-      if (version === 0) for (const sql of GROWTH_SCHEMA_SQL) await manager.query(sql)
-      if (version === 0 || version === 1) for (const sql of GROWTH_UNDO_SCHEMA_SQL) await manager.query(sql)
-      for (const sql of GROWTH_REMINDER_SCHEMA_SQL) await manager.query(sql)
-      await manager.query('PRAGMA user_version = 3')
+      await this.database.transaction(async (manager) => {
+        await manager.query(
+          'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+        )
+        if (version === 0) for (const sql of GROWTH_SCHEMA_SQL) await manager.query(sql)
+        if (version === 0 || version === 1) for (const sql of GROWTH_UNDO_SCHEMA_SQL) await manager.query(sql)
+        for (const sql of GROWTH_REMINDER_SCHEMA_SQL) await manager.query(sql)
+        await manager.query("INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('growth', 3)")
+        if (!shared) await manager.query('PRAGMA user_version = 3')
+      })
     })
     this.startConsumers()
   }
@@ -308,7 +324,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
   private run<R>(work: () => Promise<R>): Promise<R> {
     if (this.lifetime.signal.aborted)
       return Promise.reject(new RemoteError('growth/closed', 'Growth service is stopping.', {}))
-    const result = this.operations.then(work).catch((error: unknown) => {
+    const result = this.operations.then(() => this.withDbLock(work)).catch((error: unknown) => {
       if (remoteErrorOf(error)) throw error
       throw new RemoteError(
         'growth/storage',

@@ -31,6 +31,8 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Durable outbound notifications and explicit unknown-outcome recovery. */
     trueNorthNotificationDelivery: TrueNorthNotificationDelivery
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
   }
 }
 const nonempty = json.string().min(1)
@@ -135,54 +137,79 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
     )
   }
 
+  private withDbLock<R>(work: () => Promise<R>): Promise<R> {
+    const lock = this.ctx.get('trueNorthSqliteLock')
+    return lock ? lock.serialize(this.config.databasePath, work) : work()
+  }
+
   /** Open fresh storage and retain in-flight sends as unknown after a restart. */
   async [Service.init](): Promise<void> {
-    await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
-    await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
-    if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
-    await this.database.initialize()
-    await this.database.query('PRAGMA journal_mode = WAL')
-    await this.database.query('PRAGMA foreign_keys = ON')
-    await this.database.query('PRAGMA busy_timeout = 5000')
-    await this.database.query('PRAGMA synchronous = NORMAL')
-    const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
-    if (versions[0]?.user_version === 0) {
-      const tables: { name: string }[] = await this.database.query(
+    await this.withDbLock(async () => {
+      await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+      await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+      if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
+      await this.database.initialize()
+      await this.database.query('PRAGMA busy_timeout = 5000')
+      await this.database.query('PRAGMA journal_mode = WAL')
+      await this.database.query('PRAGMA foreign_keys = ON')
+      await this.database.query('PRAGMA synchronous = NORMAL')
+      let shared = false
+      const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
+      let version = versions[0]?.user_version
+      const allTables: { name: string }[] = await this.database.query(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
       )
-      if (tables.length)
+      if (allTables.some(row => row.name === 'true_north_domain_meta')) {
+        const metaRows: { domain: string; version: number }[] = await this.database.query(
+          'SELECT domain, version FROM true_north_domain_meta',
+        )
+        shared = metaRows.some(row => row.domain !== 'notification-delivery')
+        if (shared) version = metaRows.find(row => row.domain === 'notification-delivery')?.version ?? 0
+      }
+      if (version === 0) {
+        if (!shared && allTables.some(row => row.name !== 'true_north_domain_meta'))
+          throw new RemoteError(
+            'notification-delivery/configuration',
+            'Notification delivery requires a fresh independent SQLite database.',
+            {},
+          )
+        await this.database.transaction(async (manager) => {
+          await manager.query(
+            'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+          )
+          await manager.query('CREATE TABLE delivery_channel (id text PRIMARY KEY NOT NULL, payload text NOT NULL)')
+          await manager.query(
+            'CREATE TABLE delivery_job (id text PRIMARY KEY NOT NULL, channel_id text NOT NULL, subject_key text NOT NULL, '
+              + 'status text NOT NULL, due_at text NULL, payload text NOT NULL, channel text NOT NULL)',
+          )
+          await manager.query('CREATE INDEX delivery_due ON delivery_job (status, due_at)')
+          await manager.query(
+            'CREATE INDEX delivery_channel_subject_status ON delivery_job (channel_id, subject_key, status)',
+          )
+          await manager.query(
+            "INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('notification-delivery', 1)",
+          )
+          if (!shared) await manager.query('PRAGMA user_version = 1')
+        })
+      } else if (version !== 1)
         throw new RemoteError(
           'notification-delivery/configuration',
-          'Notification delivery requires a fresh independent SQLite database.',
+          'Notification delivery database generation is unsupported.',
           {},
         )
-      await this.database.transaction(async (manager) => {
-        await manager.query('CREATE TABLE delivery_channel (id text PRIMARY KEY NOT NULL, payload text NOT NULL)')
-        await manager.query(
-          'CREATE TABLE delivery_job (id text PRIMARY KEY NOT NULL, channel_id text NOT NULL, subject_key text NOT NULL, status text NOT NULL, due_at text NULL, payload text NOT NULL, channel text NOT NULL)',
-        )
-        await manager.query('CREATE INDEX delivery_due ON delivery_job (status, due_at)')
-        await manager.query('CREATE INDEX delivery_channel_subject_status ON delivery_job (channel_id, subject_key, status)')
-        await manager.query('PRAGMA user_version = 1')
-      })
-    } else if (versions[0]?.user_version !== 1)
-      throw new RemoteError(
-        'notification-delivery/configuration',
-        'Notification delivery database generation is unsupported.',
-        {},
+      await this.database.query(
+        'CREATE INDEX IF NOT EXISTS delivery_channel_subject_status ON delivery_job (channel_id, subject_key, status)',
       )
-    await this.database.query(
-      'CREATE INDEX IF NOT EXISTS delivery_channel_subject_status ON delivery_job (channel_id, subject_key, status)',
-    )
-    const interrupted: JobRow[] = await this.database.query("SELECT * FROM delivery_job WHERE status = 'sending'")
-    for (const row of interrupted)
-      await this.save({
-        ...recordSchema.parse(JSON.parse(row.payload)),
-        status: 'unknown',
-        reason: 'host-restarted-before-receipt',
-        nextAttemptAt: null,
-        updatedAt: new Date().toISOString(),
-      })
+      const interrupted: JobRow[] = await this.database.query("SELECT * FROM delivery_job WHERE status = 'sending'")
+      for (const row of interrupted)
+        await this.save({
+          ...recordSchema.parse(JSON.parse(row.payload)),
+          status: 'unknown',
+          reason: 'host-restarted-before-receipt',
+          nextAttemptAt: null,
+          updatedAt: new Date().toISOString(),
+        })
+    })
     this.ctx.effect(() => {
       const timer = setInterval(() => {
         void this.processPending().catch((error: unknown) => {
@@ -658,7 +685,7 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
     return this.enqueueWork(work)
   }
   private enqueueWork<R>(work: () => Promise<R>): Promise<R> {
-    const result = this.operations.then(work).catch((error: unknown) => {
+    const result = this.operations.then(() => this.withDbLock(work)).catch((error: unknown) => {
       if (remoteErrorOf(error)) throw error
       if (error instanceof json.ZodError || error instanceof TypeError)
         throw new RemoteError(

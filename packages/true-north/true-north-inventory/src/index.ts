@@ -49,6 +49,8 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Physical household stock and human-confirmed business commands. */
     trueNorthInventory: TrueNorthInventory
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
   }
 }
 
@@ -126,36 +128,60 @@ export class TrueNorthInventory extends TypertRemoteService {
     })
   }
 
+  private withDbLock<T>(work: () => Promise<T>): Promise<T> {
+    const lock = this.ctx.get('trueNorthSqliteLock')
+    return lock ? lock.serialize(this.config.databasePath, work) : work()
+  }
+
   /** Initialize native inventory storage and monotonically add receipt ownership to generation one. */
   async [Service.init](): Promise<void> {
-    await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
-    await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
-    if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
-    await this.database.initialize()
-    await this.database.query('PRAGMA journal_mode = WAL')
-    await this.database.query('PRAGMA foreign_keys = ON')
-    await this.database.query('PRAGMA busy_timeout = 5000')
-    await this.database.query('PRAGMA synchronous = NORMAL')
-    const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
-    const version = versions[0]?.user_version
-    if (version === INVENTORY_SCHEMA_VERSION) {
-      await this.database.query('CREATE INDEX IF NOT EXISTS inventory_event_delivered ON inventory_event(delivered)')
-      return
-    }
-    if (version !== 0 && version !== 1)
-      throw new RemoteError('inventory/schema-version', 'Inventory database uses an unsupported schema version', {})
-    await this.database.transaction(async (manager) => {
-      if (version === 0) for (const sql of INVENTORY_SCHEMA_SQL) await manager.query(sql)
-      for (const sql of INVENTORY_SCHEMA_V2_SQL) await manager.query(sql)
-      await manager.query('CREATE INDEX IF NOT EXISTS inventory_event_delivered ON inventory_event(delivered)')
-      await manager.query(`PRAGMA user_version = ${INVENTORY_SCHEMA_VERSION}`)
+    await this.withDbLock(async () => {
+      await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+      await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+      if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
+      await this.database.initialize()
+      await this.database.query('PRAGMA busy_timeout = 5000')
+      await this.database.query('PRAGMA journal_mode = WAL')
+      await this.database.query('PRAGMA foreign_keys = ON')
+      await this.database.query('PRAGMA synchronous = NORMAL')
+      let shared = false
+      const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
+      let version = versions[0]?.user_version
+      const metaTables: { name: string }[] = await this.database.query(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'true_north_domain_meta'",
+      )
+      if (metaTables.length) {
+        const metaRows: { domain: string; version: number }[] = await this.database.query(
+          'SELECT domain, version FROM true_north_domain_meta',
+        )
+        shared = metaRows.some(row => row.domain !== 'inventory')
+        if (shared) version = metaRows.find(row => row.domain === 'inventory')?.version ?? 0
+      }
+      if (version === INVENTORY_SCHEMA_VERSION) {
+        await this.database.query('CREATE INDEX IF NOT EXISTS inventory_event_delivered ON inventory_event(delivered)')
+        return
+      }
+      if (version !== 0 && version !== 1)
+        throw new RemoteError('inventory/schema-version', 'Inventory database uses an unsupported schema version', {})
+      await this.database.transaction(async (manager) => {
+        await manager.query(
+          'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+        )
+        if (version === 0) for (const sql of INVENTORY_SCHEMA_SQL) await manager.query(sql)
+        for (const sql of INVENTORY_SCHEMA_V2_SQL) await manager.query(sql)
+        await manager.query('CREATE INDEX IF NOT EXISTS inventory_event_delivered ON inventory_event(delivered)')
+        await manager.query(
+          `INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('inventory', ${INVENTORY_SCHEMA_VERSION})`,
+        )
+        if (!shared) await manager.query(`PRAGMA user_version = ${INVENTORY_SCHEMA_VERSION}`)
+      })
     })
   }
 
   private run<T>(work: () => Promise<T>): Promise<T> {
     if (this.lifetime.signal.aborted)
       return Promise.reject(new RemoteError('inventory/closed', 'Inventory service is stopping', {}))
-    const result = this.operations.then(work)
+    const result = this.operations.then(() => this.withDbLock(work))
     this.operations = result.then(
       () => {},
       () => {},

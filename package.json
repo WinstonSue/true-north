@@ -221,7 +221,8 @@
     "verify-product-use": "tsx scripts/verify-product-use.ts",
     "dev": "pnpm run dev:desktop",
     "start": "pnpm run start:desktop",
-    "test:product": "vitest run packages/true-north",
+    "test:product": "vitest run --maxWorkers=4 packages/true-north",
+    "check:product": "tsx scripts/run-gates.ts product",
     "dev:renderer": "tsx scripts/dev-renderer.ts --poll"
   },
   "devDependencies": {

@@ -25,7 +25,12 @@ export interface Config {
 }
 
 declare module '@deepseek-ai/cordis' {
-  interface Context { /** Persistent inbox and source-scoped notification delivery. */ trueNorthNotifications: TrueNorthNotifications }
+  interface Context {
+    /** Persistent inbox and source-scoped notification delivery. */
+    trueNorthNotifications: TrueNorthNotifications
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
+  }
 }
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
@@ -81,9 +86,14 @@ export class TrueNorthNotifications extends TypertRemoteService {
     ctx.effect(() => async () => { this.lifetime.abort(); await this.operations; if (this.database.isInitialized) await this.database.destroy() }, 'notifications: drain operations and close storage')
   }
 
+  private withDbLock<R>(work: () => Promise<R>): Promise<R> {
+    const lock = this.ctx.get('trueNorthSqliteLock')
+    return lock ? lock.serialize(this.config.databasePath, work) : work()
+  }
+
   /** Open only the current database generation or create a fresh one. */
   async [Service.init](): Promise<void> {
-    try { await this.openDatabase() }
+    try { await this.withDbLock(() => this.openDatabase()) }
     catch (error) {
       if (remoteErrorOf(error)) throw error
       throw new RemoteError('notifications/storage', 'Notification storage could not be opened.', {}, { cause: error })
@@ -95,21 +105,43 @@ export class TrueNorthNotifications extends TypertRemoteService {
     await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
     if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
     await this.database.initialize()
+    await this.database.query('PRAGMA busy_timeout = 5000')
     await this.database.query('PRAGMA journal_mode = WAL')
     await this.database.query('PRAGMA foreign_keys = ON')
-    await this.database.query('PRAGMA busy_timeout = 5000')
     await this.database.query('PRAGMA synchronous = NORMAL')
+    let shared = false
     const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
-    if (versions[0]?.user_version === 1) return
-    if (versions[0]?.user_version !== 0) throw new RemoteError('notifications/schema-version', 'Notification database generation is unsupported.', {})
-    const tables: { name: string }[] = await this.database.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
-    if (tables.length) throw new RemoteError('notifications/configuration', 'Notifications require a fresh independent database.', {})
-    await this.database.transaction(async (manager) => { for (const sql of NOTIFICATION_SCHEMA_SQL) await manager.query(sql); await manager.query('PRAGMA user_version = 1') })
+    let version = versions[0]?.user_version
+    const allTables: { name: string }[] = await this.database.query(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+    )
+    if (allTables.some(row => row.name === 'true_north_domain_meta')) {
+      const metaRows: { domain: string; version: number }[] = await this.database.query(
+        'SELECT domain, version FROM true_north_domain_meta',
+      )
+      shared = metaRows.some(row => row.domain !== 'notifications')
+      if (shared) version = metaRows.find(row => row.domain === 'notifications')?.version ?? 0
+    }
+    if (version === 1) return
+    if (version !== 0)
+      throw new RemoteError('notifications/schema-version', 'Notification database generation is unsupported.', {})
+    if (!shared && allTables.some(row => row.name !== 'true_north_domain_meta'))
+      throw new RemoteError('notifications/configuration', 'Notifications require a fresh independent database.', {})
+    await this.database.transaction(async (manager) => {
+      await manager.query(
+        'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+      )
+      for (const sql of NOTIFICATION_SCHEMA_SQL) await manager.query(sql)
+      await manager.query(
+        "INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('notifications', 1)",
+      )
+      if (!shared) await manager.query('PRAGMA user_version = 1')
+    })
   }
 
   private run<R>(work: () => Promise<R>): Promise<R> {
     if (this.lifetime.signal.aborted) return Promise.reject(new RemoteError('notifications/closed', 'The notification inbox is stopping.', {}))
-    const result = this.operations.then(work).catch((error: unknown) => {
+    const result = this.operations.then(() => this.withDbLock(work)).catch((error: unknown) => {
       if (remoteErrorOf(error)) throw error
       throw new RemoteError('notifications/storage', 'Notification storage could not confirm this operation. Retry with the unchanged identity.', {}, { cause: error })
     })

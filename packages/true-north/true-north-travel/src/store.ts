@@ -119,36 +119,61 @@ export class TravelTransaction {
 /** SQLite resource lifetime; the service owns admission, serialization and draining. */
 export class TravelStore {
   private readonly database: DataSource
-  constructor(private readonly path: string) {
+  constructor(
+    private readonly path: string,
+    private readonly serialize?: <T>(work: () => Promise<T>) => Promise<T>,
+  ) {
     this.database = new DataSource({ type: 'sqlite', database: path, entities: [], synchronize: false })
+  }
+  private withLock<T>(work: () => Promise<T>): Promise<T> {
+    return this.serialize ? this.serialize(work) : work()
   }
   /** Open only the product's new database and reject unknown schema generations. */
   async open(): Promise<void> {
-    await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
-    await open(this.path, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
-    if (process.platform !== 'win32') await chmod(this.path, 0o600).catch(() => undefined)
-    await this.database.initialize()
-    await this.database.query('PRAGMA journal_mode = WAL')
-    await this.database.query('PRAGMA foreign_keys = ON')
-    await this.database.query('PRAGMA busy_timeout = 5000')
-    await this.database.query('PRAGMA synchronous = NORMAL')
-    const versions: {
-      user_version: number
-    }[] = await this.database.query('PRAGMA user_version')
-    const version = versions[0]?.user_version
-    if (version === 1) {
-      await this.database.query('CREATE INDEX IF NOT EXISTS travel_event_delivered ON travel_event(delivered)')
-      return
-    }
-    if (version !== 0)
-      throw new RemoteError('travel/schema-version', 'Travel database uses an unsupported schema generation', {})
-    await this.database.transaction(async (manager) => {
-      await manager.query('CREATE TABLE travel_trip (id varchar PRIMARY KEY NOT NULL, value text NOT NULL)')
-      await manager.query('CREATE TABLE travel_receipt (id varchar PRIMARY KEY NOT NULL, input_hash varchar NOT NULL, value text NOT NULL)')
-
-      await manager.query('CREATE TABLE travel_event (id varchar PRIMARY KEY NOT NULL, value text NOT NULL, delivered integer NOT NULL DEFAULT 0 CHECK(delivered IN (0, 1)))')
-      await manager.query('CREATE INDEX IF NOT EXISTS travel_event_delivered ON travel_event(delivered)')
-      await manager.query('PRAGMA user_version = 1')
+    await this.withLock(async () => {
+      await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
+      await open(this.path, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+      if (process.platform !== 'win32') await chmod(this.path, 0o600).catch(() => undefined)
+      await this.database.initialize()
+      await this.database.query('PRAGMA busy_timeout = 5000')
+      await this.database.query('PRAGMA journal_mode = WAL')
+      await this.database.query('PRAGMA foreign_keys = ON')
+      await this.database.query('PRAGMA synchronous = NORMAL')
+      let shared = false
+      const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
+      let version = versions[0]?.user_version
+      const metaTables: { name: string }[] = await this.database.query(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'true_north_domain_meta'",
+      )
+      if (metaTables.length) {
+        const metaRows: { domain: string; version: number }[] = await this.database.query(
+          'SELECT domain, version FROM true_north_domain_meta',
+        )
+        shared = metaRows.some(row => row.domain !== 'travel')
+        if (shared) version = metaRows.find(row => row.domain === 'travel')?.version ?? 0
+      }
+      if (version === 1) {
+        await this.database.query('CREATE INDEX IF NOT EXISTS travel_event_delivered ON travel_event(delivered)')
+        return
+      }
+      if (version !== 0)
+        throw new RemoteError('travel/schema-version', 'Travel database uses an unsupported schema generation', {})
+      await this.database.transaction(async (manager) => {
+        await manager.query(
+          'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+        )
+        await manager.query('CREATE TABLE travel_trip (id varchar PRIMARY KEY NOT NULL, value text NOT NULL)')
+        await manager.query(
+          'CREATE TABLE travel_receipt (id varchar PRIMARY KEY NOT NULL, input_hash varchar NOT NULL, value text NOT NULL)',
+        )
+        await manager.query(
+          'CREATE TABLE travel_event (id varchar PRIMARY KEY NOT NULL, value text NOT NULL, '
+            + 'delivered integer NOT NULL DEFAULT 0 CHECK(delivered IN (0, 1)))',
+        )
+        await manager.query('CREATE INDEX IF NOT EXISTS travel_event_delivered ON travel_event(delivered)')
+        await manager.query("INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('travel', 1)")
+        if (!shared) await manager.query('PRAGMA user_version = 1')
+      })
     })
   }
   /**
@@ -157,7 +182,7 @@ export class TravelStore {
    * @returns its committed result.
    */
   transaction<T>(operation: (transaction: TravelTransaction) => Promise<T>): Promise<T> {
-    return this.database.transaction(manager => operation(new TravelTransaction(manager)))
+    return this.withLock(() => this.database.transaction(manager => operation(new TravelTransaction(manager))))
   }
   /** Close after the owning service has stopped admission and drained every admitted call. */
   async close(): Promise<void> {

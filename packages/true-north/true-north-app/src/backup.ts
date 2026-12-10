@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 /** Known True North SQLite database files under `<dshHome>/true-north`. */
 export const TRUE_NORTH_DATABASES = [
+  'true-north.sqlite',
   'accounts.sqlite',
   'automation.sqlite',
   'expense.sqlite',
@@ -154,6 +155,48 @@ export async function exportTrueNorthBackup(
   return manifest
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isBackupFileKind(value: unknown): value is BackupFileEntry['kind'] {
+  return value === 'sqlite' || value === 'document' || value === 'key'
+}
+
+function parseBackupManifest(raw: string): TrueNorthBackupManifest {
+  const parsed: unknown = JSON.parse(raw)
+  if (!isRecord(parsed)) {
+    throw new Error('Unsupported True North backup manifest format.')
+  }
+  const { version, createdAt, databases: rawDatabases, files: rawFiles } = parsed
+  if (
+    version !== 1
+    || typeof createdAt !== 'string'
+    || !Array.isArray(rawDatabases)
+    || !rawDatabases.every((item): item is string => typeof item === 'string')
+    || !Array.isArray(rawFiles)
+  ) {
+    throw new Error('Unsupported True North backup manifest format.')
+  }
+  const files: BackupFileEntry[] = []
+  for (const item of rawFiles) {
+    if (!isRecord(item)) {
+      throw new Error('Unsupported True North backup manifest entry.')
+    }
+    const { path, kind, bytes, sha256 } = item
+    if (
+      typeof path !== 'string'
+      || !isBackupFileKind(kind)
+      || typeof bytes !== 'number'
+      || typeof sha256 !== 'string'
+    ) {
+      throw new Error('Unsupported True North backup manifest entry.')
+    }
+    files.push({ path, kind, bytes, sha256 })
+  }
+  return { version: 1, createdAt, databases: rawDatabases, files }
+}
+
 /**
  * Verify every file listed in a True North backup manifest against its SHA-256 checksum.
  * @param backupDir - Absolute path to the backup directory containing `manifest.json`.
@@ -162,10 +205,7 @@ export async function exportTrueNorthBackup(
 export async function verifyTrueNorthBackup(backupDir: string): Promise<TrueNorthBackupManifest> {
   if (!isAbsolute(backupDir)) throw new Error('Backup directory path must be absolute.')
   const raw = await readFile(join(backupDir, 'manifest.json'), 'utf8')
-  const manifest = JSON.parse(raw) as TrueNorthBackupManifest
-  if (manifest.version !== 1 || !Array.isArray(manifest.files)) {
-    throw new Error('Unsupported True North backup manifest format.')
-  }
+  const manifest = parseBackupManifest(raw)
   const resolvedRoot = resolve(backupDir)
   for (const entry of manifest.files) {
     const candidate = resolve(resolvedRoot, entry.path)

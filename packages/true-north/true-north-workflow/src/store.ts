@@ -142,24 +142,44 @@ export class WorkflowDatabase {
   constructor(
     private readonly databasePath: string,
     private readonly changed: () => void,
+    private readonly serialize?: <T>(work: () => Promise<T>) => Promise<T>,
   ) {
     if (!isAbsolute(databasePath))
       throw new RemoteError('business-workflow/configuration', 'Workflow database path must be absolute', {})
     this.source = new DataSource({ type: 'sqlite', database: databasePath, entities: [], synchronize: false })
   }
 
+  private withLock<T>(work: () => Promise<T>): Promise<T> {
+    return this.serialize ? this.serialize(work) : work()
+  }
+
   /** Open or upgrade native workflow storage and validate records before accepting actions. */
   async open(): Promise<void> {
+    await this.withLock(() => this.openUnlocked())
+  }
+
+  private async openUnlocked(): Promise<void> {
     await mkdir(dirname(this.databasePath), { recursive: true, mode: 0o700 })
     await open(this.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
     if (process.platform !== 'win32') await chmod(this.databasePath, 0o600).catch(() => undefined)
     await this.source.initialize()
+    await this.source.query('PRAGMA busy_timeout = 5000')
     await this.source.query('PRAGMA journal_mode = WAL')
     await this.source.query('PRAGMA foreign_keys = ON')
-    await this.source.query('PRAGMA busy_timeout = 5000')
     await this.source.query('PRAGMA synchronous = NORMAL')
+    let shared = false
     const version: { user_version: number }[] = await this.source.query('PRAGMA user_version')
-    const generation = version[0]?.user_version
+    let generation = version[0]?.user_version
+    const metaTables: { name: string }[] = await this.source.query(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'true_north_domain_meta'",
+    )
+    if (metaTables.length) {
+      const metaRows: { domain: string; version: number }[] = await this.source.query(
+        'SELECT domain, version FROM true_north_domain_meta',
+      )
+      shared = metaRows.some(row => row.domain !== 'workflow')
+      if (shared) generation = metaRows.find(row => row.domain === 'workflow')?.version ?? 0
+    }
     if (
       generation !== 0 &&
       generation !== 1 &&
@@ -173,6 +193,9 @@ export class WorkflowDatabase {
       throw new RemoteError('business-workflow/schema-version', 'Unsupported workflow database schema', {})
     if (generation === 0)
       await this.source.transaction(async (manager) => {
+        await manager.query(
+          'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+        )
         for (const table of tables)
           await manager.query(
             `CREATE TABLE workflow_${table} (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL CHECK(json_valid(value)))`,
@@ -223,7 +246,7 @@ export class WorkflowDatabase {
           "CREATE TRIGGER workflow_plan_graph_immutable BEFORE UPDATE ON workflow_plan WHEN json_extract(OLD.value, '$.graph') IS NOT json_extract(NEW.value, '$.graph') OR json_extract(OLD.value, '$.pins') IS NOT json_extract(NEW.value, '$.pins') OR json_extract(OLD.value, '$.origin') IS NOT json_extract(NEW.value, '$.origin') BEGIN SELECT RAISE(ABORT, 'Running workflow graphs are immutable'); END",
         )
         await this.addScheduleIndex(manager)
-        await manager.query(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+        await this.recordSchemaVersion(manager, shared)
       })
     if (generation === 1 || generation === 2) {
       await this.source.transaction(async (manager) => {
@@ -283,7 +306,7 @@ export class WorkflowDatabase {
         const migrated = new WorkflowTransaction(manager, this.decode)
         for (const table of tables) await migrated.all(table)
         await this.addScheduleIndex(manager)
-        await manager.query(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+        await this.recordSchemaVersion(manager, shared)
       })
     }
     if (generation === 3)
@@ -296,7 +319,7 @@ export class WorkflowDatabase {
         const migrated = new WorkflowTransaction(manager, this.decode)
         for (const table of tables) await migrated.all(table)
         await this.addScheduleIndex(manager)
-        await manager.query(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+        await this.recordSchemaVersion(manager, shared)
       })
     if (generation === 4)
       await this.source.transaction(async (manager) => {
@@ -306,21 +329,31 @@ export class WorkflowDatabase {
         const migrated = new WorkflowTransaction(manager, this.decode)
         for (const table of tables) await migrated.all(table)
         await this.addScheduleIndex(manager)
-        await manager.query(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+        await this.recordSchemaVersion(manager, shared)
       })
     if (generation === 5) await this.source.transaction(async (manager) => {
       const previous = new WorkflowTransaction(manager, this.decode)
       for (const table of tables) await previous.all(table)
       await this.addScheduleIndex(manager)
-      await manager.query(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+      await this.recordSchemaVersion(manager, shared)
     })
     if (generation === 6) await this.source.transaction(async (manager) => {
       const previous = new WorkflowTransaction(manager, this.decode)
       for (const table of tables) await previous.all(table)
-      await manager.query(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+      await this.recordSchemaVersion(manager, shared)
     })
     const tx = new WorkflowTransaction(this.source.manager, this.decode)
     for (const table of tables) await tx.all(table)
+  }
+
+  private async recordSchemaVersion(manager: EntityManager, shared: boolean): Promise<void> {
+    await manager.query(
+      'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
+    )
+    await manager.query(
+      `INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('workflow', ${SCHEMA_VERSION})`,
+    )
+    if (!shared) await manager.query(`PRAGMA user_version = ${SCHEMA_VERSION}`)
   }
 
   private async addScheduleIndex(manager: EntityManager): Promise<void> {
@@ -375,11 +408,13 @@ export class WorkflowDatabase {
           {},
         )
       try {
-        const result = await this.source.transaction(async (manager) => {
-          const tx = new WorkflowTransaction(manager, this.decode)
-          const value = await work(tx)
-          return { value, dirty: tx.dirty }
-        })
+        const result = await this.withLock(() =>
+          this.source.transaction(async (manager) => {
+            const tx = new WorkflowTransaction(manager, this.decode)
+            const value = await work(tx)
+            return { value, dirty: tx.dirty }
+          }),
+        )
         if (result.dirty) this.changed()
         return result.value
       } catch (error) {

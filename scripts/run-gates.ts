@@ -36,6 +36,7 @@ export type Mode =
   | 'doc-sync'
   | 'doc-quick'
   | 'i18n'
+  | 'product'
 
 type GateResultStatus = 'passed' | 'failed' | 'skipped'
 type GateState = 'pending' | 'running' | GateResultStatus
@@ -176,10 +177,11 @@ function parseMode(raw: string | undefined): Mode {
     case 'doc-sync':
     case 'i18n':
     case 'doc-quick':
+    case 'product':
       return raw
     default:
       throw new Error(
-        `run-gates: expected mode ci-primary | ci-linux-primary | ci-static | ci-lint-contracts-ready | ci-coverage | ci-unit | ci-bench | ci-snapshot | ci-artifacts | ci-consumers | ci-windows-blocking | ci-windows-complete | ci-windows-observational-ready | node-compat | check-all | hygiene | doc-sync | doc-quick | i18n, got ${JSON.stringify(raw)}.`,
+        `run-gates: expected mode ci-primary | ci-linux-primary | ci-static | ci-lint-contracts-ready | ci-coverage | ci-unit | ci-bench | ci-snapshot | ci-artifacts | ci-consumers | ci-windows-blocking | ci-windows-complete | ci-windows-observational-ready | node-compat | check-all | hygiene | doc-sync | doc-quick | i18n | product, got ${JSON.stringify(raw)}.`,
       )
   }
 }
@@ -382,6 +384,14 @@ export function gatesForMode(selected: Mode): Gate[] {
       return docQuickLeafGates()
     case 'i18n':
       return i18nGates(true)
+    case 'product':
+      return [
+        pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
+        pnpmScript('tsconfig-paths', 'verify-tsconfig-paths', { label: 'tsconfig paths' }),
+        pnpmScript('no-unknown-casts', 'verify-no-unknown-casts', { label: 'no new unknown casts' }),
+        pnpmScript('client-ui-i18n', 'verify-client-ui-i18n', { label: 'client UI i18n' }),
+        pnpmScript('test-product', 'test:product', { label: 'True North tests' }),
+      ]
   }
 }
 

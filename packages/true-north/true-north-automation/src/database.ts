@@ -168,38 +168,64 @@ export class AutomationDatabase {
   /**
    * Bind validated policy and resources to their owning lifecycle.
    * @param path - Independent automation SQLite file.
+   * @param serialize - Optional Cordis-owned per-file serializer for shared SQLite databases.
    */
-  constructor(path: string) {
+  constructor(
+    path: string,
+    private readonly serialize?: <R>(work: () => Promise<R>) => Promise<R>,
+  ) {
     if (!isAbsolute(path)) throw new AutomationError('AUTOMATION_CONFIGURATION', 'Automation storage requires an absolute path.')
     this.source = new DataSource({ type: 'sqlite', database: path, entities: [], synchronize: false })
+  }
+  private withLock<R>(work: () => Promise<R>): Promise<R> {
+    return this.serialize ? this.serialize(work) : work()
   }
   /**
    * Create fresh storage or validate the current generation.
    */
   async open(): Promise<void> {
-    const dbPath = String(this.source.options.database)
-    await mkdir(dirname(dbPath), { recursive: true, mode: 0o700 })
-    await open(dbPath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
-    if (process.platform !== 'win32') await chmod(dbPath, 0o600).catch(() => undefined)
-    await this.source.initialize()
-    await this.source.query('PRAGMA journal_mode = WAL')
-    await this.source.query('PRAGMA foreign_keys = ON')
-    await this.source.query('PRAGMA busy_timeout = 5000')
-    await this.source.query('PRAGMA synchronous = NORMAL')
-    const rows = z.array(z.object({ user_version: z.number() })).parse(await this.source.query('PRAGMA user_version'))
-    if (rows[0]?.user_version === 1) {
-      const tx = new AutomationTransaction(this.source.manager)
-      for (const table of Object.keys(codecs)) await tx.all(z.enum(['rule', 'event', 'operation', 'question', 'recheck', 'connection']).parse(table))
-      return
-    }
-    if (rows[0]?.user_version !== 0) throw new AutomationError('AUTOMATION_STORAGE', 'Automation database generation is unsupported.')
-    const tables = z.array(z.object({ name: z.string() })).parse(await this.source.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
-    if (tables.length) throw new AutomationError('AUTOMATION_CONFIGURATION', 'Automation requires an independent database.')
-    await this.source.transaction(async (manager) => {
-      await manager.query('CREATE TABLE automation_record(seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, UNIQUE(kind,id))')
-      await manager.query('CREATE TABLE automation_receipt(id TEXT PRIMARY KEY, input TEXT NOT NULL, output TEXT NOT NULL)')
-      await manager.query('CREATE TABLE automation_checkpoint(id TEXT PRIMARY KEY, value TEXT NOT NULL)')
-      await manager.query('PRAGMA user_version=1')
+    await this.withLock(async () => {
+      const dbPath = String(this.source.options.database)
+      await mkdir(dirname(dbPath), { recursive: true, mode: 0o700 })
+      await open(dbPath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+      if (process.platform !== 'win32') await chmod(dbPath, 0o600).catch(() => undefined)
+      await this.source.initialize()
+      await this.source.query('PRAGMA busy_timeout = 5000')
+      await this.source.query('PRAGMA journal_mode = WAL')
+      await this.source.query('PRAGMA foreign_keys = ON')
+      await this.source.query('PRAGMA synchronous = NORMAL')
+      let shared = false
+      let version = z.array(z.object({ user_version: z.number() })).parse(await this.source.query('PRAGMA user_version'))[0]?.user_version ?? 0
+      const allTables = z.array(z.object({ name: z.string() })).parse(
+        await this.source.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"),
+      )
+      if (allTables.some(row => row.name === 'true_north_domain_meta')) {
+        const metaRows = z.array(z.object({ domain: z.string(), version: z.number() })).parse(
+          await this.source.query('SELECT domain, version FROM true_north_domain_meta'),
+        )
+        shared = metaRows.some(row => row.domain !== 'automation')
+        if (shared) version = metaRows.find(row => row.domain === 'automation')?.version ?? 0
+      }
+      if (version === 1) {
+        const tx = new AutomationTransaction(this.source.manager)
+        for (const table of Object.keys(codecs)) await tx.all(z.enum(['rule', 'event', 'operation', 'question', 'recheck', 'connection']).parse(table))
+        return
+      }
+      if (version !== 0) throw new AutomationError('AUTOMATION_STORAGE', 'Automation database generation is unsupported.')
+      if (!shared && allTables.some(row => row.name !== 'true_north_domain_meta'))
+        throw new AutomationError('AUTOMATION_CONFIGURATION', 'Automation requires an independent database.')
+      await this.source.transaction(async (manager) => {
+        await manager.query('CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)')
+        const existing = z.array(z.object({ version: z.number() })).parse(
+          await manager.query("SELECT version FROM true_north_domain_meta WHERE domain = 'automation'"),
+        )
+        if (existing[0]?.version === 1) return
+        await manager.query('CREATE TABLE automation_record(seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, UNIQUE(kind,id))')
+        await manager.query('CREATE TABLE automation_receipt(id TEXT PRIMARY KEY, input TEXT NOT NULL, output TEXT NOT NULL)')
+        await manager.query('CREATE TABLE automation_checkpoint(id TEXT PRIMARY KEY, value TEXT NOT NULL)')
+        await manager.query("INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('automation', 1)")
+        if (!shared) await manager.query('PRAGMA user_version=1')
+      })
     })
   }
   /**
@@ -212,7 +238,7 @@ export class AutomationDatabase {
     if (this.invalid) return Promise.reject(new AutomationError('AUTOMATION_STORAGE', 'Automation history requires repair before further changes.'))
     const operation = this.writer.then(() => {
       if (this.invalid) throw new AutomationError('AUTOMATION_STORAGE', 'Automation history requires repair before further changes.')
-      return this.source.transaction(manager => work(new AutomationTransaction(manager)))
+      return this.withLock(() => this.source.transaction(manager => work(new AutomationTransaction(manager))))
     }).catch((error: unknown) => {
       if (error instanceof AutomationError && error.code === 'AUTOMATION_STORAGE') this.invalid = true
       throw error

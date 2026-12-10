@@ -125,9 +125,9 @@ export class TrueNorthAccounts extends TypertRemoteService {
     if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
     this.hintKey = await loadOrCreateKey(this.config.databasePath)
     await this.database.initialize()
+    await this.database.query('PRAGMA busy_timeout = 5000')
     await this.database.query('PRAGMA journal_mode = WAL')
     await this.database.query('PRAGMA foreign_keys = ON')
-    await this.database.query('PRAGMA busy_timeout = 5000')
     await this.database.query('PRAGMA synchronous = NORMAL')
     const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
     const version = versions[0]?.user_version
@@ -154,9 +154,9 @@ export class TrueNorthAccounts extends TypertRemoteService {
       const tag = filter.tag?.trim()
       const matched = rows.filter(row => (!keyword || row.platform.toLowerCase().includes(keyword)
         || row.account.toLowerCase().includes(keyword)) && (!tag || row.tags.includes(tag)))
-      const requestedSize = Number(filter.pageSize ?? 20)
+      const requestedSize = filter.pageSize ?? 20
       const pageSize = Number.isFinite(requestedSize) && requestedSize >= 1 ? Math.min(100, Math.floor(requestedSize)) : 20
-      const requestedPage = Number(filter.page ?? 1)
+      const requestedPage = filter.page ?? 1
       const page = Number.isFinite(requestedPage) ? Math.max(1, Math.floor(requestedPage)) : 1
       const start = (page - 1) * pageSize
       return { list: matched.slice(start, start + pageSize).map(summary), total: matched.length, page, pageSize }

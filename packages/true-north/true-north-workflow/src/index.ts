@@ -34,7 +34,10 @@ export interface Config {
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    /** Business graphs and durable human confirmations, independent of agent orchestration. */ trueNorthWorkflow: TrueNorthWorkflow
+    /** Business graphs and durable human confirmations, independent of agent orchestration. */
+    trueNorthWorkflow: TrueNorthWorkflow
+    /** Cordis-owned per-file serializer for domains sharing one SQLite database. */
+    trueNorthSqliteLock: { serialize<T>(databasePath: string, work: () => Promise<T>): Promise<T> }
   }
 }
 
@@ -70,6 +73,10 @@ export class TrueNorthWorkflow extends TypertRemoteService {
       },
       (error) => {
         ctx.logger.error(error)
+      },
+      (work) => {
+        const lock = this.ctx.get('trueNorthSqliteLock')
+        return lock ? lock.serialize(config.databasePath, work) : work()
       },
     )
     ctx.effect(() => () => this.runtime.close())

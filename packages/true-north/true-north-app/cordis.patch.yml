@@ -370,18 +370,21 @@
     includeHarnessIdentity: false
 
 - insert:
+    - id: true-north-sqlite-lock
+      name: '@deepseek-ai/dsh-true-north-app/sqlite-lock'
+
     - id: true-north-codenote
       name: '@deepseek-ai/dsh-true-north-codenote'
 
     - id: true-north-notification-delivery
       name: '@deepseek-ai/dsh-true-north-notification-delivery'
       config:
-        databasePath: !!js dshHomePath('true-north', 'notification-delivery.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-automation
       name: '@deepseek-ai/dsh-true-north-automation'
       config:
-        databasePath: !!js dshHomePath('true-north', 'automation.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-automation-ui
       name: '@deepseek-ai/dsh-true-north-automation-ui'
@@ -389,7 +392,7 @@
     - id: true-north-notifications
       name: '@deepseek-ai/dsh-true-north-notifications'
       config:
-        databasePath: !!js dshHomePath('true-north', 'notifications.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-notifications-ui
       name: '@deepseek-ai/dsh-true-north-notifications-ui'
@@ -405,28 +408,28 @@
     - id: true-north-growth
       name: '@deepseek-ai/dsh-true-north-growth'
       config:
-        databasePath: !!js dshHomePath('true-north', 'growth.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-library
       name: '@deepseek-ai/dsh-true-north-library'
       config:
-        databasePath: !!js dshHomePath('true-north', 'library.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
         documentsPath: !!js dshHomePath('true-north', 'documents')
 
     - id: true-north-travel
       name: '@deepseek-ai/dsh-true-north-travel'
       config:
-        databasePath: !!js dshHomePath('true-north', 'travel.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-workflow
       name: '@deepseek-ai/dsh-true-north-workflow'
       config:
-        databasePath: !!js dshHomePath('true-north', 'workflow.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-expense
       name: '@deepseek-ai/dsh-true-north-expense'
       config:
-        databasePath: !!js dshHomePath('true-north', 'expense.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-growth-workflow
       name: '@deepseek-ai/dsh-true-north-growth-workflow'
@@ -495,7 +498,7 @@
     - id: true-north-inventory
       name: '@deepseek-ai/dsh-true-north-inventory'
       config:
-        databasePath: !!js dshHomePath('true-north', 'inventory.sqlite')
+        databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-ui
       name: '@deepseek-ai/dsh-true-north-ui'
