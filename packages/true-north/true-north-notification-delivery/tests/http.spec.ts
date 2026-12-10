@@ -1,5 +1,6 @@
 /** Each local HTTP server owns an ephemeral port and verifies actual public-provider request and receipt fields. */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { text as requestText } from 'node:stream/consumers'
 import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'

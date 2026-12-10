@@ -55,8 +55,43 @@ export interface Config extends LocalConfig {
  * each session's mode and cwd into a policy for every mutation, while an
  * approved escalation may stamp a strictly wider mode for one call.
  */
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function extendLocalConfig(
+  base: typeof LocalFileSystem.Config,
+): typeof LocalFileSystem.Config & ((input?: Config) => Config) {
+  const fn = (input: Config = {}): Config => {
+    const resolved = base(input)
+    return input.deniedReadPaths === undefined ? resolved : { ...resolved, deniedReadPaths: input.deniedReadPaths }
+  }
+  const extended: typeof LocalFileSystem.Config & ((input?: Config) => Config) = Object.assign(
+    Object.setPrototypeOf(fn, Object.getPrototypeOf(base) as object),
+    base,
+  )
+  Object.defineProperty(extended, '~standard', {
+    value: {
+      ...base['~standard'],
+      validate: (raw: unknown) => {
+        const result = base['~standard'].validate(raw)
+        if ('issues' in result || 'then' in result) return result
+        const denied = isPlainRecord(raw) ? raw.deniedReadPaths : undefined
+        if (denied === undefined) return result
+        if (!Array.isArray(denied) || denied.some(item => typeof item !== 'string' || item.trim().length === 0)) {
+          return { issues: [{ message: 'deniedReadPaths must be an array of non-empty path strings' }] }
+        }
+        return isPlainRecord(result.value) ? { value: { ...result.value, deniedReadPaths: denied } } : result
+      },
+    },
+    configurable: true,
+  })
+  return extended
+}
+
 export class SandboxedFileSystem extends LocalFileSystem {
   static inject = ['sandboxPolicy']
+  static override Config = extendLocalConfig(LocalFileSystem.Config)
 
   private readonly defaultMode: SandboxMode
   private readonly deniedReadPaths: readonly string[]

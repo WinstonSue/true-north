@@ -18,7 +18,18 @@ it('backs up live WAL SQLite databases, account key and documents, verifies inte
   onTestFinished(() => ctx.fiber.dispose())
 
   await ctx.plugin(TrueNorthAccounts, { databasePath: join(sourceDir, 'accounts.sqlite') })
-  await ctx.plugin(TrueNorthExpense, { databasePath: join(sourceDir, 'expense.sqlite') })
+  await ctx.plugin(TrueNorthExpense, {
+    databasePath: join(sourceDir, 'expense.sqlite'),
+    maxImportFileBytes: 20 * 1024 * 1024,
+    maxImportRows: 20000,
+    maxImportRecordSize: 1024 * 1024,
+    maxPreviews: 5,
+    previewTtlMs: 30 * 60 * 1000,
+    maxCurrencyAssignmentRecords: 10000,
+    statementIntervalMs: 3600000,
+    statementDebounceMs: 0,
+    notificationRetryDelayMs: 1000,
+  })
   const created = await ctx.trueNorthAccounts.create({ platform: 'Bank', account: 'alice', passwordHint: 'MY_HINT' })
   await mkdir(join(sourceDir, 'documents', 'doc-1'), { recursive: true })
   await writeFile(join(sourceDir, 'documents', 'doc-1', 'index.md'), '# Saved note\n', 'utf8')

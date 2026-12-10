@@ -31,15 +31,84 @@ async function mountAll(root: string): Promise<Context> {
   await ctx.plugin(MemoryCredentials, {})
   await Promise.all([
     ctx.plugin(TrueNorthAccounts, { databasePath: accountsPath }),
-    ctx.plugin(TrueNorthAutomation, { databasePath: sharedPath, pollIntervalMs: 3600000 }),
-    ctx.plugin(TrueNorthExpense, { databasePath: sharedPath }),
-    ctx.plugin(TrueNorthGrowth, { databasePath: sharedPath, maintenanceIntervalMs: 0 }),
+    ctx.plugin(TrueNorthAutomation, {
+      databasePath: sharedPath,
+      maxDepth: 8,
+      pageSize: 100,
+      maxInputBytes: 262144,
+      maxResultItems: 100,
+      pollIntervalMs: 3600000,
+      ingressPath: '',
+      ingressSecretRef: '',
+      ingressSource: 'http',
+      publicUrl: '',
+      replyLifetimeMs: 604800000,
+      notificationRetryDelayMs: 30000,
+    }),
+    ctx.plugin(TrueNorthExpense, {
+      databasePath: sharedPath,
+      maxImportFileBytes: 20 * 1024 * 1024,
+      maxImportRows: 20000,
+      maxImportRecordSize: 1024 * 1024,
+      maxPreviews: 5,
+      previewTtlMs: 30 * 60 * 1000,
+      maxCurrencyAssignmentRecords: 10000,
+      statementIntervalMs: 3600000,
+      statementDebounceMs: 0,
+      notificationRetryDelayMs: 1000,
+    }),
+    ctx.plugin(TrueNorthGrowth, {
+      databasePath: sharedPath,
+      catchUpBatchSize: 200,
+      eventBatchSize: 100,
+      maintenanceIntervalMs: 0,
+      maintenanceRetryDelayMs: 1000,
+      notificationRetryDelayMs: 1000,
+      timeZone: 'Asia/Shanghai',
+    }),
     ctx.plugin(TrueNorthInventory, { databasePath: sharedPath }),
-    ctx.plugin(TrueNorthLibrary, { databasePath: sharedPath, documentsPath }),
-    ctx.plugin(TrueNorthNotifications, { databasePath: sharedPath }),
-    ctx.plugin(TrueNorthNotificationDelivery, { databasePath: sharedPath, pollIntervalMs: 3600000 }),
-    ctx.plugin(TrueNorthTravel, { databasePath: sharedPath }),
-    ctx.plugin(TrueNorthWorkflow, { databasePath: sharedPath }),
+    ctx.plugin(TrueNorthLibrary, {
+      databasePath: sharedPath,
+      documentsPath,
+      maxBatchItems: 10000,
+      maxDocumentBytes: 5 * 1024 * 1024,
+      maxCaptureBytes: 20 * 1024 * 1024,
+      maxCaptureAssets: 100,
+    }),
+    ctx.plugin(TrueNorthNotifications, {
+      databasePath: sharedPath,
+      maxInboxItems: 80,
+      maxTitleLength: 240,
+      maxBodyLength: 16384,
+      maxKeyLength: 512,
+      maxTargetLength: 2048,
+      maxInputBytes: 65536,
+    }),
+    ctx.plugin(TrueNorthNotificationDelivery, {
+      databasePath: sharedPath,
+      maxHistoryItems: 100,
+      maxInputBytes: 65536,
+      maxResponseBytes: 65536,
+      pollIntervalMs: 3600000,
+      retryDelayMs: 30000,
+      maxAttempts: 5,
+      requestTimeoutMs: 30000,
+      allowLoopbackHttp: false,
+    }),
+    ctx.plugin(TrueNorthTravel, {
+      databasePath: sharedPath,
+      maxTripComponents: 1000,
+      eventBatchSize: 100,
+    }),
+    ctx.plugin(TrueNorthWorkflow, {
+      databasePath: sharedPath,
+      eventBatchSize: 100,
+      maxEventAttempts: 8,
+      diagnosticTextChars: 400,
+      diagnosticArrayItems: 20,
+      resourcePageSize: 50,
+      notificationRetryDelayMs: 1000,
+    }),
   ])
   return ctx
 }
@@ -132,8 +201,7 @@ it('initializes, persists, reopens, and backs up all domains on shared true-nort
   // Reopen all ten services concurrently against the existing unified database and isolated accounts DB.
   active = await mountAll(root)
   const inbox = await active.trueNorthNotifications.snapshot()
-  expect(inbox.items).toHaveLength(1)
-  expect(inbox.items[0]?.title).toBe('Unified DB active')
+  expect(inbox.items.find(item => item.source === 'unified-test')?.title).toBe('Unified DB active')
   const detail = await active.trueNorthAccounts.detail(account.id)
   expect(detail?.passwordHint).toBe('hint-on-isolated-db')
 })

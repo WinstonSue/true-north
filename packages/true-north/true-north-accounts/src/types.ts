@@ -13,6 +13,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'accounts/missing': Record<string, never>
     /** Account form fields violate the local-directory rules. */
     'accounts/invalid-input': Record<string, never>
+    /** Account storage or encrypted recovery hint payload is corrupted. */
+    'accounts/storage': Record<string, never>
+    /** Account service has stopped admitting operations. */
+    'accounts/stopped': Record<string, never>
   }
 }
 
