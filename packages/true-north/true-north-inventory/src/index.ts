@@ -1,7 +1,7 @@
 /** Native inventory service with atomic stock changes and durable retry receipts. */
 import { createHash, randomUUID } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
-import { mkdir } from 'node:fs/promises'
+import { chmod, mkdir, open } from 'node:fs/promises'
 import { dirname, isAbsolute } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
@@ -112,6 +112,7 @@ export class TrueNorthInventory extends TypertRemoteService {
     super(ctx, 'trueNorthInventory')
     if (!isAbsolute(config.databasePath))
       throw new RemoteError('inventory/configuration', 'Inventory database path must be absolute', {})
+    this.changes.setMaxListeners(0)
     this.database = new DataSource({
       type: 'sqlite',
       database: config.databasePath,
@@ -128,15 +129,25 @@ export class TrueNorthInventory extends TypertRemoteService {
   /** Initialize native inventory storage and monotonically add receipt ownership to generation one. */
   async [Service.init](): Promise<void> {
     await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+    await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+    if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
     await this.database.initialize()
+    await this.database.query('PRAGMA journal_mode = WAL')
+    await this.database.query('PRAGMA foreign_keys = ON')
+    await this.database.query('PRAGMA busy_timeout = 5000')
+    await this.database.query('PRAGMA synchronous = NORMAL')
     const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
     const version = versions[0]?.user_version
-    if (version === INVENTORY_SCHEMA_VERSION) return
+    if (version === INVENTORY_SCHEMA_VERSION) {
+      await this.database.query('CREATE INDEX IF NOT EXISTS inventory_event_delivered ON inventory_event(delivered)')
+      return
+    }
     if (version !== 0 && version !== 1)
       throw new RemoteError('inventory/schema-version', 'Inventory database uses an unsupported schema version', {})
     await this.database.transaction(async (manager) => {
       if (version === 0) for (const sql of INVENTORY_SCHEMA_SQL) await manager.query(sql)
       for (const sql of INVENTORY_SCHEMA_V2_SQL) await manager.query(sql)
+      await manager.query('CREATE INDEX IF NOT EXISTS inventory_event_delivered ON inventory_event(delivered)')
       await manager.query(`PRAGMA user_version = ${INVENTORY_SCHEMA_VERSION}`)
     })
   }
@@ -321,8 +332,7 @@ export class TrueNorthInventory extends TypertRemoteService {
   acknowledgeEvent(id: InventoryEventId): Promise<boolean> {
     return this.run(
       async () =>
-        !!(await this.database.getRepository(eventSchema).update({ id, delivered: false }, { delivered: true }))
-          .affected,
+        !!(await this.database.getRepository(eventSchema).delete({ id, delivered: false })).affected,
     )
   }
 

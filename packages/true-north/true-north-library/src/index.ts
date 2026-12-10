@@ -1,7 +1,7 @@
 /** Library metadata and managed artifacts with atomic command receipts. */
 import { createHash, randomUUID } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
-import { mkdir, realpath } from 'node:fs/promises'
+import { chmod, mkdir, open, realpath } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import schema from '@deepseek-ai/schemastery'
@@ -154,6 +154,7 @@ export class TrueNorthLibrary extends TypertRemoteService {
     super(ctx, 'trueNorthLibrary')
     if (!isAbsolute(config.databasePath) || !isAbsolute(config.documentsPath))
       throw new RemoteError('library/configuration', 'Library storage paths must be absolute', {})
+    this.changes.setMaxListeners(0)
     this.database = new DataSource({ type: 'sqlite', database: config.databasePath, entities: [], synchronize: false })
     this.nativeOpen = config.nativeOpen ?? canOpenNativePath()
     this.maxVideoBytes = config.maxVideoBytes ?? DEFAULT_VIDEO_BYTE_LIMIT
@@ -171,7 +172,13 @@ export class TrueNorthLibrary extends TypertRemoteService {
   async [Service.init](): Promise<void> {
     try {
       await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+      await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+      if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
       await this.database.initialize()
+      await this.database.query('PRAGMA journal_mode = WAL')
+      await this.database.query('PRAGMA foreign_keys = ON')
+      await this.database.query('PRAGMA busy_timeout = 5000')
+      await this.database.query('PRAGMA synchronous = NORMAL')
       const current: unknown = await this.database.query('PRAGMA user_version')
       const version = z.array(z.object({ user_version: z.number().int() })).parse(current)[0]?.user_version
       if (version !== LIBRARY_SCHEMA_VERSION) {
@@ -182,6 +189,7 @@ export class TrueNorthLibrary extends TypertRemoteService {
           await manager.query(`PRAGMA user_version = ${LIBRARY_SCHEMA_VERSION}`)
         })
       }
+      await this.database.query('CREATE INDEX IF NOT EXISTS library_event_delivered ON library_event(delivered)')
       try {
         await this.synchronizeDocuments()
       } catch (error) {
@@ -539,7 +547,7 @@ export class TrueNorthLibrary extends TypertRemoteService {
         id,
       ])
       if (z.array(z.object({ id: z.string() })).parse(rows).length === 0) return false
-      await this.database.query('UPDATE library_event SET delivered = 1 WHERE id = ?', [id])
+      await this.database.query('DELETE FROM library_event WHERE id = ?', [id])
       return true
     })
   }

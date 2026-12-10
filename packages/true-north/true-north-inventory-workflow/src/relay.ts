@@ -1,7 +1,7 @@
 /** Durable Inventory facts retain their identity and Workflow ancestry through delivery retries. */
-import { setTimeout as delay } from 'node:timers/promises'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { InventoryDomainEvent, InventoryEventId } from '@deepseek-ai/dsh-true-north-inventory/types'
+import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 
 /** Explicit pacing and bounded reads for a continuing delivery worker. */
@@ -22,82 +22,47 @@ export interface RelayPorts {
 
 /** Coalesce committed-change wakeups and drain admitted delivery before provider removal. */
 export class InventoryWorkflowRelay {
-  private readonly lifetime = new AbortController()
-  private requested = true
-  private wakeup = Promise.withResolvers<void>()
-  private running: Promise<void> | null = null
+  private readonly relay: OutboxRelay<InventoryDomainEvent>
+
   /** @param ports - Owning stores and visible failure reporting. @param config - Validated batch and retry pacing. */
-  constructor(
-    private readonly ports: RelayPorts,
-    private readonly config: RelayConfig,
-  ) {}
+  constructor(ports: RelayPorts, config: RelayConfig) {
+    this.relay = new OutboxRelay<InventoryDomainEvent>(
+      {
+        pending: () => ports.pending(config.eventBatchSize),
+        eventId: event => event.id,
+        deliver: async (event, signal) => {
+          const origin = await ports.origin(brandString<W.WorkflowCommandKey>(event.commandId))
+          if (signal.aborted) return
+          await ports.emit({
+            id: brandString<W.WorkflowEventId>(`inventory:${event.id}`),
+            type: brandString<W.WorkflowContributionId>(`inventory.${event.localId}`),
+            payload: event.quantity === null ? { title: event.title } : { title: event.title, quantity: event.quantity },
+            source: { uri: event.source.uri, revision: String(event.source.revision) },
+            occurredAt: event.occurredAt,
+            owners: [{ namespace: 'inventory', kind: 'item', id: brandString<W.WorkflowOwnerResourceId>(event.itemId) }],
+            ...(origin ? { causationId: origin.id } : {}),
+            ...(origin?.planId ? { correlationId: origin.planId } : {}),
+          })
+          await ports.acknowledge(event.id)
+        },
+        report: ports.report,
+      },
+      { name: 'Inventory event delivery', retryDelayMs: config.retryDelayMs },
+    )
+  }
+
   /** Start recovery of facts already committed before this provider mounted. */
   start(): void {
-    if (this.running) throw new Error('Inventory event delivery is already running')
-    this.running = this.loop().catch((error: unknown) => {
-      this.ports.report(error)
-    })
+    this.relay.start()
   }
+
   /** Request another authoritative pending-fact read without accumulating a second event queue. */
   notify(): void {
-    this.requested = true
-    this.wakeup.resolve()
+    this.relay.notify()
   }
+
   /** Stop admission, interrupt retry pacing and await current durable delivery and acknowledgement. */
-  async close(): Promise<void> {
-    this.lifetime.abort()
-    this.notify()
-    await this.running
-  }
-  private stopping(): boolean {
-    return this.lifetime.signal.aborted
-  }
-  private needsDelivery(): boolean {
-    return this.requested
-  }
-  private async loop(): Promise<void> {
-    let reported = false
-    while (!this.stopping()) {
-      if (!this.needsDelivery()) await this.wakeup.promise
-      if (this.stopping()) return
-      this.requested = false
-      this.wakeup = Promise.withResolvers<void>()
-      try {
-        await this.drain()
-        reported = false
-      } catch (error) {
-        if (this.stopping()) return
-        if (!reported) this.ports.report(error)
-        reported = true
-        try {
-          await delay(this.config.retryDelayMs, undefined, { signal: this.lifetime.signal })
-        } catch (failure) {
-          if (!this.stopping()) throw failure
-        }
-        this.requested = true
-      }
-    }
-  }
-  private async drain(): Promise<void> {
-    while (!this.stopping()) {
-      const batch = await this.ports.pending(this.config.eventBatchSize)
-      if (!batch.length) return
-      for (const event of batch) {
-        if (this.stopping()) return
-        const origin = await this.ports.origin(brandString<W.WorkflowCommandKey>(event.commandId))
-        if (this.stopping()) return
-        await this.ports.emit({
-          id: brandString<W.WorkflowEventId>(`inventory:${event.id}`),
-          type: brandString<W.WorkflowContributionId>(`inventory.${event.localId}`),
-          payload: event.quantity === null ? { title: event.title } : { title: event.title, quantity: event.quantity },
-          source: { uri: event.source.uri, revision: String(event.source.revision) },
-          occurredAt: event.occurredAt,
-          owners: [{ namespace: 'inventory', kind: 'item', id: brandString<W.WorkflowOwnerResourceId>(event.itemId) }],
-          ...(origin ? { causationId: origin.id } : {}),
-          ...(origin?.planId ? { correlationId: origin.planId } : {}),
-        })
-        await this.ports.acknowledge(event.id)
-      }
-    }
+  close(): Promise<void> {
+    return this.relay.close()
   }
 }

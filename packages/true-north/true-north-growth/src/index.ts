@@ -1,7 +1,7 @@
 /** Native personal Growth service with durable reviewed commands and event delivery. */
 import { createHash } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
-import { mkdir } from 'node:fs/promises'
+import { chmod, mkdir, open } from 'node:fs/promises'
 import { dirname, isAbsolute } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import schema from '@deepseek-ai/schemastery'
@@ -168,6 +168,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
     private readonly config: Config,
   ) {
     super(ctx, 'trueNorthGrowth')
+    this.changes.setMaxListeners(0)
     if (!isAbsolute(config.databasePath))
       throw new RemoteError('growth/configuration', 'Growth database path must be absolute.', {})
     try {
@@ -201,7 +202,13 @@ export class TrueNorthGrowth extends TypertRemoteService {
   /** Initialize the fresh schema before accepting domain operations. */
   async [Service.init](): Promise<void> {
     await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+    await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+    if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
     await this.database.initialize()
+    await this.database.query('PRAGMA journal_mode = WAL')
+    await this.database.query('PRAGMA foreign_keys = ON')
+    await this.database.query('PRAGMA busy_timeout = 5000')
+    await this.database.query('PRAGMA synchronous = NORMAL')
     const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
     const version = versions[0]?.user_version
     if (version === 3) {

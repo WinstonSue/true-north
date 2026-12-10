@@ -62,6 +62,7 @@ export class TrueNorthWorkflow extends TypertRemoteService {
     private readonly config: Config,
   ) {
     super(ctx, 'trueNorthWorkflow')
+    this.changes.setMaxListeners(0)
     this.runtime = new WorkflowRuntime(
       config,
       () => {
@@ -632,3 +633,4 @@ export class TrueNorthWorkflow extends TypertRemoteService {
 
 export default TrueNorthWorkflow
 export type * from './types.ts'
+export { OutboxRelay, type OutboxRelayOptions, type OutboxRelayPorts } from './relay.ts'

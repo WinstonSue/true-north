@@ -89,6 +89,7 @@ export class TrueNorthAutomation extends TypertRemoteService {
    */
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'trueNorthAutomation')
+    this.changes.setMaxListeners(0)
     this.db = new AutomationDatabase(config.databasePath)
     ctx.effect(() => () => this.shutdown(), 'automation: stop, drain accepted execution and close storage')
   }

@@ -1,7 +1,7 @@
 /** Independent SQLite delivery receipts preserve notification outcomes and retries across Host restarts. */
 import { createHash } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
-import { mkdir } from 'node:fs/promises'
+import { chmod, mkdir, open } from 'node:fs/promises'
 import { dirname, isAbsolute } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
@@ -111,6 +111,7 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
   /** @param ctx - Owner of provider registrations, timers and SQLite. @param config - Storage and deployment limits. */
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'trueNorthNotificationDelivery')
+    this.changes.setMaxListeners(0)
     if (!isAbsolute(config.databasePath))
       throw new RemoteError(
         'notification-delivery/configuration',
@@ -137,7 +138,13 @@ export class TrueNorthNotificationDelivery extends TypertRemoteService {
   /** Open fresh storage and retain in-flight sends as unknown after a restart. */
   async [Service.init](): Promise<void> {
     await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+    await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+    if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
     await this.database.initialize()
+    await this.database.query('PRAGMA journal_mode = WAL')
+    await this.database.query('PRAGMA foreign_keys = ON')
+    await this.database.query('PRAGMA busy_timeout = 5000')
+    await this.database.query('PRAGMA synchronous = NORMAL')
     const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
     if (versions[0]?.user_version === 0) {
       const tables: { name: string }[] = await this.database.query(

@@ -1,5 +1,5 @@
 /** Instance-owned SQLite claims and closed workflow record decoding. */
-import { mkdir } from 'node:fs/promises'
+import { chmod, mkdir, open } from 'node:fs/promises'
 import { dirname, isAbsolute } from 'node:path'
 import { DataSource, type EntityManager } from 'typeorm'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -151,7 +151,13 @@ export class WorkflowDatabase {
   /** Open or upgrade native workflow storage and validate records before accepting actions. */
   async open(): Promise<void> {
     await mkdir(dirname(this.databasePath), { recursive: true, mode: 0o700 })
+    await open(this.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+    if (process.platform !== 'win32') await chmod(this.databasePath, 0o600).catch(() => undefined)
     await this.source.initialize()
+    await this.source.query('PRAGMA journal_mode = WAL')
+    await this.source.query('PRAGMA foreign_keys = ON')
+    await this.source.query('PRAGMA busy_timeout = 5000')
+    await this.source.query('PRAGMA synchronous = NORMAL')
     const version: { user_version: number }[] = await this.source.query('PRAGMA user_version')
     const generation = version[0]?.user_version
     if (

@@ -58,6 +58,7 @@ export class TrueNorthTravel extends TypertRemoteService {
    */
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'trueNorthTravel')
+    this.changes.setMaxListeners(0)
     this.owner = ctx.fiber
     if (!isAbsolute(config.databasePath))
       throw new RemoteError('travel/configuration', 'Travel database path must be absolute', {})

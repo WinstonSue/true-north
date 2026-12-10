@@ -121,8 +121,14 @@ export class TrueNorthAccounts extends TypertRemoteService {
   /** Initialize the owned database before the Loader reports the plugin ready. */
   async [Service.init](): Promise<void> {
     await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+    await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+    if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
     this.hintKey = await loadOrCreateKey(this.config.databasePath)
     await this.database.initialize()
+    await this.database.query('PRAGMA journal_mode = WAL')
+    await this.database.query('PRAGMA foreign_keys = ON')
+    await this.database.query('PRAGMA busy_timeout = 5000')
+    await this.database.query('PRAGMA synchronous = NORMAL')
     const versions: { user_version: number }[] = await this.database.query('PRAGMA user_version')
     const version = versions[0]?.user_version
     if (version === 1) return

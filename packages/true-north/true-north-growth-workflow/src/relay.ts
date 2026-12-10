@@ -1,7 +1,7 @@
 /** Recoverable delivery of committed Growth facts through the native Workflow event log. */
-import { setTimeout as delay } from 'node:timers/promises'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { GrowthCollection, GrowthDomainEvent, GrowthEventId } from '@deepseek-ai/dsh-true-north-growth/types'
+import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 
 /** Lifecycle-owned access to the two durable event owners. */
@@ -79,80 +79,45 @@ export function workflowFact(event: GrowthDomainEvent): Pick<W.WorkflowEventInpu
 
 /** One instance coalesces change signals, retries unacknowledged facts and drains admitted delivery. */
 export class GrowthWorkflowRelay {
-  private readonly lifetime = new AbortController()
-  private reported = false
-  private requested = true
-  private wakeup = Promise.withResolvers<void>()
-  private running: Promise<void> | null = null
+  private readonly relay: OutboxRelay<GrowthDomainEvent>
 
-  constructor(
-    private readonly ports: GrowthRelayPorts,
-    private readonly retryDelayMs: number,
-  ) {}
+  constructor(ports: GrowthRelayPorts, retryDelayMs: number) {
+    this.relay = new OutboxRelay<GrowthDomainEvent>(
+      {
+        pending: () => ports.pending(),
+        eventId: fact => fact.id,
+        deliver: async (fact, signal) => {
+          const origin = await ports.origin(brandString<W.WorkflowCommandKey>(fact.commandId))
+          if (signal.aborted) return
+          await ports.emit({
+            id: brandString<W.WorkflowEventId>(`growth:${fact.id}`),
+            type: brandString<W.WorkflowContributionId>(`growth.${fact.kind}`),
+            ...workflowFact(fact),
+            source: fact.resource,
+            occurredAt: fact.occurredAt,
+            ...(origin ? { causationId: origin.id } : {}),
+            ...(origin?.planId ? { correlationId: origin.planId } : {}),
+          })
+          await ports.acknowledge([fact.id])
+        },
+        report: ports.report,
+      },
+      { name: 'Growth Workflow relay', retryDelayMs },
+    )
+  }
 
   /** Start recovery of facts committed before this consumer was loaded. */
   start(): void {
-    if (this.running) throw new Error('Growth Workflow relay is already running.')
-    this.running = this.loop().catch((error: unknown) => {
-      if (!this.lifetime.signal.aborted) this.ports.report(error)
-    })
+    this.relay.start()
   }
 
   /** Request a new drain without accumulating duplicate notifications. */
   notify(): void {
-    this.requested = true
-    this.wakeup.resolve()
+    this.relay.notify()
   }
 
   /** Stop new emission, interrupt pacing and await any admitted durable emission and acknowledgement. */
-  async close(): Promise<void> {
-    this.lifetime.abort()
-    this.notify()
-    await this.running
-  }
-
-  private async loop(): Promise<void> {
-    while (!this.lifetime.signal.aborted) {
-      if (!this.requested) await this.wakeup.promise
-      this.lifetime.signal.throwIfAborted()
-      this.requested = false
-      this.wakeup = Promise.withResolvers<void>()
-      try {
-        await this.drain()
-        this.reported = false
-      } catch (error) {
-        this.lifetime.signal.throwIfAborted()
-        this.reportFailure(error)
-        await delay(this.retryDelayMs, undefined, { signal: this.lifetime.signal })
-        this.requested = true
-      }
-    }
-  }
-
-  private reportFailure(error: unknown): void {
-    if (!this.reported) this.ports.report(error)
-    this.reported = true
-  }
-
-  private async drain(): Promise<void> {
-    while (!this.lifetime.signal.aborted) {
-      const batch = await this.ports.pending()
-      if (!batch.length) return
-      for (const fact of batch) {
-        this.lifetime.signal.throwIfAborted()
-        const origin = await this.ports.origin(brandString<W.WorkflowCommandKey>(fact.commandId))
-        this.lifetime.signal.throwIfAborted()
-        await this.ports.emit({
-          id: brandString<W.WorkflowEventId>(`growth:${fact.id}`),
-          type: brandString<W.WorkflowContributionId>(`growth.${fact.kind}`),
-          ...workflowFact(fact),
-          source: fact.resource,
-          occurredAt: fact.occurredAt,
-          ...(origin ? { causationId: origin.id } : {}),
-          ...(origin?.planId ? { correlationId: origin.planId } : {}),
-        })
-        await this.ports.acknowledge([fact.id])
-      }
-    }
+  close(): Promise<void> {
+    return this.relay.close()
   }
 }

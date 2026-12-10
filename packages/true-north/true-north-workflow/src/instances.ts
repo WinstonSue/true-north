@@ -22,6 +22,8 @@ const reject = (reason: string): T.WorkflowCommandResult => ({ status: 'rejected
 
 /** Node and confirmation state derive exclusively from committed workflow records. */
 export class WorkflowInstances {
+  private readonly confirmingWorkspaces = new Set<T.WorkflowWorkspaceId>()
+
   constructor(private readonly runtime: WorkflowRuntime) {}
 
   private async planNodes(tx: WorkflowTransaction, plan: T.WorkflowPlan): Promise<T.WorkflowNodeState[]> {
@@ -451,83 +453,89 @@ export class WorkflowInstances {
     })
     if ('result' in admitted) return admitted.result
     const { workspace, plan, node } = admitted
-    const result = await this.runtime.attempts.run(
-      {
-        commandId: node.contributionId,
-        input,
-        idempotencyKey: workspace.adoptKey,
-        workspaceId: workspace.id,
-        planId: plan.id,
-        nodeKey: node.key,
-      },
-      plan.pins.commands[node.contributionId],
-    )
-    await this.runtime.db.transaction(async (tx) => {
-      const current = await tx.get('workspace', id),
-        currentPlan = await tx.get('plan', plan.id)
-      const state = await tx.get('node', nodeRowKey(plan.id, node.key))
-      if (!current || !currentPlan || !state || current.status === 'adopted') return
-      const attempt = await tx.get('attempt', workspace.adoptKey)
-      if (success(result)) {
-        const schema = plan.pins.commands[node.contributionId]?.outputSchema
-        const outputIssues = schema ? this.runtime.registry.validate(schema, result.output ?? null) : []
-        if (!plan.pins.commands[node.contributionId]?.readOnly && !result.resource)
-          outputIssues.push('A committed write did not return its compensatable resource')
-        await tx.put('workspace', id, {
-          ...current,
-          status: 'adopted',
-          attemptId: attempt?.id ?? null,
-          lastResult: result,
-          adoptedAt: new Date().toISOString(),
-          revision: current.revision + 1,
-        })
-        if (workspace.nodeKey !== node.key) {
-          const anchor = await tx.get('node', nodeRowKey(plan.id, workspace.nodeKey))
-          if (!anchor)
-            throw new RemoteError('business-workflow/history-invalid', 'The confirmation anchor is missing', {})
-          await tx.put('node', nodeRowKey(plan.id, workspace.nodeKey), {
-            ...anchor,
+    this.confirmingWorkspaces.add(id)
+    let result: T.WorkflowCommandResult
+    try {
+      result = await this.runtime.attempts.run(
+        {
+          commandId: node.contributionId,
+          input,
+          idempotencyKey: workspace.adoptKey,
+          workspaceId: workspace.id,
+          planId: plan.id,
+          nodeKey: node.key,
+        },
+        plan.pins.commands[node.contributionId],
+      )
+      await this.runtime.db.transaction(async (tx) => {
+        const current = await tx.get('workspace', id),
+          currentPlan = await tx.get('plan', plan.id)
+        const state = await tx.get('node', nodeRowKey(plan.id, node.key))
+        if (!current || !currentPlan || !state || current.status === 'adopted') return
+        const attempt = await tx.get('attempt', workspace.adoptKey)
+        if (success(result)) {
+          const schema = plan.pins.commands[node.contributionId]?.outputSchema
+          const outputIssues = schema ? this.runtime.registry.validate(schema, result.output ?? null) : []
+          if (!plan.pins.commands[node.contributionId]?.readOnly && !result.resource)
+            outputIssues.push('A committed write did not return its compensatable resource')
+          await tx.put('workspace', id, {
+            ...current,
+            status: 'adopted',
+            attemptId: attempt?.id ?? null,
+            lastResult: result,
+            adoptedAt: new Date().toISOString(),
+            revision: current.revision + 1,
+          })
+          if (workspace.nodeKey !== node.key) {
+            const anchor = await tx.get('node', nodeRowKey(plan.id, workspace.nodeKey))
+            if (!anchor)
+              throw new RemoteError('business-workflow/history-invalid', 'The confirmation anchor is missing', {})
+            await tx.put('node', nodeRowKey(plan.id, workspace.nodeKey), {
+              ...anchor,
+              status: 'applied',
+              output: input,
+              resource: result.resource ?? null,
+            })
+          }
+          await tx.put('node', nodeRowKey(plan.id, node.key), {
+            ...state,
             status: 'applied',
-            output: input,
+            input,
+            output: result.output ?? null,
             resource: result.resource ?? null,
+            lastResult: result,
+            outputIssues,
+          })
+          await tx.put('plan', plan.id, {
+            ...currentPlan,
+            status: outputIssues.length ? 'partial' : 'running',
+            revision: currentPlan.revision + 1,
+          })
+          if (outputIssues.length)
+            await this.openTicket(tx, plan, node.key, node.contributionId, result, attempt?.id ?? null, 'command')
+        } else if (result.status === 'unconfirmed') {
+          await tx.put('workspace', id, { ...current, lastResult: result, attemptId: attempt?.id ?? null })
+          await tx.put('plan', plan.id, { ...currentPlan, status: 'result_unknown', revision: currentPlan.revision + 1 })
+        } else if (current.status === 'confirming') {
+          await tx.put('workspace', id, {
+            ...current,
+            status: 'open',
+            lastResult: result,
+            submittedInput: null,
+            attemptId: attempt?.id ?? null,
+            revision: current.revision + 1,
+          })
+          await tx.put('plan', plan.id, {
+            ...currentPlan,
+            status: 'awaiting_interaction',
+            revision: currentPlan.revision + 1,
           })
         }
-        await tx.put('node', nodeRowKey(plan.id, node.key), {
-          ...state,
-          status: 'applied',
-          input,
-          output: result.output ?? null,
-          resource: result.resource ?? null,
-          lastResult: result,
-          outputIssues,
-        })
-        await tx.put('plan', plan.id, {
-          ...currentPlan,
-          status: outputIssues.length ? 'partial' : 'running',
-          revision: currentPlan.revision + 1,
-        })
-        if (outputIssues.length)
-          await this.openTicket(tx, plan, node.key, node.contributionId, result, attempt?.id ?? null, 'command')
-      } else if (result.status === 'unconfirmed') {
-        await tx.put('workspace', id, { ...current, lastResult: result, attemptId: attempt?.id ?? null })
-        await tx.put('plan', plan.id, { ...currentPlan, status: 'result_unknown', revision: currentPlan.revision + 1 })
-      } else {
-        await tx.put('workspace', id, {
-          ...current,
-          status: 'open',
-          lastResult: result,
-          submittedInput: null,
-          attemptId: attempt?.id ?? null,
-          revision: current.revision + 1,
-        })
-        await tx.put('plan', plan.id, {
-          ...currentPlan,
-          status: 'awaiting_interaction',
-          revision: currentPlan.revision + 1,
-        })
-      }
-      await this.refreshStatus(tx, plan.id)
-    })
+        await this.refreshStatus(tx, plan.id)
+      })
+    } finally {
+      this.confirmingWorkspaces.delete(id)
+    }
     if (success(result)) await this.drive(plan.id)
     return result
   }
@@ -554,7 +562,7 @@ export class WorkflowInstances {
     )
       return
     for (const workspace of data.workspaces) {
-      if (workspace.status === 'confirming' && workspace.submittedInput)
+      if (workspace.status === 'confirming' && workspace.submittedInput && !this.confirmingWorkspaces.has(workspace.id))
         await this.confirm(workspace.id, workspace.revision, workspace.submittedInput)
     }
     for (const state of data.states) {

@@ -1,7 +1,7 @@
 /** Native personal ledger with atomic commands, budget windows and reviewed imports. */
 import { createHash, randomUUID } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
-import { mkdir } from 'node:fs/promises'
+import { chmod, mkdir, open } from 'node:fs/promises'
 import { dirname, isAbsolute } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
@@ -174,6 +174,7 @@ export class TrueNorthExpense extends TypertRemoteService {
     super(ctx, 'trueNorthExpense')
     if (!isAbsolute(config.databasePath))
       throw new RemoteError('expense/configuration', 'Expense database path must be absolute', {})
+    this.changes.setMaxListeners(0)
     this.database = new DataSource({
       type: 'sqlite',
       database: config.databasePath,
@@ -193,7 +194,13 @@ export class TrueNorthExpense extends TypertRemoteService {
   async [Service.init](): Promise<void> {
     try {
       await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
+      await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+      if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
       await this.database.initialize()
+      await this.database.query('PRAGMA journal_mode = WAL')
+      await this.database.query('PRAGMA foreign_keys = ON')
+      await this.database.query('PRAGMA busy_timeout = 5000')
+      await this.database.query('PRAGMA synchronous = NORMAL')
       const rows: { user_version: number }[] = await this.database.query('PRAGMA user_version')
       const version = rows[0]?.user_version
       if (version === 2) { this.startMonthNotifications(); return }
@@ -211,7 +218,7 @@ export class TrueNorthExpense extends TypertRemoteService {
   }
 
   private startMonthNotifications(): void {
-    this.ctx.inject(['trueNorthNotifications'], scope => {
+    this.ctx.inject(['trueNorthNotifications'], (scope) => {
       const inbox = scope.trueNorthNotifications
       scope.effect(() => {
         const delivery = new MonthNotificationDelivery({ now: () => new Date(),
@@ -220,7 +227,7 @@ export class TrueNorthExpense extends TypertRemoteService {
             const rows = await this.database.getRepository(transactionSchema).createQueryBuilder('t').where('t.transactionDateTime >= :start AND t.transactionDateTime < :end', { start, end }).getMany()
             return currencyTotals(rows)
           }), upsert: input => inbox.upsert(input),
-          report: error => { scope.logger.error(new RemoteError('expense/notification-delivery', 'The monthly statement could not reach the inbox; its unchanged delivery will retry.', {}, { cause: error })) },
+          report: (error) => { scope.logger.error(new RemoteError('expense/notification-delivery', 'The monthly statement could not reach the inbox; its unchanged delivery will retry.', {}, { cause: error })) },
         }, this.config.statementIntervalMs, this.config.statementDebounceMs, this.config.notificationRetryDelayMs)
         const stop = this.observeChanges(() => { delivery.notify() })
         return async () => { stop(); await delivery.close() }

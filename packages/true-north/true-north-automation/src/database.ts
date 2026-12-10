@@ -2,7 +2,7 @@
  * Short SQLite transactions own automation admission and exact retry receipts.
  */
 import 'reflect-metadata'
-import { mkdir } from 'node:fs/promises'
+import { chmod, mkdir, open } from 'node:fs/promises'
 import { dirname, isAbsolute } from 'node:path'
 import { DataSource, type EntityManager } from 'typeorm'
 import { z } from 'zod'
@@ -177,8 +177,15 @@ export class AutomationDatabase {
    * Create fresh storage or validate the current generation.
    */
   async open(): Promise<void> {
-    await mkdir(dirname(String(this.source.options.database)), { recursive: true, mode: 0o700 })
+    const dbPath = String(this.source.options.database)
+    await mkdir(dirname(dbPath), { recursive: true, mode: 0o700 })
+    await open(dbPath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+    if (process.platform !== 'win32') await chmod(dbPath, 0o600).catch(() => undefined)
     await this.source.initialize()
+    await this.source.query('PRAGMA journal_mode = WAL')
+    await this.source.query('PRAGMA foreign_keys = ON')
+    await this.source.query('PRAGMA busy_timeout = 5000')
+    await this.source.query('PRAGMA synchronous = NORMAL')
     const rows = z.array(z.object({ user_version: z.number() })).parse(await this.source.query('PRAGMA user_version'))
     if (rows[0]?.user_version === 1) {
       const tx = new AutomationTransaction(this.source.manager)
