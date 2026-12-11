@@ -1,7 +1,7 @@
 /** Validated, editable inventory suggestion fields. */
 import { z } from 'zod'
 
-const quantity = z.number().finite().nonnegative()
+const quantity = z.number().nonnegative()
 const location = {
   locationId: z.string().trim().min(1).optional(),
   locationName: z.string().trim().min(1).optional(),

@@ -379,7 +379,7 @@ export function TravelPage(props: Props) {
                     .filter(value =>
                       `${value.title} ${value.origin} ${value.destination}`.toLowerCase().includes(query.toLowerCase()),
                     )
-                    .map(value => {
+                    .map((value) => {
                       const totals = tripTotals(value)
                       return (
                         <article key={value.id} className={css.row}>

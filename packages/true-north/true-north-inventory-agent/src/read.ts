@@ -18,7 +18,12 @@ export type InventoryPage = RecordPage<Collection>
  * @param includeArchived - Include archived physical items.
  * @returns stable-order JSON records carrying ids and current revisions.
  */
-export function inventoryRecords(snapshot: InventorySnapshot, collection: Collection, query: string, includeArchived: boolean): { id: string; value: JsonValue }[] {
+export function inventoryRecords(
+  snapshot: InventorySnapshot,
+  collection: Collection,
+  query: string,
+  includeArchived: boolean,
+): { id: string; value: JsonValue }[] {
   const needle = query.trim().toLocaleLowerCase()
   const matches = (...values: string[]): boolean => !needle || values.some(value => value.toLocaleLowerCase().includes(needle))
   switch (collection) {
@@ -49,6 +54,12 @@ export function inventoryRecords(snapshot: InventorySnapshot, collection: Collec
  * @param maxBytes - UTF-8 budget including wrappers, pagination and omitted ids.
  * @returns bounded page; nextOffset advances past any explicitly omitted oversized record.
  */
-export function inventoryPage(records: { id: string; value: JsonValue }[], collection: Collection, offset: number, limit: number, maxBytes: number): InventoryPage {
+export function inventoryPage(
+  records: { id: string; value: JsonValue }[],
+  collection: Collection,
+  offset: number,
+  limit: number,
+  maxBytes: number,
+): InventoryPage {
   return boundedPage(records, collection, offset, limit, maxBytes, 'inventory')
 }

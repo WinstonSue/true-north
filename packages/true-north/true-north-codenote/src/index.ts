@@ -140,7 +140,7 @@ export class TrueNorthCodeNote extends TypertRemoteService {
       signal.addEventListener('abort', close, { once: true })
       try {
         // Open without following symlinks and validate the opened file descriptor to prevent TOCTOU swaps.
-        const flags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0)
+        const flags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW || 0)
         const handle = await open(descriptorPath, flags)
         let raw: string
         try {

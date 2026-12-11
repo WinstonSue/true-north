@@ -21,7 +21,9 @@ class Adapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
   readonly calls: { id: string; tool: string; input: object }[] = []
   private followup = false
-  override async resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> { return { provider, id: model, name: model } }
+  override async resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+    return { provider, id: model, name: model }
+  }
   async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.requests.push(options)
     const call = this.followup ? undefined : this.calls.shift()
@@ -108,12 +110,15 @@ it('reads currency-separated totals with filters and bounds oversized transactio
     if (!text || text.type !== 'text') throw new Error('Expected ledger read text')
     return text.text
   }
-  expect(JSON.parse(await read('totals', { collection: 'totals', from: '2026-10-01', to: '2026-10-01' })).records).toEqual([
+  const totals = JSON.parse(await read('totals', { collection: 'totals', from: '2026-10-01', to: '2026-10-01' })) as {
+    records: unknown[]
+  }
+  expect(totals.records).toEqual([
     { currency: 'CNY', income: 0, expense: 7, net: -7 }, { currency: 'USD', income: 0, expense: 9, net: -9 },
   ])
   const text = await read('large-read', { collection: 'transactions', currency: 'CNY', limit: 1 })
   expect(Buffer.byteLength(text, 'utf8')).toBeLessThanOrEqual(1024)
-  const value = JSON.parse(text)
+  const value = JSON.parse(text) as { records: unknown[]; omittedIds: string[]; nextOffset: number | null }
   expect(value.records.length + value.omittedIds.length).toBe(1)
   expect(value.nextOffset).toBe(1)
 })

@@ -21,7 +21,9 @@ class Adapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
   readonly calls: { id: string; tool: string; input: object }[] = []
   private followup = false
-  override async resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> { return { provider, id: model, name: model } }
+  override async resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+    return { provider, id: model, name: model }
+  }
   async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.requests.push(options)
     const call = this.followup ? undefined : this.calls.shift()
@@ -101,8 +103,8 @@ it('returns bounded read facts and removes tools and confirmation kinds on unloa
   await f.ctx.trueNorthInventory.execute({ kind: 'createItem', input: { name: '滤芯'.repeat(300), quantity: 3 } }, brandString<InventoryCommandId>('seed'))
   await f.run('read', 'read_inventory', { collection: 'items' })
   const result = f.handle.agent.session.snapshotEvents().find(event => event.type === 'tool/result')
-  expect(result?.data.message.content).toEqual([expect.objectContaining({ type: 'text', text: expect.stringContaining('omittedIds') })])
   const text = result?.data.message.content.find(block => block.type === 'text')
+  expect(text?.type === 'text' ? text.text : '').toContain('omittedIds')
   expect(text?.type === 'text' ? Buffer.byteLength(text.text, 'utf8') : Infinity).toBeLessThanOrEqual(1024)
   expect(JSON.stringify(result?.data.message.content)).not.toContain('滤芯')
   const proposal = await f.run('pending', 'suggest_item', { title: 'Pending' })

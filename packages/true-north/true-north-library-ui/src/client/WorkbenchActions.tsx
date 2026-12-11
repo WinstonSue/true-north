@@ -33,24 +33,25 @@ export function LibraryWorkbenchEditor(props: PropsRuntime<'trueNorth.workbench.
     : null
   const locked = state.busy || state.pending !== null
   const folders = props.useResource<'true-north-library'>('dsh-resource://true-north-library/snapshot').value?.folders ?? []
+  const aborted = (): boolean => signal.aborted
   const read = async (): Promise<void> => {
-    if (loading || locked || signal.aborted) return
+    if (loading || locked || aborted()) return
     setLoading(true)
     setResultNotice(null)
     try {
       const next = await props.readEditor(props.target, signal)
-      if (signal.aborted) return
+      if (aborted()) return
       if (next) actions.open(next)
       else setResultNotice('notFound')
     } catch (_error) {
-      if (!signal.aborted) setResultNotice('loadFailed')
+      if (!aborted()) setResultNotice('loadFailed')
     } finally {
-      if (!signal.aborted) setLoading(false)
+      if (!aborted()) setLoading(false)
     }
   }
   const save = async (): Promise<void> => {
-    if (signal.aborted || state.busy || !editor) return
-    if (await submitLibraryEditor(editor, state.pending, actions, props.execute) && !signal.aborted) {
+    if (aborted() || state.busy || !editor) return
+    if (await submitLibraryEditor(editor, state.pending, actions, props.execute) && !aborted()) {
       setResultNotice('saved')
       await props.reload()
     }

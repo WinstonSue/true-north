@@ -62,16 +62,16 @@ it('owns preview values, evicts at capacity and expires them using the configure
   expect(previews.select(selection).rows[0]?.transaction.amount).toBe(12.3)
   previews.create(structuredClone(rows), new Set(), 'alipay')
   const latest = previews.create(structuredClone(rows), new Set(), 'alipay')
-  expect(() => previews.select(selection)).toThrowError(expect.objectContaining({ code: 'EXPENSE_INVALID_INPUT', reason: 'previewExpired' }))
+  expect(() => previews.select(selection)).toThrow(expect.objectContaining({ code: 'EXPENSE_INVALID_INPUT', reason: 'previewExpired' }))
   now = 100
-  expect(() => previews.select({ previewId: latest.previewId, selectedRowIds: [latest.rows[0]!.rowId] })).toThrowError(expect.objectContaining({ reason: 'previewExpired' }))
+  expect(() => previews.select({ previewId: latest.previewId, selectedRowIds: [latest.rows[0]!.rowId] })).toThrow(expect.objectContaining({ reason: 'previewExpired' }))
 })
 
 it('uses exact currency totals and inclusive Shanghai budget windows', () => {
   expect(normalizeCurrency('usd')).toBe('USD')
   expect(normalizeCurrency(null)).toBeNull()
-  expect(() => validateAmount(0.001, 'CNY')).toThrowError(expect.objectContaining({ reason: 'invalidAmount' }))
-  expect(() => validateAmount(1.2, 'JPY')).toThrowError(expect.objectContaining({ reason: 'invalidAmount' }))
+  expect(() => validateAmount(0.001, 'CNY')).toThrow(expect.objectContaining({ reason: 'invalidAmount' }))
+  expect(() => validateAmount(1.2, 'JPY')).toThrow(expect.objectContaining({ reason: 'invalidAmount' }))
   expect(currencyTotals([{ currency: 'CNY', type: 'expense', amount: 0.1 }, { currency: 'CNY', type: 'expense', amount: 0.2 }])[0]?.expense).toBe(0.3)
   const budget = { category: 'dining', currency: 'CNY', startDate: '2026-10-01', endDate: '2026-10-01', period: 'monthly' as const }
   const rows = ['2026-09-30T16:15:00.000Z', '2026-10-01T15:59:59.000Z', '2026-10-01T16:00:00.000Z'].map((transactionDateTime, index) => ({ category: 'dining', currency: 'CNY', type: 'expense' as const, amount: index + 1, transactionDateTime }))

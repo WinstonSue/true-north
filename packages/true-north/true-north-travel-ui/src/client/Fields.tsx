@@ -320,39 +320,39 @@ export function Fields(props: {
         />
       ) : field.type === 'textarea' || field.type === 'links' ? (          <Textarea value={field.type === 'links'
                             && Array.isArray(fields[field.key])
-            ? (fields[field.key] as JsonValue[]).filter(item => typeof item === 'string').join('\n')
-            : text(fields, field.key)} onChange={(event) => {
-            props.change({
-              ...fields,
-              [field.key]: field.type === 'links'
-                ? event.target.value.split('\n').map(value => value.trim()).filter(Boolean)
-                : event.target.value,
-            })
-          }}/>
+        ? (fields[field.key] as JsonValue[]).filter(item => typeof item === 'string').join('\n')
+        : text(fields, field.key)} onChange={(event) => {
+        props.change({
+          ...fields,
+          [field.key]: field.type === 'links'
+            ? event.target.value.split('\n').map(value => value.trim()).filter(Boolean)
+            : event.target.value,
+        })
+      }}/>
       ) : (
         <Input type={field.type
                             ?? 'text'} step={field.type === 'number'
-            ? 'any'
-            : undefined} value={text(fields, field.key)} onChange={(event) => {
-            const next = {
-              ...fields,
+          ? 'any'
+          : undefined} value={text(fields, field.key)} onChange={(event) => {
+          const next = {
+            ...fields,
+          }
+          if (field.type === 'number') {
+            if (!event.target.value) {
+              props.change(Object.fromEntries(Object.entries(next).filter(([key]) => key !== field.key)))
+              return
             }
-            if (field.type === 'number') {
-              if (!event.target.value) {
-                props.change(Object.fromEntries(Object.entries(next).filter(([key]) => key !== field.key)))
-                return
-              }
-              else {
-                const value = Number(event.target.value)
-                next[field.key] = Number.isFinite(value)
-                  ? value
-                  : event.target.value
-              }
+            else {
+              const value = Number(event.target.value)
+              next[field.key] = Number.isFinite(value)
+                ? value
+                : event.target.value
             }
-            else
-              next[field.key] = event.target.value
-            props.change(next)
-          }}/>
+          }
+          else
+            next[field.key] = event.target.value
+          props.change(next)
+        }}/>
       )}
     </label>)}</div>
 }

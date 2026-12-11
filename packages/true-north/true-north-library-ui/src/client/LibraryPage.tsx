@@ -225,44 +225,44 @@ export function LibraryRecordFields({ editor, t, folders, change }: {
     <label>
       {t('titleLabel')}
       <Input required maxLength={255} value={editor.title}
-        onChange={event => { change({ ...editor, title: event.target.value }) }} />
+        onChange={(event) => { change({ ...editor, title: event.target.value }) }} />
     </label>
   )
   if (editor.kind === 'folder') return <>
     <label>
       {t('folderName')}
       <Input required maxLength={255} value={editor.name}
-        onChange={event => { change({ ...editor, name: event.target.value }) }} />
+        onChange={(event) => { change({ ...editor, name: event.target.value }) }} />
     </label>
     <FolderField folders={folders} value={editor.parentId}
-      change={parentId => { change({ ...editor, parentId }) }} t={t} labelKey="parentFolder" />
+      change={(parentId) => { change({ ...editor, parentId }) }} t={t} labelKey="parentFolder" />
   </>
   return <>
     <p className={css.help}>{t(editor.record ? 'edit' : 'addHelp')}</p>
     <label>
       {t('url')}
       <Input type="url" required value={editor.url}
-        onChange={event => { change({ ...editor, url: event.target.value }) }} />
+        onChange={(event) => { change({ ...editor, url: event.target.value }) }} />
     </label>
     <label>
       {t(editor.record ? 'titleLabel' : 'titleOptional')}
       <Input maxLength={255} value={editor.title}
-        onChange={event => { change({ ...editor, title: event.target.value }) }} />
+        onChange={(event) => { change({ ...editor, title: event.target.value }) }} />
     </label>
     {editor.record && <>
       <label>
         {t('excerpt')}
         <Textarea value={editor.excerpt}
-          onChange={event => { change({ ...editor, excerpt: event.target.value }) }} />
+          onChange={(event) => { change({ ...editor, excerpt: event.target.value }) }} />
       </label>
       <label>
         {t('tags')}
         <Input value={editor.tags}
-          onChange={event => { change({ ...editor, tags: event.target.value }) }} />
+          onChange={(event) => { change({ ...editor, tags: event.target.value }) }} />
       </label>
     </>}
     <FolderField folders={folders} value={editor.folderId}
-      change={folderId => { change({ ...editor, folderId }) }} t={t} labelKey="folder" />
+      change={(folderId) => { change({ ...editor, folderId }) }} t={t} labelKey="folder" />
   </>
 }
 

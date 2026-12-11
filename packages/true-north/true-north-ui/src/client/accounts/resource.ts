@@ -44,17 +44,18 @@ export function accountsResourceProvider(ctx: Context): ResourceProvider<'true-n
       })
       const abort = (): void => { void stream.dispose() }
       signal.addEventListener('abort', abort, { once: true })
+      const aborted = (): boolean => signal.aborted
       try {
         for await (const frame of stream) {
-          if (signal.aborted) return
+          if (aborted()) return
           const options = await ctx.remote.trueNorthAccounts.options()
-          if (signal.aborted) return
+          if (aborted()) return
           if (!options.ok) { yield { ok: false, error: options.error }; continue }
           yield { ok: true, value: { entries: frame.value, options: options.value } }
           frame.accept()
         }
       } catch (error) {
-        if (!signal.aborted) yield {
+        if (!aborted()) yield {
           ok: false,
           error: remoteErrorOf(error) ?? new RemoteError('accounts/resource-failed', 'Account directory read failed', {}),
         }

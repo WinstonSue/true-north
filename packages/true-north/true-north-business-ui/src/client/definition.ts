@@ -19,7 +19,7 @@ export const proposalDefinition: ConversationNodeDefinition<{ id: BusinessPropos
     return { id: match.event.data.proposal.id }
   },
   update: context => context.state,
-  buildViewNode: context => {
+  buildViewNode: (context) => {
     const start = context.start
     if (!start || !context.state) return null
     return { key: context.key, kind: 'business-proposal', id: context.id, target: 'chat', anchorSeq: start.event.seq,

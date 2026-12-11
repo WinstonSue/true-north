@@ -390,6 +390,9 @@ export function gatesForMode(selected: Mode): Gate[] {
         pnpmScript('tsconfig-paths', 'verify-tsconfig-paths', { label: 'tsconfig paths' }),
         pnpmScript('no-unknown-casts', 'verify-no-unknown-casts', { label: 'no new unknown casts' }),
         pnpmScript('client-ui-i18n', 'verify-client-ui-i18n', { label: 'client UI i18n' }),
+        pnpmExec('lint-product', ['tsx', 'scripts/run-oxlint.ts', 'packages/true-north'], {
+          label: 'True North lint',
+        }),
         pnpmScript('test-product', 'test:product', { label: 'True North tests' }),
       ]
   }

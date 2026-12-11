@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, it, onTestFinished } from 'vitest'
 import { runLoaderSmoke } from '@deepseek-ai/dsh-loader-smoke'
 
-it.each(['src', 'lib'] as const)('boots native business plugins through Loader in %s mode and replays data across process restarts', async mode => {
+it.each(['src', 'lib'] as const)('boots native business plugins through Loader in %s mode and replays data across process restarts', async (mode) => {
   const root = await mkdtemp(join(tmpdir(), 'true-north-composition-'))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   const configPath = join(root, 'cordis.yml')

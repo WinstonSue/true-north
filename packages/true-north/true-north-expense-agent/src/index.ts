@@ -73,9 +73,15 @@ export function apply(ctx: Context, config: Config): void {
     async execute(args) {
       const offset = args.offset ?? 0, limit = args.limit ?? config.maxResults
       if (offset < 0 || !Number.isSafeInteger(offset) || limit < 1 || limit > config.maxResults) throw new ToolArgsError([`offset must be a nonnegative safe integer and limit must be from 1 to ${config.maxResults}.`])
-      const filter: ExpenseFilters = { ...(args.currency ? { currency: args.currency === 'unconfirmed' ? null : args.currency } : {}),
-        ...(args.type ? { type: args.type } : {}), ...(args.categories ? { categories: args.categories } : {}), ...(args.tags ? { tags: args.tags } : {}),
-        ...(args.from ? { from: args.from } : {}), ...(args.to ? { to: args.to } : {}), ...(args.query ? { query: args.query } : {}) }
+      const filter: ExpenseFilters = {
+        ...(args.currency ? { currency: args.currency === 'unconfirmed' ? null : args.currency } : {}),
+        ...(args.type ? { type: args.type } : {}),
+        ...(args.categories ? { categories: args.categories } : {}),
+        ...(args.tags ? { tags: args.tags } : {}),
+        ...(args.from ? { from: args.from } : {}),
+        ...(args.to ? { to: args.to } : {}),
+        ...(args.query ? { query: args.query } : {}),
+      }
       const snapshot = await ctx.trueNorthExpense.snapshot(filter)
       return boundedPage(expenseRecords(snapshot, args.collection), args.collection, offset, limit, config.maxOutputBytes, 'expense')
     },

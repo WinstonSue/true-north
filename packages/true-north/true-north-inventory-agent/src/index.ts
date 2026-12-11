@@ -37,7 +37,10 @@ function commandResult(value: InventoryCommandResult): BusinessCommandResult {
   }
 }
 
-function validInput<T>(schema: { safeParse(value: unknown): { success: true; data: T } | { success: false; error: { message: string } } }, value: unknown): T {
+function validInput<T>(
+  schema: { safeParse(value: unknown): { success: true; data: T } | { success: false; error: { message: string } } },
+  value: unknown,
+): T {
   const result = schema.safeParse(value)
   if (!result.success) throw new ToolArgsError([result.error.message])
   return result.data

@@ -60,24 +60,25 @@ export function TravelWorkbenchEditor(props: PropsRuntime<'trueNorth.workbench.r
   const selected = state.editor
   const editor = String(props.target.id) === (selected?.record?.id ?? selected?.trip?.id) ? selected : null
   const locked = state.submitting || state.pending !== null
+  const aborted = (): boolean => signal.aborted
   const read = async (): Promise<void> => {
-    if (loading || locked || signal.aborted) return
+    if (loading || locked || aborted()) return
     setLoading(true)
     setReadNotice(null)
     try {
       const next = await props.readEditor(props.target, signal)
-      if (signal.aborted) return
+      if (aborted()) return
       if (next) actions.open(next)
       else setReadNotice('missing')
     } catch (_error) {
-      if (!signal.aborted) setReadNotice('failed')
+      if (!aborted()) setReadNotice('failed')
     } finally {
-      if (!signal.aborted) setLoading(false)
+      if (!aborted()) setLoading(false)
     }
   }
   const save = async (): Promise<void> => {
-    if (signal.aborted || !editor) return
-    if (await props.submit() && !signal.aborted) await props.reload()
+    if (aborted() || !editor) return
+    if (await props.submit() && !aborted()) await props.reload()
   }
   return <>
     <Button size="sm" variant="outline" disabled={loading || locked} onClick={() => { void read() }}>{t('edit')}</Button>
