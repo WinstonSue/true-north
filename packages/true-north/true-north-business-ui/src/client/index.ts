@@ -20,6 +20,7 @@ import { en, zh, type BusinessLocaleKey } from './locales.ts'
 export type { SuggestionEditorOwner } from './Review.tsx'
 export { BusinessConfirmationController } from './confirmation.ts'
 export type { AppliedBusinessProposal, BusinessConfirmationContinuation } from './confirmation.ts'
+export { canQuickConfirm, proposalRiskTier, type BusinessSuggestionRiskTier } from './risk.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap { /** Suggestion review and confirmation. */ trueNorthBusiness: BusinessLocaleKey }
@@ -46,8 +47,16 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.sidebarRightTabs.register({ id, kind: 'business-suggestion', patterns: ['dsh-resource://business-suggestion/**'],
     priority: 'builtin', keepMounted: ctx.sidebarRight.workbench, canOpen: address => proposalId(address) !== undefined, title: () => t('title'),
   }), 'business: sidebar type')
+  const cardActionsFor = (sessionId: SessionId): OpenSuggestion => ({
+    open: (proposal) => {
+      ctx.sidebarRight.openResourceIn(sessionId, `dsh-resource://business-suggestion/${encodeURIComponent(proposal)}`)
+    },
+    quickConfirm: (ref, input, kind, lifetime) =>
+      confirmation.confirm(kind, ref, lifetime, () => ctx.remote.trueNorthBusiness.confirm(sessionId, ref, input)),
+    quickDismiss: ref => ctx.remote.trueNorthBusiness.dismiss(sessionId, ref),
+  })
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({ name: 'conversation.chat.node', key: 'business-proposal', locale: 'trueNorthBusiness',
-    inject: (sessionId: SessionId): OpenSuggestion => ({ open: (proposal) => { ctx.sidebarRight.openResourceIn(sessionId, `dsh-resource://business-suggestion/${encodeURIComponent(proposal)}`) } }),
+    inject: cardActionsFor,
   }, SuggestionCard))
   ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({ name: 'conversation.chat.turnTail', id, locale: 'trueNorthBusiness',
     inject: (sessionId: SessionId): SuggestionCardsActions => {
@@ -55,7 +64,7 @@ export function apply(ctx: Context): void {
       if (!binding) throw new Error('Business suggestions require a bound Session')
       const chat = ctx.uiConversation.binding(binding).target('chat')
       return {
-        open: (proposal) => { ctx.sidebarRight.openResourceIn(sessionId, `dsh-resource://business-suggestion/${encodeURIComponent(proposal)}`) },
+        ...cardActionsFor(sessionId),
         keyedHooks: { suggestions: (turn) => {
           const snapshot = chat.getSnapshot()
           if (!snapshot) throw new Error('Business suggestions require a Chat target')

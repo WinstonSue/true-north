@@ -15,10 +15,20 @@ import type { TrueNorthNavigationResult } from '@deepseek-ai/dsh-true-north-ui/c
 import type {} from './definition.ts'
 import { proposalId } from './address.ts'
 import type { BusinessLocaleKey } from './locales.ts'
+import { canQuickConfirm } from './risk.ts'
 import css from './Review.module.css'
 
-/** Session-bound navigation to one suggestion. */
-export interface OpenSuggestion { open: (id: BusinessProposalId) => void }
+/** Session-bound navigation and optional inline quick actions for low-risk suggestions. */
+export interface OpenSuggestion {
+  open: (id: BusinessProposalId) => void
+  quickConfirm?: (
+    ref: BusinessProposalRef,
+    input: BusinessFields,
+    kind: BusinessKindId,
+    owner: AbortSignal,
+  ) => Promise<RemoteResult<BusinessActionResult>>
+  quickDismiss?: (ref: BusinessProposalRef) => Promise<RemoteResult<BusinessActionResult>>
+}
 
 /** Native same-Turn suggestion identities and Session-bound navigation. */
 export interface SuggestionCardsActions extends OpenSuggestion {
@@ -56,12 +66,12 @@ export interface SuggestionEditorOwner {
  * @param props - Native node location, projection hook, localized copy and opener.
  * @returns a keyboard-accessible suggestion card or an invalid-history notice.
  */
-export function SuggestionCard({ node, useProjection, open, t }: PropsRuntime<'conversation.chat.node', 'business-proposal'> & InjectFace<OpenSuggestion> & PropsLocale<'trueNorthBusiness'>) {
+export function SuggestionCard({ node, useProjection, open, quickConfirm, quickDismiss, t }: PropsRuntime<'conversation.chat.node', 'business-proposal'> & InjectFace<OpenSuggestion> & PropsLocale<'trueNorthBusiness'>) {
   const view = useProjection('trueNorthBusiness')
   const proposal = view && Object.hasOwn(view.proposals, node.data.id) ? view.proposals[node.data.id] : undefined
   if (view?.failure) return <p role="alert" className={css.notice}>{t('invalid')}</p>
   if (!proposal) return null
-  return <ProposalCard proposal={proposal} open={open} t={t} />
+  return <ProposalCard proposal={proposal} open={open} quickConfirm={quickConfirm} quickDismiss={quickDismiss} t={t} />
 }
 
 /**
@@ -69,14 +79,16 @@ export function SuggestionCard({ node, useProjection, open, t }: PropsRuntime<'c
  * @param props - Native same-Turn identities, Session projection and navigation.
  * @returns independent suggestion cards in invocation order.
  */
-export function SuggestionCards({ turn, useSuggestions, useProjection, open, t }: PropsRuntime<'conversation.chat.turnTail'> & InjectFace<SuggestionCardsActions> & PropsLocale<'trueNorthBusiness'>) {
+export function SuggestionCards({ turn, useSuggestions, useProjection, open, quickConfirm, quickDismiss, t }: PropsRuntime<'conversation.chat.turnTail'> & InjectFace<SuggestionCardsActions> & PropsLocale<'trueNorthBusiness'>) {
   const ids = useSuggestions(String(turn.turn))
   const view = useProjection('trueNorthBusiness')
   if (view?.failure) return <p role="alert" className={css.notice}>{t('invalid')}</p>
   if (!ids || !view) return null
   return <div className={css.cards}>{ids.map(({ id }) => {
     const proposal = Object.hasOwn(view.proposals, id) ? view.proposals[id] : undefined
-    return proposal ? <ProposalCard key={id} proposal={proposal} open={open} t={t} /> : null
+    return proposal
+      ? <ProposalCard key={id} proposal={proposal} open={open} quickConfirm={quickConfirm} quickDismiss={quickDismiss} t={t} />
+      : null
   })}</div>
 }
 
@@ -93,24 +105,83 @@ function proposalPhaseTone(phase: BusinessProposal['phase']): TagTone {
   }
 }
 
-function ProposalCard({ proposal, open, t }: { proposal: BusinessProposal } & OpenSuggestion & PropsLocale<'trueNorthBusiness'>) {
+/**
+ * Compact Chat card linking to sidebar review, with inline confirm/dismiss for low-risk drafts.
+ * @param props - Current proposal, navigation and optional inline quick-action callbacks.
+ * @returns a keyboard-accessible suggestion card.
+ */
+export function ProposalCard({ proposal, open, quickConfirm, quickDismiss, t }: { proposal: BusinessProposal } & OpenSuggestion & PropsLocale<'trueNorthBusiness'>) {
+  const quickOwner = useRef<AbortController | null>(null)
+  const attachQuickOwner = useCallback((element: HTMLElement | null) => {
+    if (element === null) quickOwner.current?.abort()
+    else if (quickOwner.current === null || quickOwner.current.signal.aborted)
+      quickOwner.current = new AbortController()
+  }, [])
+  const [busy, setBusy] = useState(false)
+  const admitted = useRef(false)
+  const showQuick = canQuickConfirm(proposal) && quickConfirm !== undefined && quickDismiss !== undefined
+
+  const runQuick = async (verb: 'confirm' | 'dismiss'): Promise<void> => {
+    const owner = quickOwner.current
+    if (admitted.current || !owner || owner.signal.aborted || !quickConfirm || !quickDismiss) return
+    const isAborted = (): boolean => owner.signal.aborted
+    admitted.current = true
+    setBusy(true)
+    const ref: BusinessProposalRef = { id: proposal.id, revision: proposal.revision }
+    try {
+      const result = verb === 'confirm'
+        ? await quickConfirm(ref, proposal.input, proposal.kind, owner.signal)
+        : await quickDismiss(ref)
+      if (!isAborted() && (!result.ok || result.value.status !== 'updated')) open(proposal.id)
+    } catch (_error) {
+      if (!isAborted()) open(proposal.id)
+    } finally {
+      admitted.current = false
+      if (!isAborted()) setBusy(false)
+    }
+  }
+
   return (
-    <button
-      type="button"
-      className={css.card}
-      data-business-proposal={proposal.id}
-      aria-label={`${t('review')}: ${proposal.title}`}
-      onClick={() => { open(proposal.id) }}
-    >
-      <span className={css.cardText}>
-        <strong>{proposal.title}</strong>
-        <Tag tone={proposalPhaseTone(proposal.phase)}>{t(proposal.phase)}</Tag>
-      </span>
-      <span className={css.cardAction}>
-        <span>{t('review')}</span>
-        <IconChevronRightOutlineRegular size={14} />
-      </span>
-    </button>
+    <div ref={attachQuickOwner} className={css.card}>
+      <button
+        type="button"
+        className={css.cardMain}
+        data-business-proposal={proposal.id}
+        aria-label={`${t('review')}: ${proposal.title}`}
+        onClick={() => { open(proposal.id) }}
+      >
+        <span className={css.cardText}>
+          <strong>{proposal.title}</strong>
+          <Tag tone={proposalPhaseTone(proposal.phase)}>{t(proposal.phase)}</Tag>
+        </span>
+        <span className={css.cardAction}>
+          <span>{t('review')}</span>
+          <IconChevronRightOutlineRegular size={14} />
+        </span>
+      </button>
+      {showQuick && (
+        <div className={css.cardQuickActions}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            aria-label={`${t('dismiss')}: ${proposal.title}`}
+            onClick={() => { void runQuick('dismiss') }}
+          >
+            {t('dismiss')}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={busy}
+            aria-label={`${t('quickConfirm')}: ${proposal.title}`}
+            onClick={() => { void runQuick('confirm') }}
+          >
+            {t('quickConfirm')}
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }
 

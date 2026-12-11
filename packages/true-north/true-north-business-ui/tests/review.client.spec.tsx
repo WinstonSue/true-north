@@ -6,7 +6,8 @@ import type { ReactNode } from 'react'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { BusinessCommandId, BusinessFields, BusinessKindId, BusinessProposal, BusinessProposalId } from '@deepseek-ai/dsh-true-north-business/types'
-import { SuggestionReview, type SuggestionEditorOwner } from '../src/client/Review.tsx'
+import { ProposalCard, SuggestionReview, type SuggestionEditorOwner } from '../src/client/Review.tsx'
+import { canQuickConfirm, proposalRiskTier } from '../src/client/risk.ts'
 import { en } from '../src/client/locales.ts'
 import type {} from '../src/client/index.ts'
 
@@ -236,4 +237,64 @@ it('keeps an earlier editor callback from replacing the exact uncertain review',
   await act(async () => { await originalCallback?.({ name: 'A different late review' }) })
   expect(reviewPending).toHaveBeenCalledOnce()
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Reviewed continuation')
+})
+
+it('classifies low-risk single-record creates separately from review-required kinds', () => {
+  expect(proposalRiskTier('expense.create-transaction' as BusinessKindId)).toBe('low')
+  expect(proposalRiskTier('growth.create-todo' as BusinessKindId)).toBe('low')
+  expect(proposalRiskTier('library.create-bookmark' as BusinessKindId)).toBe('low')
+  expect(proposalRiskTier('inventory.create-item' as BusinessKindId)).toBe('low')
+  expect(proposalRiskTier('inventory.record-movement' as BusinessKindId)).toBe('review')
+  expect(proposalRiskTier('travel.create-trip' as BusinessKindId)).toBe('review')
+  expect(proposalRiskTier('growth.decompose-item' as BusinessKindId)).toBe('review')
+  expect(canQuickConfirm({
+    ...proposal,
+    kind: 'expense.create-transaction' as BusinessKindId,
+    failure: { status: 'rejected', code: 'currencyRequired' },
+  })).toBe(false)
+})
+
+it('offers one-click confirm and dismiss on low-risk draft cards and falls back to sidebar review on failure', async () => {
+  const lowRisk: BusinessProposal = {
+    ...proposal,
+    kind: 'expense.create-transaction' as BusinessKindId,
+    title: 'Lunch 30 CNY',
+    input: { amount: 30, currency: 'CNY' },
+  }
+  const open = vi.fn()
+  const quickConfirm = vi.fn().mockResolvedValueOnce({ ok: true, value: { status: 'updated', proposal: lowRisk } })
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('business/invalid-input', 'Invalid', {}) })
+  const quickDismiss = vi.fn().mockResolvedValue({ ok: true, value: { status: 'updated', proposal: lowRisk } })
+
+  const view = render(
+    <ProposalCard proposal={lowRisk} open={open} quickConfirm={quickConfirm} quickDismiss={quickDismiss} t={makeTranslate(en)} />,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: `${en.quickConfirm}: ${lowRisk.title}` }))
+  await waitFor(() => {
+    expect(quickConfirm).toHaveBeenCalledWith(
+      { id: lowRisk.id, revision: 1 },
+      lowRisk.input,
+      lowRisk.kind,
+      expect.any(AbortSignal),
+    )
+  })
+  expect(open).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: `${en.quickConfirm}: ${lowRisk.title}` }))
+  await waitFor(() => { expect(open).toHaveBeenCalledWith(lowRisk.id) })
+
+  fireEvent.click(screen.getByRole('button', { name: `${en.dismiss}: ${lowRisk.title}` }))
+  await waitFor(() => { expect(quickDismiss).toHaveBeenCalledWith({ id: lowRisk.id, revision: 1 }) })
+
+  view.rerender(
+    <ProposalCard
+      proposal={{ ...lowRisk, kind: 'inventory.record-movement' as BusinessKindId }}
+      open={open}
+      quickConfirm={quickConfirm}
+      quickDismiss={quickDismiss}
+      t={makeTranslate(en)}
+    />,
+  )
+  expect(screen.queryByRole('button', { name: `${en.quickConfirm}: ${lowRisk.title}` })).toBeNull()
 })

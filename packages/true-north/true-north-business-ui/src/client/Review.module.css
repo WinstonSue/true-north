@@ -2,28 +2,53 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
   width: 100%;
   min-width: 0;
-  padding: 12px 16px;
+  padding: 6px 10px 6px 6px;
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-lg);
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-card-fill);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.cardMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  color: inherit;
+  background: transparent;
   text-align: start;
   font: inherit;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease;
+}
+
+.cardQuickActions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
 }
 
 @media (hover: hover) {
   .card:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
     border-color: var(--dsw-alias-border-l2);
+  }
+
+  .cardMain:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
-.card:focus-visible {
+.cardMain:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
@@ -146,5 +171,11 @@
 
   .card {
     flex-wrap: wrap;
+  }
+
+  .cardQuickActions {
+    margin-inline-start: auto;
+    padding-inline: 10px;
+    padding-bottom: 4px;
   }
 }

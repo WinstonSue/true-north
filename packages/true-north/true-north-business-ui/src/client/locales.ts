@@ -3,7 +3,7 @@ export const en = {
   title: 'Suggestion', review: 'Review suggestion', draft: 'Awaiting confirmation', committing: 'Result unconfirmed',
   applied: 'Applied', dismissed: 'Dismissed', loading: 'Loading suggestion', missing: 'This suggestion is unavailable.',
   help: 'Review and edit the details. Business records change only when you confirm.',
-  confirm: 'Confirm and apply', save: 'Save draft', dismiss: 'Dismiss', retry: 'Check this submission',
+  confirm: 'Confirm and apply', quickConfirm: 'Confirm', save: 'Save draft', dismiss: 'Dismiss', retry: 'Check this submission',
   unknown: 'The result is unconfirmed. Check this submission before making another change.',
   reviewPendingRetry: 'Check this review',
   reviewPendingUnknown: 'The review result is unconfirmed. Check this review before continuing.',
@@ -29,7 +29,7 @@ export type BusinessLocaleKey = keyof typeof en
 export const zh: Record<BusinessLocaleKey, string> = {
   title: '建议', review: '审阅建议', draft: '等待确认', committing: '结果尚未确认', applied: '已应用', dismissed: '已忽略',
   loading: '正在加载建议', missing: '此建议不可用', help: '请核对并编辑详情，只有确认后才会修改业务记录',
-  confirm: '确认并应用', save: '保存草稿', dismiss: '忽略', retry: '核实本次提交',
+  confirm: '确认并应用', quickConfirm: '确认', save: '保存草稿', dismiss: '忽略', retry: '核实本次提交',
   unknown: '提交结果尚未确认，请先核实本次提交，再进行其他修改',
   reviewPendingRetry: '核实本次审阅',
   reviewPendingUnknown: '审阅结果尚未确认，请先核实本次审阅，再继续提交',
