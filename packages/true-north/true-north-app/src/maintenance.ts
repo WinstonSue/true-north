@@ -201,7 +201,7 @@ export class TrueNorthMaintenance extends Service {
   }
 
   /** Start the background retention timer when `pruneIntervalMs > 0`. */
-  override [Service.init](): void {
+  [Service.init](): void {
     if (this.resolved.pruneIntervalMs > 0 && !this.lifetime.signal.aborted) {
       this.scheduleNext(this.resolved.initialDelayMs)
     }

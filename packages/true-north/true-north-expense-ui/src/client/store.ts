@@ -32,18 +32,21 @@ export interface BillReview {
   pending: Request | undefined
   error: ExpenseLocaleKey | undefined
 }
+/** Active filter criteria owned by the Expense ledger store. */
+export interface ExpenseFilter {
+  currency: string
+  type: string
+  category: string
+  tags: string
+  from: string
+  to: string
+  period: string
+  query: string
+}
+
 interface State {
   view: ExpenseView
-  filter: {
-    currency: string
-    type: string
-    category: string
-    tags: string
-    from: string
-    to: string
-    period: string
-    query: string
-  }
+  filter: ExpenseFilter
   page: number
   pageSize: number
   selected: string[]

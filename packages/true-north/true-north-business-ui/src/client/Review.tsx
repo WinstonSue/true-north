@@ -21,13 +21,15 @@ import css from './Review.module.css'
 /** Session-bound navigation and optional inline quick actions for low-risk suggestions. */
 export interface OpenSuggestion {
   open: (id: BusinessProposalId) => void
-  quickConfirm?: (
-    ref: BusinessProposalRef,
-    input: BusinessFields,
-    kind: BusinessKindId,
-    owner: AbortSignal,
-  ) => Promise<RemoteResult<BusinessActionResult>>
-  quickDismiss?: (ref: BusinessProposalRef) => Promise<RemoteResult<BusinessActionResult>>
+  quickConfirm?:
+    | ((
+      ref: BusinessProposalRef,
+      input: BusinessFields,
+      kind: BusinessKindId,
+      owner: AbortSignal,
+    ) => Promise<RemoteResult<BusinessActionResult>>)
+    | undefined
+  quickDismiss?: ((ref: BusinessProposalRef) => Promise<RemoteResult<BusinessActionResult>>) | undefined
 }
 
 /** Native same-Turn suggestion identities and Session-bound navigation. */
