@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import {
   Button,
-  DesignSelect,
   EmptyState,
   IconChevronLeftOutlineMedium,
   IconGlobeOutlineRegular,
@@ -12,11 +11,8 @@ import {
   InlineNotice,
   Input,
   ListSkeleton,
-  Modal,
   PanelHeader,
   Tag,
-  Textarea,
-  type TagTone,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type * as T from '@deepseek-ai/dsh-true-north-travel/types'
@@ -24,64 +20,36 @@ import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 import type { TravelActions } from './types.ts'
 import type { TravelEditor, TravelStoreProps } from './store.ts'
 import { decisionFor, editorFor } from './commands.ts'
-import { EditorFields } from './Fields.tsx'
 import type { TravelLocaleKey } from './locales.ts'
 import type {} from './resource.ts'
+import { TravelEditorModal, TravelPasteModal } from './TravelModals.tsx'
+import {
+  TripActionsSection,
+  TripOverviewSection,
+  TripPurchasesSection,
+  TripRouteSection,
+  travelTagTone,
+  tripTotals,
+} from './TravelSections.tsx'
 import css from './Travel.module.css'
+
 type Props = PropsRuntime<'main'> & PropsRenderFactories & PropsLocale<'trueNorthTravel'> & InjectFace<TravelActions> & TravelStoreProps
+
 function ownerEqual(left: W.WorkflowResourceOwner, right: W.WorkflowResourceOwner): boolean {
   return left.namespace === right.namespace
-        && left.kind === right.kind
-        && left.id === right.id
+    && left.kind === right.kind
+    && left.id === right.id
 }
 
-function tripTotals(trip: T.TravelTripDetail | undefined) {
-  const purchases = trip?.purchases ?? []
-  const actions = trip?.actions ?? []
-  return {
-    purchaseSecured: purchases.filter(value => value.procurementStatus === 'secured').length,
-    purchaseTotal: purchases.length,
-    actionDone: actions.filter(value => value.status === 'done').length,
-    actionTotal: actions.length,
-    linkedAmount: purchases
-      .filter(value => value.accountingState === 'linked')
-      .reduce((total, value) => total + (value.amount ?? 0), 0),
-  }
-}
-
-function travelTagTone(value: string): TagTone {
-  switch (value) {
-    case 'completed':
-    case 'done':
-    case 'secured':
-    case 'paid':
-    case 'linked':
-    case 'synced':
-      return 'success'
-    case 'in_progress':
-    case 'upcoming':
-    case 'ordering':
-    case 'syncing':
-    case 'pending':
-      return 'info'
-    case 'conflict':
-    case 'estimated':
-    case 'skipped':
-      return 'warning'
-    case 'cancelled':
-    case 'error':
-    case 'refunded':
-      return 'danger'
-    default:
-      return 'neutral'
-  }
-}
 /**
  * Reuse the native globe glyph in the travel sidebar.
  * @param props - Sidebar-owned icon sizing.
  * @returns the existing globe glyph.
  */
-export function TravelIcon({ size }: PropsRuntime<'sidebar.panellist'>) { return <IconGlobeOutlineRegular size={size}/> }
+export function TravelIcon({ size }: PropsRuntime<'sidebar.panellist'>) {
+  return <IconGlobeOutlineRegular size={size} />
+}
+
 /**
  * Present native committed travel data and keep uncertain submissions frozen across remounts.
  * @param props - Framework resources, retained drafts and plain domain operations.
@@ -110,13 +78,6 @@ export function TravelPage(props: Props) {
     resource = props.useResource<'true-north-travel'>(`dsh-resource://true-north-travel/snapshot?retry=${retry}`),
     workflow = props.useResource<'true-north-travel-workflow'>(`dsh-resource://true-north-travel-workflow/snapshot?retry=${retry}`)
   const data = resource.value, trip = data?.trips.find(value => value.id === selected), snapshot = workflow.value
-  const selectedTotals = tripTotals(trip)
-  const nextLeg = trip?.legs.find(value => value.status === 'planned') ?? trip?.legs[0]
-  const upcoming = trip?.actions.filter(value => value.status === 'pending').slice(0, 5) ?? []
-  const problems = [
-    ...(trip?.actions.filter(value => value.syncState === 'error' || value.syncState === 'conflict') ?? []),
-    ...(trip?.purchases.filter(value => value.accountingState === 'error' || value.accountingState === 'conflict') ?? []),
-  ]
   const syncError = (reason: string): string => reason === 'travel.sync.stale' ? t('syncStale') : t('syncReason', { reason })
   useEffect(() => {
     if (!target || !content.current)
@@ -130,9 +91,9 @@ export function TravelPage(props: Props) {
     }
   }, [target, locationVersion, tab, data])
   const choices = snapshot?.definitions.filter(value => value.status === 'published'
-        && value.currentVersion !== null
-        && value.graph.start.eventContributionId === `travel.${editor?.workflow?.event}`)
-        ?? []
+    && value.currentVersion !== null
+    && value.graph.start.eventContributionId === `travel.${editor?.workflow?.event}`)
+    ?? []
   const open = (value: TravelEditor): void => { actions.open(value) }
   const navigate = async (uri: string): Promise<void> => {
     const version = ++navigationVersion.current
@@ -172,8 +133,8 @@ export function TravelPage(props: Props) {
     const association = snapshot.associations.find(value => ownerEqual(value.owner, owner)) ?? null
     const event = kind === 'action' ? 'actionDispatchRequested' : 'purchasePostingRequested'
     const available = snapshot.definitions.filter(value => value.status === 'published'
-            && value.currentVersion !== null
-            && value.graph.start.eventContributionId === `travel.${event}`)
+      && value.currentVersion !== null
+      && value.graph.start.eventContributionId === `travel.${event}`)
     const chosen = association && available.some(value => value.id === association.definitionId) ? association.definitionId : ''
     const intent: T.TravelCommand = kind === 'action'
       ? {
@@ -236,7 +197,6 @@ export function TravelPage(props: Props) {
   const status = (value: string): string => t(value as TravelLocaleKey)
   const money = (amount: number): string => new Intl.NumberFormat(language, { style: 'currency', currency: 'CNY' }).format(amount)
   const clock = (value: string | undefined): string => value?.replace('T', ' ') ?? ''
-  const isDelete = Boolean(editor?.intent?.kind.startsWith('delete'))
   return (
     <section className={css.page} aria-label={t('title')}>
       <PanelHeader
@@ -415,632 +375,82 @@ export function TravelPage(props: Props) {
                 </div>
               )
             ) : tab === 'overview' ? (
-              <div className={css.overview}>
-                <article className={css.card} data-travel-record={trip.id} tabIndex={-1}>
-                  <h2>{t('trip')}</h2>
-                  <p>
-                    <Tag tone={travelTagTone(trip.status)}>{status(trip.status)}</Tag>
-                  </p>
-                  {trip.notes && <p>{trip.notes}</p>}
-                  <p className={css.help}>{t('localTime')}</p>
-                </article>
-                <article className={css.card}>
-                  <h2>{t('purchases')}</h2>
-                  <p className={css.cardFigure}>
-                    {selectedTotals.purchaseSecured} / {selectedTotals.purchaseTotal}
-                  </p>
-                  <p className={css.help}>
-                    {t('linkedAmount')}:{' '}
-                    {money(selectedTotals.linkedAmount)}
-                  </p>
-                </article>
-                <article className={css.card}>
-                  <h2>{t('actions')}</h2>
-                  <p className={css.cardFigure}>
-                    {selectedTotals.actionDone} / {selectedTotals.actionTotal}
-                  </p>
-                </article>
-                <article className={css.card}>
-                  <h2>{t('nextLeg')}</h2>
-                  {nextLeg ? (
-                    <p>
-                      {nextLeg.origin} → {nextLeg.destination} · {clock(nextLeg.departAt)}{' '}
-                      <Tag tone={travelTagTone(nextLeg.status)}>{status(nextLeg.status)}</Tag>
-                    </p>
-                  ) : (
-                    <p className={css.help}>{t('none')}</p>
-                  )}
-                </article>
-                <article className={css.card}>
-                  <h2>{t('upcomingActions')}</h2>
-                  {upcoming.length ? (
-                    upcoming.map(value => (
-                      <p key={value.id}>
-                        {clock(value.dueAt)} · {value.title}
-                      </p>
-                    ))
-                  ) : (
-                    <p className={css.help}>{t('none')}</p>
-                  )}
-                </article>
-                <article className={css.card}>
-                  <h2>{t('syncProblems')}</h2>
-                  {problems.length ? (
-                    problems.map(value => (
-                      <p key={value.id}>
-                        {value.title}
-                        {value.lastSyncError ? ` · ${syncError(value.lastSyncError)}` : ''}
-                      </p>
-                    ))
-                  ) : (
-                    <p className={css.help}>{t('none')}</p>
-                  )}
-                </article>
-              </div>
+              <TripOverviewSection
+                trip={trip}
+                t={t}
+                status={status}
+                money={money}
+                clock={clock}
+                syncError={syncError}
+              />
             ) : tab === 'route' ? (
-              <>
-                <section className={css.section}>
-                  <header className={css.sectionHeader}>
-                    <h2 className={css.sectionTitle}>{t('sectionLegs')}</h2>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      icon={<IconPlusOutlineRegular size={13} />}
-                      onClick={() => {
-                        open(editorFor('leg', trip))
-                      }}
-                    >
-                      {t('addLeg')}
-                    </Button>
-                  </header>
-                  <div className={css.rows}>
-                    {trip.legs.map(row => (
-                      <article key={row.id} className={css.row} data-travel-record={row.id} tabIndex={-1}>
-                        <div className={css.details}>
-                          <div className={css.rowTitleLine}>
-                            <h2>
-                              {row.origin} → {row.destination}
-                            </h2>
-                            <Tag tone="neutral">{status(row.mode)}</Tag>
-                            <Tag tone={travelTagTone(row.status)}>{status(row.status)}</Tag>
-                          </div>
-                          <p className={css.numericText}>
-                            {clock(row.departAt)} — {clock(row.arriveAt)}
-                          </p>
-                        </div>
-                        <div className={css.actions}>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              open(editorFor('leg', trip, row))
-                            }}
-                          >
-                            {t('edit')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              decision('moveUp', row, {
-                                kind: 'moveLeg',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                                direction: 'up',
-                              })
-                            }}
-                          >
-                            {t('moveUp')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              decision('moveDown', row, {
-                                kind: 'moveLeg',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                                direction: 'down',
-                              })
-                            }}
-                          >
-                            {t('moveDown')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            tone="danger"
-                            onClick={() => {
-                              decision('deleteTitle', row, {
-                                kind: 'deleteLeg',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                              })
-                            }}
-                          >
-                            {t('remove')}
-                          </Button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-                <section className={css.section}>
-                  <header className={css.sectionHeader}>
-                    <h2 className={css.sectionTitle}>{t('sectionActivities')}</h2>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      icon={<IconPlusOutlineRegular size={13} />}
-                      onClick={() => {
-                        open(editorFor('activity', trip))
-                      }}
-                    >
-                      {t('addActivity')}
-                    </Button>
-                  </header>
-                  <div className={css.rows}>
-                    {trip.activities.map(row => (
-                      <article key={row.id} className={css.row} data-travel-record={row.id} tabIndex={-1}>
-                        <div className={css.details}>
-                          <div className={css.rowTitleLine}>
-                            <h2>{row.title}</h2>
-                            <Tag tone="neutral">{status(row.kind)}</Tag>
-                            <Tag tone={travelTagTone(row.status)}>{status(row.status)}</Tag>
-                          </div>
-                          <p className={css.numericText}>
-                            {clock(row.startAt)} — {clock(row.endAt)}
-                          </p>
-                          {row.location && <p>{row.location}</p>}
-                          {row.description && <p>{row.description}</p>}
-                        </div>
-                        <div className={css.actions}>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              open(editorFor('activity', trip, row))
-                            }}
-                          >
-                            {t('edit')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              decision('moveUp', row, {
-                                kind: 'moveActivity',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                                direction: 'up',
-                              })
-                            }}
-                          >
-                            {t('moveUp')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              decision('moveDown', row, {
-                                kind: 'moveActivity',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                                direction: 'down',
-                              })
-                            }}
-                          >
-                            {t('moveDown')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            tone="danger"
-                            onClick={() => {
-                              decision('deleteTitle', row, {
-                                kind: 'deleteActivity',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                              })
-                            }}
-                          >
-                            {t('remove')}
-                          </Button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              </>
+              <TripRouteSection
+                trip={trip}
+                t={t}
+                status={status}
+                clock={clock}
+                open={open}
+                decision={decision}
+              />
             ) : tab === 'purchases' ? (
-              <section>
-                <header className={css.sectionHeader}>
-                  <h2 className={css.sectionTitle}>{t('sectionPurchases')}</h2>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon={<IconPlusOutlineRegular size={13} />}
-                    onClick={() => {
-                      open(editorFor('purchase', trip))
-                    }}
-                  >
-                    {t('addPurchase')}
-                  </Button>
-                </header>
-                {trip.purchases.length === 0 ? (
-                  <EmptyState title={t('noRecords')} />
-                ) : (
-                  <div className={css.rows}>
-                    {trip.purchases.map(row => (
-                      <article key={row.id} className={css.row} data-travel-record={row.id} tabIndex={-1}>
-                        <div className={css.details}>
-                          <h2>{row.title}</h2>
-                          {(row.provider || row.confirmationNo) && (
-                            <p>
-                              {row.provider} · {row.confirmationNo}
-                            </p>
-                          )}
-                          {row.amount !== undefined && <p className={css.numericText}>{money(row.amount)}</p>}
-                          {row.notes && <p>{row.notes}</p>}
-                          <div className={css.meta}>
-                            <Tag tone={travelTagTone(row.procurementStatus)}>{status(row.procurementStatus)}</Tag>
-                            <Tag tone={travelTagTone(row.paymentStatus)}>{status(row.paymentStatus)}</Tag>
-                            <Tag tone={travelTagTone(row.accountingState)}>{status(row.accountingState)}</Tag>
-                          </div>
-                          {row.externalUri && (
-                            <p className={css.externalRow}>
-                              <span>
-                                {row.externalUri} · {row.externalRevision}
-                              </span>{' '}
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  if (row.externalUri) void navigate(row.externalUri)
-                                }}
-                              >
-                                {t('openExternal')}
-                              </Button>
-                            </p>
-                          )}
-                          {row.lastSyncError && (
-                            <div className={css.rowNotice}>
-                              <InlineNotice tone="warning" role="status">
-                                {syncError(row.lastSyncError)}
-                              </InlineNotice>
-                            </div>
-                          )}
-                        </div>
-                        <div className={css.actions}>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              open(editorFor('purchase', trip, row))
-                            }}
-                          >
-                            {t('edit')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              decision('templates', row, {
-                                kind: 'applyPurchaseTemplates',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                              })
-                            }}
-                          >
-                            {t('templates')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={row.paymentStatus !== 'paid' || !!row.externalUri || !snapshot}
-                            onClick={() => {
-                              request(row, 'purchase')
-                            }}
-                          >
-                            {t('post')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            tone="danger"
-                            onClick={() => {
-                              decision('deleteTitle', row, {
-                                kind: 'deletePurchase',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                              })
-                            }}
-                          >
-                            {t('remove')}
-                          </Button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
+              <TripPurchasesSection
+                trip={trip}
+                t={t}
+                status={status}
+                money={money}
+                syncError={syncError}
+                open={open}
+                decision={decision}
+                request={request}
+                navigate={navigate}
+                hasWorkflowSnapshot={Boolean(snapshot)}
+              />
             ) : (
-              <section>
-                <header className={css.sectionHeader}>
-                  <h2 className={css.sectionTitle}>{t('sectionActions')}</h2>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon={<IconPlusOutlineRegular size={13} />}
-                    onClick={() => {
-                      open(editorFor('action', trip))
-                    }}
-                  >
-                    {t('addAction')}
-                  </Button>
-                </header>
-                {trip.actions.length === 0 ? (
-                  <EmptyState title={t('noRecords')} />
-                ) : (
-                  <div className={css.rows}>
-                    {trip.actions.map(row => (
-                      <article key={row.id} className={css.row} data-travel-record={row.id} tabIndex={-1}>
-                        <div className={css.details}>
-                          <h2>{row.title}</h2>
-                          {row.dueAt && <p className={css.numericText}>{clock(row.dueAt)}</p>}
-                          {row.description && <p>{row.description}</p>}
-                          <p>{status(row.completionEffect)}</p>
-                          <div className={css.meta}>
-                            <Tag tone={travelTagTone(row.status)}>{status(row.status)}</Tag>
-                            <Tag tone={travelTagTone(row.syncState)}>{status(row.syncState)}</Tag>
-                          </div>
-                          {row.externalUri && (
-                            <p className={css.externalRow}>
-                              <span>
-                                {row.externalUri} · {row.externalRevision}
-                              </span>{' '}
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  if (row.externalUri) void navigate(row.externalUri)
-                                }}
-                              >
-                                {t('openExternal')}
-                              </Button>
-                            </p>
-                          )}
-                          {row.lastSyncError && (
-                            <div className={css.rowNotice}>
-                              <InlineNotice tone="warning" role="status">
-                                {syncError(row.lastSyncError)}
-                              </InlineNotice>
-                            </div>
-                          )}
-                        </div>
-                        <div className={css.actions}>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              open(editorFor('action', trip, row))
-                            }}
-                          >
-                            {t('edit')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={row.status !== 'pending' || !!row.externalUri}
-                            onClick={() => {
-                              decision('complete', row, {
-                                kind: 'completeAction',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                              })
-                            }}
-                          >
-                            {t('complete')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={!row.effectSnapshot || row.status !== 'done'}
-                            onClick={() => {
-                              decision('restore', row, {
-                                kind: 'restoreAction',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                              })
-                            }}
-                          >
-                            {t('restore')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={!!row.externalUri || !snapshot}
-                            onClick={() => {
-                              request(row, 'action')
-                            }}
-                          >
-                            {t('dispatch')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            tone="danger"
-                            onClick={() => {
-                              decision('deleteTitle', row, {
-                                kind: 'deleteAction',
-                                id: row.id,
-                                expectedRevision: row.revision,
-                              })
-                            }}
-                          >
-                            {t('remove')}
-                          </Button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
+              <TripActionsSection
+                trip={trip}
+                t={t}
+                status={status}
+                clock={clock}
+                syncError={syncError}
+                open={open}
+                decision={decision}
+                request={request}
+                navigate={navigate}
+                hasWorkflowSnapshot={Boolean(snapshot)}
+              />
             )}
           </div>
         </div>
       </div>
       {editor && (
-        <Modal
-          open
-          {...(isDelete ? { tone: 'warning' as const } : {})}
-          title={t(editor.title)}
-          closeLabel={t('close')}
-          onClose={() => {
-            if (!busy) actions.close()
-          }}
-          className={css.dialog ?? ''}
-          contentClassName={css.dialogContent ?? ''}
-        >
-          <form
-            className={css.form}
-            onSubmit={(event) => {
-              event.preventDefault()
-              save()
-            }}
-          >
-            <fieldset disabled={busy || pending !== null}>
-              {editor.kind !== 'decision' && editor.kind !== 'request' && (
-                <EditorFields editor={editor} t={t} disabled={busy || pending !== null} change={actions.fields} />
-              )}
-              {editor.kind === 'decision' && (
-                <p className={css.bodyText}>
-                  {t(
-                    isDelete
-                      ? 'deleteHelp'
-                      : editor.intent?.kind === 'applyPurchaseTemplates'
-                        ? 'templateHelp'
-                        : 'completionHelp',
-                  )}
-                </p>
-              )}
-              {editor.intent?.kind === 'deleteTrip' && (
-                <p className={css.help}>
-                  {t('deleteCounts', {
-                    count:
-                      (editor.trip?.actions.filter(row => row.externalUri).length ?? 0) +
-                      (editor.trip?.purchases.filter(row => row.externalUri).length ?? 0),
-                  })}
-                </p>
-              )}
-              {editor.workflow && (
-                <>
-                  <p className={css.bodyText}>{t('requestHelp')}</p>
-                  <label>
-                    {t('workflow')}
-                    <DesignSelect
-                      aria-label={t('workflow')}
-                      showSearch
-                      disabled={busy || pending !== null}
-                      value={editor.workflow.definitionId}
-                      options={[
-                        { value: '', label: t('chooseWorkflow') },
-                        ...(editor.workflow.definitionId &&
-                          !choices.some(value => value.id === editor.workflow?.definitionId)
-                          ? [{
-                            value: editor.workflow.definitionId,
-                            label: `${t('unavailableWorkflow')} · ${editor.workflow.definitionId}`,
-                          }]
-                          : []),
-                        ...choices.map(value => ({ value: value.id, label: value.title })),
-                      ]}
-                      onChange={(next) => {
-                        actions.workflow(next)
-                      }}
-                    />
-                  </label>
-                  {choices.length === 0 && (
-                    <InlineNotice tone="info" role="status">
-                      {t('noWorkflow')}
-                    </InlineNotice>
-                  )}
-                </>
-              )}
-            </fieldset>
-            {notice && <InlineNotice tone="danger">{t(notice)}</InlineNotice>}
-            {notice && !pending && (
-              <div className={css.actions}>
-                <Button size="sm" variant="outline" disabled={busy} onClick={reload}>
-                  {t('reload')}
-                </Button>
-              </div>
-            )}
-            <div className={css.footer}>
-              <Button
-                variant="outline"
-                disabled={busy || pending !== null}
-                onClick={() => {
-                  actions.close()
-                }}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                {...(isDelete ? { tone: 'danger' as const } : {})}
-                disabled={busy || (!!editor.workflow && !editor.workflow.definitionId)}
-              >
-                {t(pending ? 'retry' : editor.workflow ? 'startWorkflow' : 'confirm')}
-              </Button>
-            </div>
-          </form>
-        </Modal>
+        <TravelEditorModal
+          editor={editor}
+          busy={busy}
+          pending={pending}
+          notice={notice}
+          choices={choices}
+          t={t}
+          onClose={actions.close}
+          onFields={actions.fields}
+          onWorkflow={actions.workflow}
+          onReload={reload}
+          onSave={save}
+        />
       )}
       {pasteOpen && (
-        <Modal
-          open
-          title={t('pasteItinerary')}
-          closeLabel={t('close')}
+        <TravelPasteModal
+          pasted={pasted}
+          onChange={setPasted}
           onClose={() => {
             setPasteOpen(false)
           }}
-        >
-          <div className={css.form}>
-            <p className={css.bodyText}>{t('pasteHelp')}</p>
-            <label>
-              {t('pasteText')}
-              <Textarea
-                rows={8}
-                value={pasted}
-                onChange={(event) => {
-                  setPasted(event.target.value)
-                }}
-              />
-            </label>
-            <div className={css.footer}>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPasteOpen(false)
-                }}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                variant="primary"
-                disabled={!pasted.trim()}
-                onClick={() => {
-                  props.paste(pasted.trim())
-                  setPasted('')
-                  setPasteOpen(false)
-                }}
-              >
-                {t('sendToAssistant')}
-              </Button>
-            </div>
-          </div>
-        </Modal>
+          onSubmit={() => {
+            props.paste(pasted.trim())
+            setPasted('')
+            setPasteOpen(false)
+          }}
+          t={t}
+        />
       )}
     </section>
   )

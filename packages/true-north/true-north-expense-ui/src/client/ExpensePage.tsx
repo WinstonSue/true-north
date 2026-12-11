@@ -1,386 +1,33 @@
 /** Native personal-ledger views and explicit user command forms. */
 import { useEffect, useRef } from 'react'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import {
   Button,
-  Checkbox,
   DesignDatePicker,
-  DesignDateTimePicker,
   DesignSelect,
-  EmptyState,
   IconFlatListOutlineRegular,
   IconPlusOutlineRegular,
   IconSearchOutlineRegular,
   InlineNotice,
   Input,
   ListSkeleton,
-  Modal,
   PanelHeader,
-  Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
-import type {
-  CurrencyAssignment,
-  ExpenseBudget,
-  ExpenseCommand,
-  ExpenseCommandId,
-  ExpenseSnapshot,
-  ExpenseTransaction,
-} from '@deepseek-ai/dsh-true-north-expense/types'
-import type { ExpenseActions } from './types.ts'
-import { CategoryField, CurrencyField } from './Fields.tsx'
-import { categoryLabel, localDateTime, money } from './format.ts'
+import type { CurrencyAssignment, ExpenseCommandId } from '@deepseek-ai/dsh-true-north-expense/types'
+import { budgetEditor, ExpenseEditorDialog, transactionEditor } from './ExpenseEditorDialog.tsx'
+import { ExpenseBudgetsView, ExpenseOverviewView, ExpenseTransactionsView } from './ExpenseViews.tsx'
+import { categoryLabel, money } from './format.ts'
 import { ImportBills } from './ImportBills.tsx'
-import type { ExpenseEditor as Editor } from './model.ts'
-import { expenseLocation, type createExpenseStore, type ExpenseEditorState } from './store.ts'
-import type { ExpenseLocaleKey } from './locales.ts'
+import { expenseLocation, type createExpenseStore } from './store.ts'
+import type { ExpenseActions } from './types.ts'
 import css from './ExpensePage.module.css'
 
 type Props = PropsRuntime<'main'> & PropsRenderFactories &
   PropsLocale<'trueNorthExpense'> &
   InjectFace<ExpenseActions> &
   PropsStore<ReturnType<typeof createExpenseStore>>
-
-function transactionEditor(entry?: ExpenseTransaction): Editor {
-  return {
-    kind: 'transaction',
-    commandId: randomUUID() as ExpenseCommandId,
-    ...(entry ? { entry } : {}),
-    type: entry?.type ?? 'expense',
-    amount: entry ? String(entry.amount) : '',
-    currency: entry?.currency ?? (entry ? '' : 'CNY'),
-    category: entry?.category ?? 'other_expense',
-    description: entry?.description ?? '',
-    tags: entry?.tags.join(', ') ?? '',
-    date: localDateTime(entry?.transactionDateTime),
-  }
-}
-function budgetEditor(entry?: ExpenseBudget): Editor {
-  return {
-    kind: 'budget',
-    commandId: randomUUID() as ExpenseCommandId,
-    ...(entry ? { entry } : {}),
-    amount: entry ? String(entry.amount) : '',
-    currency: entry?.currency ?? (entry ? '' : 'CNY'),
-    category: entry?.category ?? 'other_expense',
-    period: entry?.period ?? 'monthly',
-    startDate: entry?.startDate ?? localDateTime().slice(0, 10),
-    endDate: entry?.endDate ?? '',
-  }
-}
-function commandFor(editor: Editor): ExpenseCommand | ExpenseLocaleKey {
-  switch (editor.kind) {
-    case 'transaction': {
-      if (!editor.currency.trim()) return 'chooseCurrency'
-      const date = new Date(editor.date)
-      if (!Number.isFinite(date.getTime())) return 'invalidDate'
-      const input = {
-        type: editor.type,
-        amount: Number(editor.amount),
-        currency: editor.currency,
-        category: editor.category,
-        description: editor.description,
-        tags: editor.tags
-          .split(/[,，]/u)
-          .map(tag => tag.trim())
-          .filter(Boolean),
-        transactionDateTime: date.toISOString(),
-      }
-      return editor.entry
-        ? { kind: 'updateTransaction', id: editor.entry.id, expectedRevision: editor.entry.revision, input }
-        : { kind: 'createTransaction', input }
-    }
-    case 'budget': {
-      if (!editor.currency.trim()) return 'chooseCurrency'
-      const input = {
-        amount: Number(editor.amount),
-        currency: editor.currency,
-        category: editor.category,
-        period: editor.period,
-        startDate: editor.startDate,
-        endDate: editor.endDate || null,
-      }
-      return editor.entry
-        ? { kind: 'updateBudget', id: editor.entry.id, expectedRevision: editor.entry.revision, input }
-        : { kind: 'createBudget', input }
-    }
-    case 'deleteTransaction':
-      return { kind: 'deleteTransaction', id: editor.entry.id, expectedRevision: editor.entry.revision }
-    case 'deleteBudget':
-      return { kind: 'deleteBudget', id: editor.entry.id, expectedRevision: editor.entry.revision }
-    case 'currency':
-      return { kind: 'assignCurrency', input: editor.input }
-    default:
-      return assertNever(editor)
-  }
-}
-
-type LedgerEditorProps = ExpenseEditorState & PropsLocale<'trueNorthExpense'> & {
-  actions: Pick<Props['actions'], 'begin' | 'close' | 'edit' | 'invalid' | 'settled' | 'uncertain'>
-  execute: ExpenseActions['execute']
-  options: ExpenseSnapshot['options']['categories']
-  locale: string
-  onSaved?: () => void
-}
-
-function ExpenseEditorDialog({ actions, editor, busy, pending, error, execute, options, locale, onSaved, t }: LedgerEditorProps) {
-  const close = actions.close
-  const setEditor = actions.edit
-  const amount = (value: number, currency: string | null): string => money(value, currency, locale)
-  const isDelete = editor?.kind === 'deleteTransaction' || editor?.kind === 'deleteBudget'
-  const title =
-    editor?.kind === 'transaction'
-      ? t(editor.entry ? 'editTransaction' : 'addTransaction')
-      : editor?.kind === 'budget'
-        ? t(editor.entry ? 'editBudget' : 'addBudget')
-        : editor?.kind === 'currency'
-          ? t('assignCurrency')
-          : t('deleteTitle')
-  const save = async (): Promise<void> => {
-    if (!editor || busy) return
-    const prepared = pending?.command ?? commandFor(editor)
-    if (typeof prepared === 'string') {
-      actions.invalid(prepared)
-      return
-    }
-    const submission = pending ?? { command: prepared, id: editor.commandId }
-    actions.begin(submission)
-    let response
-    try {
-      response = await execute(submission.command, submission.id)
-    } catch (_error) {
-      actions.uncertain(submission.id)
-      return
-    }
-    if (!response.ok) {
-      actions.uncertain(submission.id)
-      return
-    }
-    actions.settled(submission.id, response.value)
-    if (response.value.status === 'applied' || response.value.status === 'noop') onSaved?.()
-  }
-  return (
-    <Modal
-      open={editor !== undefined}
-      {...(isDelete ? { tone: 'warning' as const } : {})}
-      title={title}
-      closeLabel={t('close')}
-      onClose={close}
-      className={css.dialog ?? ''}
-      contentClassName={css.dialogContent ?? ''}
-    >
-      {editor && (
-        <form
-          className={css.form}
-          onSubmit={(event) => {
-            event.preventDefault()
-            void save()
-          }}
-        >
-          <fieldset disabled={busy || pending !== undefined}>
-            {editor.kind === 'transaction' && (
-              <>
-                <div className={css.pair}>
-                  <label>
-                    {t('type')}
-                    <DesignSelect
-                      aria-label={t('type')}
-                      disabled={busy || pending !== undefined}
-                      value={editor.type}
-                      options={[
-                        { value: 'expense', label: t('expense') },
-                        { value: 'income', label: t('income') },
-                      ]}
-                      onChange={(next) => {
-                        const type = next === 'income' ? 'income' : 'expense'
-                        setEditor({ ...editor, type, category: type === 'income' ? 'other_income' : 'other_expense' })
-                      }}
-                    />
-                  </label>
-                  <label>
-                    {t('amount')}
-                    <Input
-                      type="number"
-                      min={0}
-                      step="any"
-                      required
-                      value={editor.amount}
-                      onChange={(event) => {
-                        setEditor({ ...editor, amount: event.target.value })
-                      }}
-                      data-modal-autofocus
-                    />
-                  </label>
-                </div>
-                <CurrencyField
-                  value={editor.currency}
-                  onChange={(currency) => {
-                    setEditor({ ...editor, currency })
-                  }}
-                  t={t}
-                />
-                <CategoryField
-                  value={editor.category}
-                  options={options.filter(value => value.type === editor.type)}
-                  disabled={busy || pending !== undefined}
-                  onChange={(category) => {
-                    setEditor({ ...editor, category })
-                  }}
-                  t={t}
-                />
-                <label>
-                  {t('date')}
-                  <DesignDateTimePicker
-                    aria-label={t('date')}
-                    allowClear={false}
-                    disabled={busy || pending !== undefined}
-                    value={editor.date}
-                    onChange={(date) => {
-                      setEditor({ ...editor, date })
-                    }}
-                  />
-                </label>
-                <label>
-                  {t('descriptionLabel')}
-                  <Input
-                    value={editor.description}
-                    onChange={(event) => {
-                      setEditor({ ...editor, description: event.target.value })
-                    }}
-                  />
-                </label>
-                <label>
-                  {t('tags')}
-                  <Input
-                    value={editor.tags}
-                    onChange={(event) => {
-                      setEditor({ ...editor, tags: event.target.value })
-                    }}
-                  />
-                  <span className={css.help}>{t('tagsHelp')}</span>
-                </label>
-              </>
-            )}
-            {editor.kind === 'budget' && (
-              <>
-                <CategoryField
-                  value={editor.category}
-                  options={options.filter(value => value.type === 'expense')}
-                  disabled={busy || pending !== undefined}
-                  onChange={(category) => {
-                    setEditor({ ...editor, category })
-                  }}
-                  t={t}
-                />
-                <label>
-                  {t('amount')}
-                  <Input
-                    type="number"
-                    min={0}
-                    step="any"
-                    required
-                    value={editor.amount}
-                    onChange={(event) => {
-                      setEditor({ ...editor, amount: event.target.value })
-                    }}
-                    data-modal-autofocus
-                  />
-                </label>
-                <CurrencyField
-                  value={editor.currency}
-                  onChange={(currency) => {
-                    setEditor({ ...editor, currency })
-                  }}
-                  t={t}
-                />
-                <label>
-                  {t('period')}
-                  <DesignSelect
-                    aria-label={t('period')}
-                    disabled={busy || pending !== undefined}
-                    value={editor.period}
-                    options={[
-                      { value: 'monthly', label: t('monthly') },
-                      { value: 'yearly', label: t('yearly') },
-                    ]}
-                    onChange={(next) => {
-                      setEditor({ ...editor, period: next === 'yearly' ? 'yearly' : 'monthly' })
-                    }}
-                  />
-                </label>
-                <div className={css.pair}>
-                  <label>
-                    {t('startDate')}
-                    <DesignDatePicker
-                      aria-label={t('startDate')}
-                      allowClear={false}
-                      disabled={busy || pending !== undefined}
-                      value={editor.startDate}
-                      onChange={(startDate) => {
-                        setEditor({ ...editor, startDate })
-                      }}
-                    />
-                  </label>
-                  <label>
-                    {t('endDate')}
-                    <DesignDatePicker
-                      aria-label={t('endDate')}
-                      disabled={busy || pending !== undefined}
-                      value={editor.endDate}
-                      onChange={(endDate) => {
-                        setEditor({ ...editor, endDate })
-                      }}
-                    />
-                  </label>
-                </div>
-              </>
-            )}
-            {isDelete && (
-              <>
-                <p className={css.bodyText}>{t('deleteHelp')}</p>
-                <p className={css.deleteSummary}>
-                  {editor.kind === 'deleteTransaction'
-                    ? editor.entry.description
-                    : categoryLabel(editor.entry.category, t)}{' '}
-                  · {amount(editor.entry.amount, editor.entry.currency)}
-                </p>
-              </>
-            )}
-            {editor.kind === 'currency' && (
-              <>
-                <p className={css.bodyText}>{t('currencyAssignmentHelp')}</p>
-                <p className={css.help}>{t('selectedCount', { count: editor.input.records.length })}</p>
-                <CurrencyField
-                  value={editor.input.currency}
-                  onChange={(currency) => {
-                    setEditor({ ...editor, input: { ...editor.input, currency } })
-                  }}
-                  t={t}
-                />
-              </>
-            )}
-          </fieldset>
-          {error && <InlineNotice tone="danger">{t(error)}</InlineNotice>}
-          <div className={css.formActions}>
-            <Button variant="outline" disabled={busy || pending !== undefined} onClick={close}>
-              {t('cancel')}
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              {...(isDelete ? { tone: 'danger' as const } : {})}
-              disabled={busy}
-            >
-              {t(pending ? 'retry' : isDelete ? 'remove' : 'save')}
-            </Button>
-          </div>
-        </form>
-      )}
-    </Modal>
-  )
-}
 
 type WorkbenchProps = PropsRuntime<'trueNorth.workbench.recordActions'> & PropsLocale<'trueNorthExpense'>
   & InjectFace<Pick<ExpenseActions, 'execute' | 'hooks'>> & PropsStore<ReturnType<typeof createExpenseStore>>
@@ -401,18 +48,32 @@ export function ExpenseWorkbenchActions(props: WorkbenchProps) {
   const { editor } = state
   const ownsEditor = (editor?.kind === 'transaction' || editor?.kind === 'budget') && editor.entry?.id === String(target.id)
   if (!transaction && !budget && !ownsEditor) return null
-  return <>
-    <Button size="sm" variant="outline" disabled={state.pending !== undefined || state.busy}
-      onClick={() => {
-        if (signal.aborted) return
-        if (transaction) actions.open(transactionEditor(transaction))
-        else if (budget) actions.open(budgetEditor(budget))
-      }}
-    >{t(target.collection === 'transactions' ? 'editTransaction' : 'editBudget')}</Button>
-    <ExpenseEditorDialog {...state} editor={visible && ownsEditor ? editor : undefined} t={t} actions={actions}
-      execute={props.execute} options={snapshot?.options.categories ?? []} locale={locale}
-      onSaved={() => { if (!signal.aborted) void reload() }} />
-  </>
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={state.pending !== undefined || state.busy}
+        onClick={() => {
+          if (signal.aborted) return
+          if (transaction) actions.open(transactionEditor(transaction))
+          else if (budget) actions.open(budgetEditor(budget))
+        }}
+      >
+        {t(target.collection === 'transactions' ? 'editTransaction' : 'editBudget')}
+      </Button>
+      <ExpenseEditorDialog
+        {...state}
+        editor={visible && ownsEditor ? editor : undefined}
+        t={t}
+        actions={actions}
+        execute={props.execute}
+        options={snapshot?.options.categories ?? []}
+        locale={locale}
+        onSaved={() => { if (!signal.aborted) void reload() }}
+      />
+    </>
+  )
 }
 
 /** @param props - Native sidebar icon size. @returns the existing list glyph used for the ledger. */
@@ -730,192 +391,38 @@ export function ExpensePage(props: Props) {
             {!data && resource.status !== 'failed' ? (
               <ListSkeleton label={t('loading')} />
             ) : data && view === 'transactions' ? (
-              data.transactions.length ? (
-                <div className={css.rows}>
-                  {data.transactions.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(row => (
-                    <article
-                      className={css.row}
-                      key={row.id}
-                      data-expense-transaction={row.id}
-                      data-entity-id={row.id}
-                      tabIndex={-1}
-                      aria-current={located?.id === row.id ? 'true' : undefined}
-                    >
-                      <Checkbox
-                        className={css.rowSelection}
-                        checked={selected.includes(row.id)}
-                        label={t('selectRecord', { name: row.description || categoryLabel(row.category, t) })}
-                        onChange={(checked) => {
-                          choose(row.id, checked)
-                        }}
-                      />
-                      <div className={css.details}>
-                        <h2>{row.description || categoryLabel(row.category, t)}</h2>
-                        <div className={css.meta}>
-                          <Tag tone={row.type === 'income' ? 'success' : 'neutral'}>{t(row.type)}</Tag>
-                          <span>{categoryLabel(row.category, t)}</span>
-                          <time dateTime={row.transactionDateTime}>
-                            {new Date(row.transactionDateTime).toLocaleString(locale)}
-                          </time>
-                          {row.tags.map(tag => (
-                            <Tag key={tag} tone="neutral">
-                              {tag}
-                            </Tag>
-                          ))}
-                          {!row.currency && <Tag tone="warning">{t('currencyUnknown')}</Tag>}
-                        </div>
-                      </div>
-                      <span className={css.amount} data-type={row.type}>
-                        {amount(row.amount, row.currency)}
-                      </span>
-                      <div className={css.actions}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            open(transactionEditor(row))
-                          }}
-                        >
-                          {t('edit')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          tone="danger"
-                          onClick={() => {
-                            open({ kind: 'deleteTransaction', commandId: randomUUID() as ExpenseCommandId, entry: row })
-                          }}
-                        >
-                          {t('remove')}
-                        </Button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState icon={<IconFlatListOutlineRegular size={22} />} title={t('emptyTransactions')} />
-              )
+              <ExpenseTransactionsView
+                data={data}
+                currentPage={currentPage}
+                pageSize={pageSize}
+                locatedId={located?.id}
+                selected={selected}
+                locale={locale}
+                amount={amount}
+                choose={choose}
+                open={open}
+                t={t}
+              />
             ) : data && view === 'budgets' ? (
-              data.budgets.length ? (
-                <div className={css.rows}>
-                  {data.budgets.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(row => (
-                    <article
-                      className={css.row}
-                      key={row.id}
-                      data-expense-budget={row.id}
-                      data-entity-id={row.id}
-                      tabIndex={-1}
-                      aria-current={located?.id === row.id ? 'true' : undefined}
-                    >
-                      <Checkbox
-                        className={css.rowSelection}
-                        checked={selected.includes(row.id)}
-                        label={t('selectRecord', { name: categoryLabel(row.category, t) })}
-                        onChange={(checked) => {
-                          choose(row.id, checked)
-                        }}
-                      />
-                      <div className={css.details}>
-                        <div className={css.rowTitleLine}>
-                          <h2>{categoryLabel(row.category, t)}</h2>
-                          {!row.currency && <Tag tone="warning">{t('currencyUnknown')}</Tag>}
-                        </div>
-                        <p>
-                          {t(row.period)} ·{' '}
-                          {t('budgetWindow', { start: row.startDate, end: row.endDate ?? t('automaticEnd') })}
-                        </p>
-                        <p className={css.numericText}>
-                          {t('spent')}: {amount(row.spent, row.currency)} / {amount(row.amount, row.currency)}
-                        </p>
-                      </div>
-                      <div className={css.actions}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            open(budgetEditor(row))
-                          }}
-                        >
-                          {t('edit')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          tone="danger"
-                          onClick={() => {
-                            open({ kind: 'deleteBudget', commandId: randomUUID() as ExpenseCommandId, entry: row })
-                          }}
-                        >
-                          {t('remove')}
-                        </Button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState icon={<IconFlatListOutlineRegular size={22} />} title={t('emptyBudgets')} />
-              )
+              <ExpenseBudgetsView
+                data={data}
+                currentPage={currentPage}
+                pageSize={pageSize}
+                locatedId={located?.id}
+                selected={selected}
+                amount={amount}
+                choose={choose}
+                open={open}
+                t={t}
+              />
             ) : data && view === 'overview' ? (
-              <>
-                <div className={css.overview} data-expense-overview>
-                  {data.totals.map(group => (
-                    <article className={css.card} key={group.currency ?? 'unknown'}>
-                      <h2>{group.currency ?? t('currencyUnknown')}</h2>
-                      <dl>
-                        <dt>{t('income')}</dt>
-                        <dd className={css.incomeValue}>{amount(group.income, group.currency)}</dd>
-                        <dt>{t('expense')}</dt>
-                        <dd>{amount(group.expense, group.currency)}</dd>
-                        <dt>{t('net')}</dt>
-                        <dd className={css.netValue}>{amount(group.net, group.currency)}</dd>
-                      </dl>
-                    </article>
-                  ))}
-                  {data.budgets.map(row => (
-                    <article className={css.card} key={row.id} data-over-budget={row.spent > row.amount || undefined}>
-                      <h2>
-                        {categoryLabel(row.category, t)} · {row.currency ?? t('currencyUnknown')}
-                      </h2>
-                      <p className={css.help}>{t(row.period)}</p>
-                      <p className={css.cardFigure}>
-                        {amount(row.spent, row.currency)} / {amount(row.amount, row.currency)}
-                      </p>
-                      <progress
-                        className={css.progress}
-                        value={Math.min(row.spent, row.amount)}
-                        max={row.amount}
-                        aria-label={t('budgetUsage', { percent: ((row.spent / row.amount) * 100).toFixed(1) })}
-                      />
-                      <p className={css.help} data-budget-usage>
-                        {t('budgetUsage', { percent: ((row.spent / row.amount) * 100).toFixed(1) })}
-                        {row.spent > row.amount && ` · ${t('budgetExceeded')}`}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-                {!data.totals.length && !data.budgets.length && (
-                  <EmptyState icon={<IconFlatListOutlineRegular size={22} />} title={t('emptyOverview')} />
-                )}
-                <div className={css.statementRow}>
-                  <span className={css.help}>{t('statementMonth', { month: data.statementMonth })}</span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const year = Number(data.statementMonth.slice(0, 4))
-                      const month = Number(data.statementMonth.slice(5, 7))
-                      changeFilter({
-                        ...filter,
-                        period: '',
-                        from: `${data.statementMonth}-01`,
-                        to: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10),
-                      })
-                    }}
-                  >
-                    {t('showStatement')}
-                  </Button>
-                </div>
-              </>
+              <ExpenseOverviewView
+                data={data}
+                filter={filter}
+                amount={amount}
+                changeFilter={changeFilter}
+                t={t}
+              />
             ) : null}
           </div>
           {data && view !== 'overview' && (
@@ -957,8 +464,17 @@ export function ExpensePage(props: Props) {
           )}
         </div>
       </div>
-      <ExpenseEditorDialog t={t} editor={editor} busy={busy} pending={pending} error={error}
-        actions={actions} execute={props.execute} options={options} locale={locale} />
+      <ExpenseEditorDialog
+        t={t}
+        editor={editor}
+        busy={busy}
+        pending={pending}
+        error={error}
+        actions={actions}
+        execute={props.execute}
+        options={options}
+        locale={locale}
+      />
       {importer && (
         <ImportBills
           execute={props.execute}
