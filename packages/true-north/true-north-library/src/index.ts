@@ -1,16 +1,15 @@
 /** Library metadata and managed artifacts with atomic command receipts. */
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
-import { chmod, mkdir, open, realpath } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative } from 'node:path'
+import { chmod, mkdir, open } from 'node:fs/promises'
+import { dirname, isAbsolute } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import schema from '@deepseek-ai/schemastery'
-import { brandString } from '@deepseek-ai/dsh-brand'
 import { canOpenNativePath, openNativeAssociatedPath, revealNativePath } from '@deepseek-ai/dsh-native-command'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { Remote, RemoteError, remoteErrorOf, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { DataSource, type EntityManager } from 'typeorm'
+import { DataSource } from 'typeorm'
 import { z } from 'zod'
+import { resolveLibraryMarkdown } from './catalog.ts'
 import {
   LIBRARY_SCHEMA_SQL,
   LIBRARY_SCHEMA_VERSION,
@@ -18,17 +17,26 @@ import {
   folderSchema,
   itemSchema,
   readRecords,
-  receiptSchema,
   videoMetadataSchema,
 } from './database.ts'
-import { descendantIds, queryItems } from './organization.ts'
-import { libraryExtractionRule, toLibraryMarkdown } from './extraction.ts'
-import { documentIntents, prepareDocument } from './documents.ts'
-import { prepareCaptureAssets } from './assets.ts'
-import { catalogDocuments, resolveLibraryMarkdown } from './catalog.ts'
 import { readLibraryDocumentImages, readLibraryFile } from './document-images.ts'
-import { isMissingVideoFile, prepareVideo, recoverableVideos, resolveLibraryVideo, videoId, type VideoIntent } from './videos.ts'
+import {
+  applyLibraryCommand,
+  fingerprintLibraryCommand,
+  libraryRejected,
+  libraryTitleIssue,
+  normalizeLibraryWebUrl,
+  replayLibraryReceipt,
+  writeLibraryReceipt,
+} from './mutations.ts'
+import { queryItems } from './organization.ts'
+import {
+  commitLibraryVideoImport,
+  recoverLibraryVideoImports,
+  synchronizeLibraryDocuments,
+} from './sync.ts'
 import type * as T from './types.ts'
+import { isMissingVideoFile, prepareVideo, resolveLibraryVideo, videoId, type VideoIntent } from './videos.ts'
 
 /** Fresh storage locations and complete-document and atomic-selection limits. */
 export interface Config {
@@ -59,63 +67,7 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-function fingerprint(command: T.LibraryCommand | { kind: 'saveVideo'; capture: Omit<T.LibraryStagedVideo, 'path'>; review: T.LibraryVideoReview }): string {
-  return createHash('sha256')
-    .update(
-      JSON.stringify(command, (_key, value: unknown) =>
-        value !== null && typeof value === 'object' && !Array.isArray(value)
-          ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-          : value,
-      ),
-    )
-    .digest('hex')
-}
-function identity(id: T.LibraryCommandId): string {
-  return createHash('sha256').update(id).digest('hex').slice(0, 32)
-}
-function itemUri(item: Pick<T.LibraryItem, 'id' | 'kind'>): string {
-  return `tn://library/${item.kind}s/${item.id}`
-}
-function result(uri: string, revision: number, output: T.LibraryReceipt['output']): T.LibraryReceipt {
-  return { status: 'applied', resource: { uri, revision }, output }
-}
-function rejected(code: T.LibraryRejectionCode): T.LibraryFailure {
-  return { status: 'rejected', code }
-}
-function titleIssue(value: string): T.LibraryFailure | null {
-  return !value.trim() ? rejected('titleRequired') : value.trim().length > 255 ? rejected('invalidTitle') : null
-}
-function webUrl(value: string): string | null {
-  try {
-    const url = new URL(value.trim())
-    return value.trim().length <= 2048 && (url.protocol === 'https:' || url.protocol === 'http:') ? value.trim() : null
-  } catch (_error) {
-    return null
-  }
-}
-function versionIssue(expected: number, actual: number): T.LibraryFailure | null {
-  return expected === actual ? null : { status: 'conflict', expectedRevision: expected, actualRevision: actual }
-}
 const DEFAULT_VIDEO_BYTE_LIMIT = 2 * 1024 * 1024 * 1024
-async function replayReceipt(
-  manager: EntityManager, commandId: T.LibraryCommandId, hash: string,
-): Promise<T.LibraryCommandResult | undefined> {
-  const stored: unknown = await manager.query(
-    'SELECT command_hash, body_json FROM library_receipt WHERE command_id = ?',
-    [commandId],
-  )
-  const previous = z.array(z.object({ command_hash: z.string(), body_json: z.string() })).parse(stored)[0]
-  if (previous) return previous.command_hash === hash
-    ? { ...receiptSchema.parse(JSON.parse(previous.body_json)), status: 'noop' }
-    : rejected('idempotencyCollision')
-}
-async function writeReceipt(
-  manager: EntityManager, commandId: T.LibraryCommandId, hash: string, receipt: T.LibraryReceipt,
-): Promise<void> {
-  await manager.query('INSERT INTO library_receipt (command_id, command_hash, body_json) VALUES (?, ?, ?)', [
-    commandId, hash, JSON.stringify(receipt),
-  ])
-}
 
 /** Own every library write, its retry identity and its durable domain facts in one transaction. */
 export class TrueNorthLibrary extends TypertRemoteService {
@@ -222,7 +174,12 @@ export class TrueNorthLibrary extends TypertRemoteService {
         this.ctx.logger.error(error)
       }
       try {
-        await this.recoverVideoImports()
+        await recoverLibraryVideoImports(
+          this.database,
+          this.config.documentsPath,
+          this.lifetime.signal,
+          this.ctx.logger,
+        )
       } catch (error) {
         this.ctx.logger.error(new RemoteError('library/file', 'Managed video recovery failed', {}, { cause: error }))
       }
@@ -282,7 +239,7 @@ export class TrueNorthLibrary extends TypertRemoteService {
   @Remote
   findByUrl(url: string): Promise<T.LibraryItem | null> {
     return this.run(async () => {
-      const admitted = webUrl(url)
+      const admitted = normalizeLibraryWebUrl(url)
       if (admitted === null) return null
       const items = await readRecords(this.database.manager, 'library_item', itemSchema)
       return (
@@ -457,33 +414,52 @@ export class TrueNorthLibrary extends TypertRemoteService {
    * @returns A durable receipt or an explicit decision with no write.
    */
   saveCapturedVideo(
-    staged: T.LibraryStagedVideo, review: T.LibraryVideoReview, commandId: T.LibraryCommandId,
+    staged: T.LibraryStagedVideo,
+    review: T.LibraryVideoReview,
+    commandId: T.LibraryCommandId,
   ): Promise<T.LibraryCommandResult> {
     return this.run(async () => {
       const { path, ...capture } = staged
-      const hash = fingerprint({ kind: 'saveVideo', capture, review })
+      const hash = fingerprintLibraryCommand({ kind: 'saveVideo', capture, review })
       const outcome = await this.database.transaction(async (manager) => {
-        const previous = await replayReceipt(manager, commandId, hash)
+        const previous = await replayLibraryReceipt(manager, commandId, hash)
         if (previous) return previous
-        const title = review.title.trim(), url = webUrl(capture.sourceUrl)
-        const invalid = titleIssue(title)
+        const title = review.title.trim(),
+          url = normalizeLibraryWebUrl(capture.sourceUrl)
+        const invalid = libraryTitleIssue(title)
         if (invalid) return invalid
-        if (url === null || new URL(url).username || new URL(url).password) return rejected('invalidUrl')
+        if (url === null || new URL(url).username || new URL(url).password) return libraryRejected('invalidUrl')
         if (review.folderId !== null) {
           const folders = await readRecords(manager, 'library_folder', folderSchema)
-          if (!folders.some(folder => folder.id === review.folderId)) return rejected('folderMissing')
+          if (!folders.some(folder => folder.id === review.folderId)) return libraryRejected('folderMissing')
         }
         const { byteLength, durationMs, sha256 } = capture
         const video = videoMetadataSchema.parse({ byteLength, durationMs, sha256 })
-        if (byteLength > this.maxVideoBytes) throw new RemoteError('library/file', 'The video exceeds the Library import limit', {})
+        if (byteLength > this.maxVideoBytes)
+          throw new RemoteError('library/file', 'The video exceeds the Library import limit', {})
         const now = new Date().toISOString()
         const candidate: VideoIntent = {
-          version: 1, commandId, commandHash: hash,
+          version: 1,
+          commandId,
+          commandHash: hash,
           item: {
-            id: videoId(commandId), kind: 'video', title, url, video, revision: 1,
-            createdAt: now, updatedAt: now, savedAt: now, folderId: review.folderId,
-            excerpt: '', tags: [], fileStatus: 'ok', markdownPath: null, articleDir: null,
-            author: null, publishedTime: null,
+            id: videoId(commandId),
+            kind: 'video',
+            title,
+            url,
+            video,
+            revision: 1,
+            createdAt: now,
+            updatedAt: now,
+            savedAt: now,
+            folderId: review.folderId,
+            excerpt: '',
+            tags: [],
+            fileStatus: 'ok',
+            markdownPath: null,
+            articleDir: null,
+            author: null,
+            publishedTime: null,
           },
         }
         let prepared: VideoIntent | null
@@ -492,8 +468,8 @@ export class TrueNorthLibrary extends TypertRemoteService {
         } catch (error) {
           throw new RemoteError('library/file', 'The managed video could not be prepared', {}, { cause: error })
         }
-        if (prepared === null) return rejected('idempotencyCollision')
-        return this.commitVideoImport(manager, prepared)
+        if (prepared === null) return libraryRejected('idempotencyCollision')
+        return commitLibraryVideoImport(manager, prepared)
       })
       if (outcome.status === 'applied') this.changes.emit('changed')
       return outcome
@@ -509,14 +485,14 @@ export class TrueNorthLibrary extends TypertRemoteService {
   @Remote
   execute(command: T.LibraryCommand, commandId: T.LibraryCommandId): Promise<T.LibraryCommandResult> {
     return this.run(async () => {
-      const hash = fingerprint(command)
+      const hash = fingerprintLibraryCommand(command)
       const value = await this.database.transaction(async (manager) => {
-        const previous = await replayReceipt(manager, commandId, hash)
+        const previous = await replayLibraryReceipt(manager, commandId, hash)
         if (previous) return previous
         const events: T.LibraryDomainEvent[] = []
-        const outcome = await this.mutate(manager, command, commandId, events)
+        const outcome = await applyLibraryCommand(manager, this.config, command, commandId, events)
         if (outcome.status === 'applied' || outcome.status === 'noop') {
-          await writeReceipt(manager, commandId, hash, outcome)
+          await writeLibraryReceipt(manager, commandId, hash, outcome)
           for (const event of events)
             await manager.query('INSERT INTO library_event (id, body_json) VALUES (?, ?)', [
               event.id,
@@ -638,458 +614,19 @@ export class TrueNorthLibrary extends TypertRemoteService {
     }
   }
 
-  private async commitVideoImport(manager: EntityManager, intent: VideoIntent): Promise<T.LibraryReceipt> {
-    const item = intent.item
-    await this.writeItem(manager, item)
-    const receipt = result(itemUri(item), item.revision, { id: item.id })
-    await writeReceipt(manager, intent.commandId, intent.commandHash, receipt)
-    return receipt
-  }
-
-  private async recoverVideoImports(): Promise<void> {
-    await this.database.transaction(async (manager) => {
-      const raw: unknown = await manager.query('SELECT id FROM library_item')
-      const registered = new Set(z.array(z.object({ id: z.string() })).parse(raw).map(row => row.id))
-      const { intents, errors } = await recoverableVideos(this.config.documentsPath, registered, this.lifetime.signal)
-      const folders = await readRecords(manager, 'library_folder', folderSchema)
-      for (const { id, error } of errors)
-        this.ctx.logger.error(new RemoteError('library/file', `Video import recovery failed for ${id}`, {}, { cause: error }))
-      for (const intent of intents) {
-        if (await replayReceipt(manager, intent.commandId, intent.commandHash)) {
-          this.ctx.logger.error(new RemoteError('library/storage', `Video import receipt conflicts with ${intent.item.id}`, {}))
-          continue
-        }
-        const folder = folders.find(entry => entry.id === intent.item.folderId)
-        await this.commitVideoImport(manager, { ...intent, item: { ...intent.item, folderId: folder?.id ?? null } })
-      }
-    })
-  }
-
-  private async writeItem(manager: EntityManager, item: T.LibraryItem): Promise<void> {
-    await manager.query(
-      'INSERT INTO library_item (id, kind, revision, folder_id, url, body_json) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, folder_id = excluded.folder_id, url = excluded.url, body_json = excluded.body_json',
-      [item.id, item.kind, item.revision, item.folderId, item.url, JSON.stringify(item)],
-    )
-  }
-  private async writeFolder(manager: EntityManager, folder: T.LibraryFolder): Promise<void> {
-    await manager.query(
-      'INSERT INTO library_folder (id, revision, body_json) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, body_json = excluded.body_json',
-      [folder.id, folder.revision, JSON.stringify(folder)],
-    )
-  }
   private async synchronizeDocuments(): Promise<T.LibraryDocumentSyncResult> {
-    let captures: Awaited<ReturnType<typeof documentIntents>>['captures'],
-      catalog: Awaited<ReturnType<typeof catalogDocuments>>,
-      canonicalRoot: string
     try {
-      await mkdir(this.config.documentsPath, { recursive: true, mode: 0o700 })
-      canonicalRoot = await realpath(this.config.documentsPath)
-      const prepared = await documentIntents(this.config.documentsPath)
-      captures = prepared.captures
-      catalog = await catalogDocuments(this.config.documentsPath, prepared.managedPaths)
-      catalog.failures.push(...prepared.failures)
+      const outcome = await synchronizeLibraryDocuments(this.database, this.config.documentsPath, this.ctx.logger)
+      const changed = this.documentSync === 'failed'
+      this.documentSync = outcome.skipped ? 'failed' : 'ready'
+      if (outcome.imported || changed || outcome.skipped) this.changes.emit('changed')
+      return outcome
     } catch (error) {
       this.documentSync = 'failed'
       this.changes.emit('changed')
-      throw new RemoteError(
-        'library/file',
-        'Captured document indexing failed; URL bookmarks remain available and indexing can be retried',
-        {},
-        { cause: error },
-      )
-    }
-    const outcome = await this.database.transaction(async (manager) => {
-      const raw: unknown = await manager.query('SELECT id, body_json FROM library_item')
-      const allRecords = z.array(z.object({ id: z.string(), body_json: z.string() })).parse(raw)
-      const existing = new Set(allRecords.map(row => row.id))
-      const registeredPaths = new Set(
-        allRecords.flatMap((row) => {
-          const path = itemSchema.parse(JSON.parse(row.body_json)).markdownPath
-          return path ? [path, join(canonicalRoot, relative(this.config.documentsPath, path))] : []
-        }),
-      )
-      for (const found of catalog.documents) {
-        if (registeredPaths.has(found.markdownPath)) continue
-        const digest = createHash('sha256').update(found.markdownPath).digest('hex'),
-          commandId = brandString<T.LibraryCommandId>(`catalog:${digest}`),
-          item: T.LibraryItem & { kind: 'document'; markdownPath: string; articleDir: string } = {
-            ...found,
-            id: brandString<T.LibraryItemId>(`library-file-${digest.slice(0, 32)}`),
-            kind: 'document',
-            revision: 1,
-            folderId: null,
-            excerpt: '',
-            tags: [],
-            fileStatus: 'ok',
-            author: null,
-            publishedTime: null,
-            createdAt: found.savedAt,
-            updatedAt: found.savedAt,
-          }
-        captures.push({
-          intent: {
-            version: 1,
-            commandId,
-            commandHash: digest,
-            item,
-            event: this.event('documentSaved', item, commandId),
-          },
-          available: true,
-        })
-      }
-      const folders = await readRecords(manager, 'library_folder', folderSchema)
-      let imported = 0,
-        missing = 0
-      for (const { intent, available } of captures) {
-        if (existing.has(intent.item.id)) continue
-        if (!available) {
-          missing++
-          continue
-        }
-        const stored: unknown = await manager.query('SELECT command_id FROM library_receipt WHERE command_id = ?', [
-          intent.commandId,
-        ])
-        if (z.array(z.object({ command_id: z.string() })).parse(stored).length)
-          throw new RemoteError('library/storage', 'A capture receipt has no corresponding library record', {})
-        const item =
-          intent.item.folderId && !folders.some(folder => folder.id === intent.item.folderId)
-            ? { ...intent.item, folderId: null }
-            : intent.item
-        await this.writeItem(manager, item)
-        const receipt = result(itemUri(item), item.revision, { id: item.id })
-        await manager.query('INSERT INTO library_receipt (command_id, command_hash, body_json) VALUES (?, ?, ?)', [
-          intent.commandId,
-          intent.commandHash,
-          JSON.stringify(receipt),
-        ])
-        await manager.query('INSERT INTO library_event (id, body_json) VALUES (?, ?)', [
-          intent.event.id,
-          JSON.stringify(intent.event),
-        ])
-        existing.add(item.id)
-        imported++
-      }
-      return { available: true as const, imported, missing, skipped: catalog.failures.length }
-    })
-    const changed = this.documentSync === 'failed'
-    this.documentSync = outcome.skipped ? 'failed' : 'ready'
-    for (const failure of catalog.failures)
-      this.ctx.logger.error(
-        new RemoteError('library/file', `Document indexing failed for ${failure.path}`, {}, { cause: failure.error }),
-      )
-    if (outcome.imported || changed || outcome.skipped) this.changes.emit('changed')
-    return outcome
-  }
-  private event(
-    localId: T.LibraryDomainEvent['localId'],
-    item: T.LibraryItem,
-    commandId: T.LibraryCommandId,
-  ): T.LibraryDomainEvent {
-    return {
-      id: brandString<T.LibraryEventId>(randomUUID()),
-      commandId,
-      localId,
-      occurredAt: item.updatedAt,
-      payload: { entityId: item.id, title: item.title },
-      source: { uri: itemUri(item), revision: item.revision },
-    }
-  }
-
-  private async mutate(
-    manager: EntityManager,
-    command: T.LibraryCommand,
-    commandId: T.LibraryCommandId,
-    events: T.LibraryDomainEvent[],
-  ): Promise<T.LibraryCommandResult> {
-    const items = await readRecords(manager, 'library_item', itemSchema)
-    const folders = await readRecords(manager, 'library_folder', folderSchema)
-    const now = new Date().toISOString()
-    const requireFolder = (id: T.LibraryFolderId | null | undefined): T.LibraryFailure | null =>
-      id && !folders.some(folder => folder.id === id) ? rejected('folderMissing') : null
-    switch (command.kind) {
-      case 'linkDocument': {
-        const item = items.find(value => value.id === command.id && value.kind === 'bookmark')
-        if (!item) return { status: 'notFound', id: command.id }
-        const conflict = versionIssue(command.expectedRevision, item.revision)
-        if (conflict) return conflict
-        const selected = command.document
-          ? items.find(value => value.id === command.document?.id && value.kind === 'document')
-          : null
-        if (command.document && !selected) return { status: 'notFound', id: command.document.id }
-        if (selected && command.document) {
-          const stale = versionIssue(command.document.expectedRevision, selected.revision)
-          if (stale) return stale
-        }
-        const next: T.LibraryItem = {
-          ...item,
-          markdownPath: selected?.markdownPath ?? null,
-          articleDir: selected?.articleDir ?? null,
-          fileStatus: selected?.fileStatus ?? 'pending',
-          revision: item.revision + 1,
-          updatedAt: now,
-        }
-        await this.writeItem(manager, next)
-        events.push(this.event('bookmarkUpdated', next, commandId))
-        return result(itemUri(next), next.revision, { id: next.id })
-      }
-
-      case 'saveUrlBookmark':
-        return this.mutate(
-          manager,
-          {
-            kind: 'createBookmark',
-            input: {
-              title: command.title?.trim() || command.url.trim(),
-              url: command.url,
-              ...(command.folderId === undefined ? {} : { folderId: command.folderId }),
-            },
-            duplicate: 'keepExisting',
-          },
-          commandId,
-          events,
-        )
-      case 'createBookmark': {
-        const input = command.input,
-          title = input.title.trim(),
-          url = webUrl(input.url)
-        const invalid =
-          titleIssue(title) ?? (url === null ? rejected('invalidUrl') : null) ?? requireFolder(input.folderId)
-        if (invalid || url === null) return invalid ?? rejected('invalidUrl')
-        const existing = queryItems(
-          items.filter(item => item.kind === 'bookmark' && item.url === url),
-          folders,
-          {},
-        )[0]
-        if (existing && command.duplicate !== 'saveAs')
-          return command.duplicate === 'keepExisting'
-            ? {
-              status: 'noop',
-              resource: { uri: itemUri(existing), revision: existing.revision },
-              output: { id: existing.id },
-            }
-            : { status: 'rejected', code: 'duplicateUrl', existingId: existing.id }
-        const item: T.LibraryItem = {
-          id: brandString<T.LibraryItemId>(`library-item-${identity(commandId)}`),
-          kind: 'bookmark',
-          title,
-          url,
-          excerpt: input.excerpt ?? '',
-          tags: [...new Set(input.tags ?? [])],
-          folderId: input.folderId ?? null,
-          savedAt: now,
-          markdownPath: null,
-          articleDir: null,
-          fileStatus: 'pending',
-          author: null,
-          publishedTime: null,
-          revision: 1,
-          createdAt: now,
-          updatedAt: now,
-        }
-        await this.writeItem(manager, item)
-        events.push(this.event('bookmarkCreated', item, commandId))
-        return result(itemUri(item), item.revision, { id: item.id })
-      }
-      case 'updateBookmark': {
-        const item = items.find(value => value.id === command.id && value.kind === 'bookmark')
-        if (!item) return { status: 'notFound', id: command.id }
-        const stale = versionIssue(command.expectedRevision, item.revision)
-        if (stale) return stale
-        const input = command.input,
-          title = input.title === undefined ? item.title : input.title.trim()
-        const url = input.url === undefined ? item.url : webUrl(input.url)
-        const invalid =
-          titleIssue(title) ?? (url === null ? rejected('invalidUrl') : null) ?? requireFolder(input.folderId)
-        if (invalid) return invalid
-        const duplicate = items.find(value => value.kind === 'bookmark' && value.id !== item.id && value.url === url)
-        if (duplicate && url !== item.url) return { status: 'rejected', code: 'duplicateUrl', existingId: duplicate.id }
-        const next = {
-          ...item,
-          title,
-          url,
-          excerpt: input.excerpt ?? item.excerpt,
-          tags: input.tags === undefined ? item.tags : [...new Set(input.tags)],
-          folderId: input.folderId === undefined ? item.folderId : input.folderId,
-          revision: item.revision + 1,
-          updatedAt: now,
-        }
-        await this.writeItem(manager, next)
-        events.push(this.event('bookmarkUpdated', next, commandId))
-        return result(itemUri(next), next.revision, { id: next.id })
-      }
-      case 'deleteItem': {
-        const item = items.find(value => value.id === command.id)
-        if (!item) return { status: 'notFound', id: command.id }
-        const stale = versionIssue(command.expectedRevision, item.revision)
-        if (stale) return stale
-        const next = { ...item, revision: item.revision + 1, updatedAt: now }
-        await this.writeItem(manager, next)
-        await manager.query('UPDATE library_item SET deleted = 1 WHERE id = ?', [item.id])
-        if (item.kind === 'bookmark') events.push(this.event('bookmarkDeleted', next, commandId))
-        return result(itemUri(item), next.revision, { id: item.id })
-      }
-      case 'createFolder':
-      case 'updateFolder': {
-        const current = command.kind === 'updateFolder' ? folders.find(value => value.id === command.id) : null
-        if (command.kind === 'updateFolder' && !current) return { status: 'notFound', id: command.id }
-        if (command.kind === 'updateFolder' && current) {
-          const stale = versionIssue(command.expectedRevision, current.revision)
-          if (stale) return stale
-        }
-        const title = command.name.trim(),
-          parentId = command.parentId === undefined ? (current?.parentId ?? null) : command.parentId
-        const invalid = titleIssue(title) ?? requireFolder(parentId)
-        if (invalid) return invalid
-        if (current && parentId && descendantIds(folders, current.id).has(parentId)) return rejected('folderCycle')
-        const folder: T.LibraryFolder = {
-          id: current?.id ?? brandString<T.LibraryFolderId>(`library-folder-${identity(commandId)}`),
-          name: title,
-          parentId,
-          revision: (current?.revision ?? 0) + 1,
-          createdAt: current?.createdAt ?? now,
-          updatedAt: now,
-        }
-        await this.writeFolder(manager, folder)
-        return result(`tn://library/folders/${folder.id}`, folder.revision, { id: folder.id })
-      }
-      case 'deleteFolder': {
-        const folder = folders.find(value => value.id === command.id)
-        if (!folder) return { status: 'notFound', id: command.id }
-        const stale = versionIssue(command.expectedRevision, folder.revision)
-        if (stale) return stale
-        const descendants = descendantIds(folders, folder.id)
-        for (const item of items)
-          if (item.folderId && descendants.has(item.folderId))
-            await this.writeItem(manager, { ...item, folderId: null, revision: item.revision + 1, updatedAt: now })
-        for (const id of descendants) await manager.query('UPDATE library_folder SET deleted = 1 WHERE id = ?', [id])
-        return result(`tn://library/folders/${folder.id}`, folder.revision + 1, {
-          id: folder.id,
-          affected: descendants.size,
-        })
-      }
-      case 'batch': {
-        if (
-          !command.items.length ||
-          command.items.length > this.config.maxBatchItems ||
-          new Set(command.items.map(value => value.id)).size !== command.items.length
-        )
-          return rejected('invalidBatch')
-        if (command.action === 'move') {
-          const invalid = requireFolder(command.folderId)
-          if (invalid) return invalid
-        }
-        const selected: T.LibraryItem[] = []
-        for (const selection of command.items) {
-          const item = items.find(value => value.id === selection.id && value.kind === selection.kind)
-          if (!item) return { status: 'notFound', id: selection.id }
-          const stale = versionIssue(selection.expectedRevision, item.revision)
-          if (stale) return stale
-          selected.push(item)
-        }
-        for (const item of selected) {
-          const next = {
-            ...item,
-            revision: item.revision + 1,
-            updatedAt: now,
-            folderId: command.action === 'move' ? (command.folderId ?? null) : item.folderId,
-          }
-          await this.writeItem(manager, next)
-          if (command.action === 'delete')
-            await manager.query('UPDATE library_item SET deleted = 1 WHERE id = ?', [item.id])
-          if (item.kind === 'bookmark')
-            events.push(
-              this.event(command.action === 'delete' ? 'bookmarkDeleted' : 'bookmarkUpdated', next, commandId),
-            )
-        }
-        return result(`tn://library/batches/${identity(commandId)}`, 1, { affected: selected.length })
-      }
-      case 'renameDocument':
-      case 'renameVideo': {
-        const kind = command.kind === 'renameDocument' ? 'document' : 'video'
-        const item = items.find(value => value.id === command.id && value.kind === kind)
-        if (!item) return { status: 'notFound', id: command.id }
-        const invalid = versionIssue(command.expectedRevision, item.revision) ?? titleIssue(command.title)
-        if (invalid) return invalid
-        const next = { ...item, title: command.title.trim(), revision: item.revision + 1, updatedAt: now }
-        await this.writeItem(manager, next)
-        return result(itemUri(next), next.revision, { id: next.id })
-      }
-      case 'saveDocument': {
-        const document = command.document,
-          title = command.title?.trim() || document.title?.trim() || ''
-        const invalid = titleIssue(title) ?? requireFolder(command.folderId)
-        if (invalid) return invalid
-        const rule = libraryExtractionRule(document.url)
-        if (
-          !rule ||
-          rule.loginRequired ||
-          rule.id !== document.ruleId ||
-          document.status !== 'ok' ||
-          !document.contentMarkdown?.trim()
-        )
-          return rejected('invalidDocument')
-        const capture = prepareCaptureAssets({ ...document, title }, command.assets ?? [], this.config)
-        if (capture.status === 'rejected') return rejected(capture.code)
-        const markdown = toLibraryMarkdown(capture.document)
-        if (Buffer.byteLength(markdown, 'utf8') > this.config.maxDocumentBytes) return rejected('documentTooLarge')
-        if (
-          Buffer.byteLength(markdown, 'utf8') + capture.assets.reduce((sum, asset) => sum + asset.bytes.length, 0) >
-          this.config.maxCaptureBytes
-        )
-          return rejected('documentTooLarge')
-        const id = brandString<T.LibraryItemId>(`library-item-${identity(commandId)}`),
-          articleDir = join(this.config.documentsPath, id),
-          markdownPath = join(articleDir, 'index.md')
-        const item: T.LibraryItem & { kind: 'document'; markdownPath: string; articleDir: string } = {
-          id,
-          kind: 'document',
-          title,
-          url: document.url,
-          excerpt: '',
-          tags: [],
-          folderId: command.folderId ?? null,
-          savedAt: now,
-          markdownPath,
-          articleDir,
-          fileStatus: 'ok',
-          author: document.author,
-          publishedTime: document.publishedTime,
-          revision: 1,
-          createdAt: now,
-          updatedAt: now,
-        }
-        const event = this.event('documentSaved', item, commandId)
-        let prepared: Awaited<ReturnType<typeof prepareDocument>>
-        try {
-          prepared = await prepareDocument(
-            this.config.documentsPath,
-            {
-              version: 1,
-              commandId,
-              commandHash: fingerprint(command),
-              item,
-              event,
-              assets: capture.assets.map(asset => asset.relativePath),
-            },
-            markdown,
-            capture.assets,
-          )
-        } catch (error) {
-          throw new RemoteError(
-            'library/file',
-            'The captured document could not be prepared; retry with the same command identity',
-            {},
-            { cause: error },
-          )
-        }
-        if (prepared.status === 'collision') return rejected('idempotencyCollision')
-        await this.writeItem(manager, prepared.intent.item)
-        events.push(prepared.intent.event)
-        return result(itemUri(item), 1, { id })
-      }
-      default:
-        return assertNever(command)
+      throw error
     }
   }
 }
+
 export default TrueNorthLibrary
