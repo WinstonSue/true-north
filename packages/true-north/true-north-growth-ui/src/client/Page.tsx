@@ -12,12 +12,10 @@ import {
   InlineNotice,
   Input,
   ListSkeleton,
-  Modal,
   PanelHeader,
   Pill,
   SplitButton,
   Tag,
-  type TagTone,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsStore } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -28,10 +26,8 @@ import type {} from '@deepseek-ai/dsh-true-north-workflow-ui/client'
 import type { createGrowthUiStore } from './store.ts'
 import type { GrowthPageActions } from './types.ts'
 import { editGrowth, editorCommand, localInput } from './model.ts'
-import { GrowthForm } from './GrowthForm.tsx'
 import { MindMap } from './MindMap.tsx'
 import { GrowthSettings } from './GrowthSettings.tsx'
-import { AssociationRecovery, WorkflowAssociationSummary } from './WorkflowFields.tsx'
 import { growthAssociation, pendingTodoWorkspaces } from './workflow.ts'
 import type { GrowthRequest } from './store.ts'
 import type { GrowthLocaleKey } from './locales.ts'
@@ -41,20 +37,23 @@ import { TodoAgenda, TodoCalendar } from './TodoCalendar.tsx'
 import { CollectionFilters } from './CollectionFilters.tsx'
 import { emptyGoalFilters, emptyTodoFilters, filterGoals, matchesTodoFilters } from './collection-filters.ts'
 import { GoalOverview } from './GoalOverview.tsx'
-import { RecordFacts } from './RecordFacts.tsx'
-import { CompletionTime } from './CompletionTime.tsx'
 import { GoalTree } from './GoalTree.tsx'
 import { TaskFilters } from './TaskFilters.tsx'
-import { TaskTree } from './TaskTree.tsx'
 import { emptyTaskFilters, matchesTaskFilters } from './task-agenda.ts'
 import { habitOccurrence, type HabitOccurrence } from './habit-occurrence.ts'
+import { GrowthDetailPanel } from './GrowthDetailPanel.tsx'
+import { GrowthModals, type GrowthWorkflowReview } from './GrowthModals.tsx'
+import {
+  growthStatusTone,
+  transitions,
+  type GrowthRecord as Record,
+  type GrowthTransition as Transition,
+} from './page-helpers.ts'
 import css from './Growth.module.css'
 
 type Store = PropsStore<ReturnType<typeof createGrowthUiStore>>
 type Locale = PropsLocale<'trueNorthGrowth'>
 type Props = PropsRuntime<'main'> & PropsRenderFactories & Store & Locale & InjectFace<GrowthPageActions>
-type Record = G.GrowthRecords[G.GrowthCollection]
-type Transition = Extract<G.GrowthCommand, { kind: 'transition' }>['action']
 
 /**
  * Use the existing goal glyph for native Growth navigation.
@@ -63,96 +62,6 @@ type Transition = Extract<G.GrowthCommand, { kind: 'transition' }>['action']
  */
 export function GrowthIcon({ size }: PropsRuntime<'sidebar.panellist'>) {
   return <IconGoalOutlineRegular size={size} />
-}
-
-function growthStatusTone(status: string): TagTone {
-  switch (status) {
-    case 'done':
-    case 'completed':
-      return 'success'
-    case 'doing':
-    case 'active':
-      return 'info'
-    case 'paused':
-      return 'warning'
-    case 'abandoned':
-      return 'danger'
-    default:
-      return 'neutral'
-  }
-}
-
-function transitions(collection: G.GrowthCollection, row: Record): Transition[] {
-  if (!('status' in row)) return []
-  if (collection === 'todos') return row.status === 'todo' ? ['complete', 'miss'] : ['restore']
-  if (collection === 'goals' || collection === 'tasks')
-    return row.status === 'todo' || row.status === 'doing'
-      ? [
-        ...(collection === 'tasks' ? [row.status === 'todo' ? ('start' as const) : ('pause' as const)] : []),
-        'complete',
-        'abandon',
-      ]
-      : ['restore']
-  if (collection === 'habits')
-    return row.status === 'active'
-      ? ['pause', 'complete', 'miss', 'abandon']
-      : row.status === 'paused'
-        ? ['activate', 'abandon']
-        : row.status === 'abandoned'
-          ? ['restore']
-          : []
-  return row.status === 'active' ? ['complete', 'abandon'] : ['activate']
-}
-function related(
-  data: G.GrowthSnapshot,
-  collection: G.GrowthCollection,
-  row: Record,
-): { collection: G.GrowthCollection; record: Record }[] {
-  const result: { collection: G.GrowthCollection; record: Record }[] = []
-  const add = (collection: G.GrowthCollection, record: Record | undefined) => {
-    if (record) result.push({ collection, record })
-  }
-  if ('parentId' in row && row.parentId)
-    add(
-      collection,
-      data[collection].find(item => item.id === row.parentId),
-    )
-  if ('goalId' in row && row.goalId)
-    add(
-      'goals',
-      data.goals.find(item => item.id === row.goalId),
-    )
-  if ('goalIds' in row)
-    for (const id of row.goalIds)
-      add(
-        'goals',
-        data.goals.find(item => item.id === id),
-      )
-  if ('source' in row && row.source.kind !== 'none') {
-    const source = row.source,
-      sourceCollection =
-        source.kind === 'goal'
-          ? 'goals'
-          : source.kind === 'task'
-            ? 'tasks'
-            : source.kind === 'habit'
-              ? 'habits'
-              : source.kind === 'repeat'
-                ? 'repeats'
-                : 'todos'
-    add(
-      sourceCollection,
-      data[sourceCollection].find(item => item.id === source.id),
-    )
-  }
-  for (const item of data.goals) if (collection === 'goals' && item.parentId === row.id) add('goals', item)
-  for (const item of data.tasks)
-    if ((collection === 'goals' && item.goalId === row.id) || (collection === 'tasks' && item.parentId === row.id))
-      add('tasks', item)
-  for (const item of data.habits) if (collection === 'goals' && item.goalIds.includes(row.id)) add('habits', item)
-  for (const item of data.todos) if (item.source.kind !== 'none' && item.source.id === row.id) add('todos', item)
-  for (const item of data.times) if (item.source.kind !== 'none' && item.source.id === row.id) add('times', item)
-  return result
 }
 
 /**
@@ -184,10 +93,7 @@ export function GrowthPage(props: Props) {
     [batch, setBatch] = useState(false),
     [retry, setRetry] = useState(0)
   const [preparing, setPreparing] = useState(false),
-    [review, setReview] = useState<{
-      request: GrowthRequest
-      plans: { id: W.WorkflowPlanId; revision: number }[]
-    } | null>(null)
+    [review, setReview] = useState<GrowthWorkflowReview | null>(null)
   const awaitingPending = props.useStore(state => state.awaitingPending)
   const taskHeading = useRef<HTMLHeadingElement>(null)
   const [calendarSelection, setCalendarSelection] = useState(0)
@@ -1027,358 +933,55 @@ export function GrowthPage(props: Props) {
                   <EmptyState icon={<IconGoalOutlineRegular size={22} />} title={t('empty')} />
                 )}
                 {data && selectedRecord && (
-                  <section className={selectedTask ? `${css.detail} ${css.taskDetail}` : css.detail} aria-label={t('source')}>
-                    {selectedTask && (
-                      <TaskTree
-                        tasks={data.tasks}
-                        selected={selectedTask}
-                        select={(id) => {
-                          actions.selectRecord('tasks', id)
-                        }}
-                        t={t}
-                      />
-                    )}
-                    <div className={css.detailBody}>
-                      {!(collection === 'goals' && view === 'overview') && (
-                        <>
-                          <h2 ref={selectedTask ? taskHeading : undefined} tabIndex={selectedTask ? -1 : undefined}>
-                            {'name' in selectedRecord ? selectedRecord.name : t('focusRecord')}
-                          </h2>
-                          <p className={css.help}>
-                            {'description' in selectedRecord ? selectedRecord.description : selectedRecord.notes}
-                          </p>
-                          <RecordFacts record={selectedRecord} timeZone={timeZone} t={t} />
-                          <div className={css.actions}>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                open(selectedRecord)
-                              }}
-                            >
-                              {t('edit')}
-                            </Button>
-                            {collection === 'goals' && 'type' in selectedRecord && (
-                              <>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    addChild(selectedRecord)
-                                  }}
-                                >
-                                  {t('addChild')}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    actions.edit({
-                                      ...editGrowth('tasks'),
-                                      parent: `goal/${selectedRecord.id}`,
-                                      startAt: localInput(selectedRecord.startAt),
-                                      endAt: localInput(selectedRecord.endAt),
-                                      importance: String(selectedRecord.importance),
-                                      difficulty: String(selectedRecord.difficulty),
-                                    })
-                                  }}
-                                >
-                                  {t('addItem', { item: t('task') })}
-                                </Button>
-                              </>
-                            )}
-                            {collection === 'tasks' && 'goalId' in selectedRecord && (
-                              <>
-                                {renderDecomposition(selectedRecord)}
-                                {renderTransitions(selectedRecord)}
-                                {renderTimer(selectedRecord)}
-                                {renderDelete(selectedRecord)}
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    actions.edit({
-                                      ...editGrowth('todos'),
-                                      source: `task/${selectedRecord.id}`,
-                                      importance: String(selectedRecord.importance),
-                                    })
-                                  }}
-                                >
-                                  {t('addItem', { item: t('todo') })}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    actions.edit({
-                                      ...editGrowth('tasks'),
-                                      parent: `task/${selectedRecord.id}`,
-                                      startAt: localInput(selectedRecord.startAt),
-                                      endAt: localInput(selectedRecord.endAt),
-                                      importance: String(selectedRecord.importance),
-                                      difficulty: String(selectedRecord.difficulty),
-                                    })
-                                  }}
-                                >
-                                  {t('addChildTask')}
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </>
-                      )}
-                      <div className={css.links}>
-                        {related(data, collection, selectedRecord)
-                          .filter(link => !selectedTask || link.collection !== 'tasks')
-                          .map(({ collection, record }) => (
-                            <button
-                              key={`${collection}/${record.id}`}
-                              type="button"
-                              onClick={() => {
-                                actions.openTarget(collection, record.id)
-                              }}
-                            >
-                              {t(collection)} · {'name' in record ? record.name : record.notes || t('focusRecord')}
-                            </button>
-                          ))}
-                      </div>
-                      {(collection === 'todos' || collection === 'repeats') && (
-                        <WorkflowAssociationSummary
-                          label={props.workflow.label}
-                          data={workflowData}
-                          association={workflowData ? growthAssociation(workflowData, collection, selectedRecord.id) : undefined}
-                          t={t}
-                          open={(id) => {
-                            void props.workflow.openAssociation(id).then(
-                              (opened) => {
-                                if (!opened) actions.invalid('workflowUnavailable')
-                              },
-                              () => {
-                                actions.invalid('workflowReadFailed')
-                              },
-                            )
-                          }}
-                        />
-                      )}
-                      {workflowData &&
-                    collection === 'todos' &&
-                    pendingTodoWorkspaces(workflowData, [selectedRecord.id]).length > 0 && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            if (!props.workflow.openPending()) actions.invalid('workflowUnavailable')
-                          }}
-                        >
-                          {t('workflowPending')}
-                        </Button>
-                      )}
-                    </div>
-                  </section>
+                  <GrowthDetailPanel
+                    data={data}
+                    collection={collection}
+                    view={view}
+                    selectedRecord={selectedRecord}
+                    selectedTask={selectedTask}
+                    timeZone={timeZone}
+                    workflowData={workflowData}
+                    workflow={props.workflow}
+                    taskHeading={taskHeading}
+                    actions={actions}
+                    open={open}
+                    addChild={addChild}
+                    renderDecomposition={renderDecomposition}
+                    renderTransitions={renderTransitions}
+                    renderTimer={renderTimer}
+                    renderDelete={renderDelete}
+                    t={t}
+                  />
                 )}
               </div>
             </>
           )}
         </div>
       </div>
-      <Modal
-        open={editor !== null}
-        {...(isDelete ? { tone: 'warning' as const } : {})}
-        title={
-          review
-            ? t('workflowPlansTitle')
-            : editor?.action === 'edit'
-              ? t(editor.record ? 'edit' : 'add')
-              : t('confirmAction')
-        }
-        closeLabel={t('close')}
-        onClose={() => {
-          if (!preparing) {
-            setReview(null)
-            actions.edit(null)
-          }
-        }}
-      >
-        {review ? (
-          <div className={css.form}>
-            <p>{t('workflowPlansHelp')}</p>
-            <p>{review.plans.length}</p>
-            <div className={css.formActions}>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setReview(null)
-                }}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  decide('keep')
-                }}
-              >
-                {t('workflowKeep')}
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  decide('rollback')
-                }}
-              >
-                {t('workflowRollback')}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          editor &&
-          data && (
-            <form
-              className={css.form}
-              onSubmit={(event) => {
-                event.preventDefault()
-                void submit()
-              }}
-            >
-              {editor.action === 'edit' ? (
-                <GrowthForm
-                  editor={editor}
-                  data={data}
-                  workflowData={workflowData}
-                  workflowFailure={workflows.failure !== undefined}
-                  workflowLabel={props.workflow.label}
-                  disabled={busy || preparing || request !== null}
-                  onChange={actions.change}
-                  t={t}
-                />
-              ) : (
-                <p>
-                  {editor.name} ·{' '}
-                  {t(
-                    editor.action === 'delete'
-                      ? editor.collection === 'repeats'
-                        ? 'workflowRepeatDelete'
-                        : editor.record && 'planDate' in editor.record &&
-                            editor.record.source.kind === 'repeat' && editor.record.status === 'todo'
-                          ? 'deleteRepeatOccurrenceDescription'
-                          : 'deleteDescription'
-                      : editor.action,
-                  )}
-                </p>
-              )}
-              {editor.completionTime !== 'default' && editor.collection === 'todos' && editor.action === 'complete' && (
-                <CompletionTime
-                  editor={editor}
-                  disabled={busy || preparing || request !== null}
-                  change={actions.change}
-                  t={t}
-                />
-              )}
-              {request?.domainReceipt && (
-                <InlineNotice tone="success" role="status">
-                  {t('workflowDomainSaved')}
-                </InlineNotice>
-              )}
-              {request?.association?.result &&
-                request.association.result.status !== 'updated' &&
-                workflowData &&
-                !busy && (
-                <AssociationRecovery
-                  key={request.association.id}
-                  association={request.association}
-                  command={request.command}
-                  data={workflowData}
-                  label={props.workflow.label}
-                  review={props.reviewAssociation}
-                  t={t}
-                />
-              )}
-              {request?.decision?.failure && request.decision.failure !== 'unknown' && !busy && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    void prepare(request)
-                  }}
-                >
-                  {t('workflowPlansTitle')}
-                </Button>
-              )}
-              {error && (
-                <InlineNotice
-                  tone="danger"
-                  action={error === 'conflict' && editor.record ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        const current = data[editor.collection].find(row => row.id === editor.record?.id)
-                        if (current) actions.change({ ...editor, record: current })
-                      }}
-                    >
-                      {t('reviewLatest')}
-                    </Button>
-                  ) : undefined}
-                >
-                  {t(error)}
-                </InlineNotice>
-              )}
-              <div className={css.formActions}>
-                <Button
-                  variant="outline"
-                  disabled={busy || preparing || request !== null}
-                  onClick={() => {
-                    actions.edit(null)
-                  }}
-                >
-                  {t('cancel')}
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  {...(isDelete ? { tone: 'danger' as const } : {})}
-                  disabled={busy || preparing}
-                >
-                  {t(request ? 'retry' : editor.action === 'edit' ? 'save' : 'confirmAction')}
-                </Button>
-              </div>
-            </form>
-          )
-        )}
-      </Modal>
-      <Modal
-        open={batch}
-        title={t('batchComplete')}
-        closeLabel={t('close')}
-        onClose={() => {
-          if (!busy && !request) setBatch(false)
-        }}
-      >
-        <div className={css.form}>
-          <p>{t('selectedCount', { count: selected.length })}</p>
-          {error && <InlineNotice tone="danger">{t(error)}</InlineNotice>}
-          <div className={css.formActions}>
-            <Button
-              variant="outline"
-              disabled={busy || request !== null}
-              onClick={() => {
-                setBatch(false)
-              }}
-            >
-              {t('cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={busy}
-              onClick={() => {
-                void batchRun()
-              }}
-            >
-              {t(request ? 'retry' : 'confirmAction')}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <GrowthModals
+        editor={editor}
+        isDelete={isDelete}
+        data={data}
+        workflowData={workflowData}
+        workflowFailure={workflows.failure !== undefined}
+        workflowLabel={props.workflow.label}
+        reviewAssociation={props.reviewAssociation}
+        review={review}
+        setReview={setReview}
+        preparing={preparing}
+        busy={busy}
+        request={request}
+        error={error}
+        batch={batch}
+        setBatch={setBatch}
+        selectedCount={selected.length}
+        actions={actions}
+        decide={decide}
+        prepare={prepare}
+        submit={submit}
+        batchRun={batchRun}
+        t={t}
+      />
     </section>
   )
 }
