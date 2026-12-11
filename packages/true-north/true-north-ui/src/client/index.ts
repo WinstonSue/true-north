@@ -3,6 +3,7 @@ import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import { AgentToolsSettings, type AgentToolSettingsEntry } from './AgentToolsSettings.tsx'
+import { DataBackupSettings, type DataBackupSettingsInjected } from './DataBackupSettings.tsx'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -51,6 +52,18 @@ export function apply(ctx: Context): void {
     children: { 'plugins.item': { kind: 'list', scope: 'root' } },
     inject: () => ({ hooks: { items: toolSettings } }),
   }, AgentToolsSettings))
+  ctx.inject(['remote.trueNorthBusiness'], (scope) => {
+    scope.slots.inject('settings.section', () => scope.slots.register({
+      name: 'settings.section', id: 'true-north-data-backup', order: 50,
+      locale: 'trueNorth',
+      label: () => productTitle('settings.dataBackup'),
+      inject: (): DataBackupSettingsInjected => ({
+        loadOverview: () => scope.remote.trueNorthBusiness.maintenanceOverview(),
+        createBackup: () => scope.remote.trueNorthBusiness.createLocalBackup(),
+        pruneStorage: () => scope.remote.trueNorthBusiness.pruneStorage(),
+      }),
+    }, DataBackupSettings))
+  })
   ctx.effect(() => {
     let active = true
     const refresh = (): void => {

@@ -18,5 +18,6 @@ export {
   resolveMaintenanceConfig,
   type MaintenanceConfig,
   type MaintenanceStatus,
+  type ManagedBackupSummary,
   type ResolvedMaintenanceConfig,
 } from './maintenance.ts'

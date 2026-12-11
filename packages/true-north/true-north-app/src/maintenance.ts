@@ -1,8 +1,13 @@
 /** Scheduled retention pruning and lock-coordinated online backup for True North SQLite stores. */
+import { randomBytes } from 'node:crypto'
+import type { Dirent } from 'node:fs'
+import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-true-north-business'
 import {
   exportTrueNorthBackup,
+  verifyTrueNorthBackup,
   type BackupOptions,
   type TrueNorthBackupManifest,
 } from './backup.ts'
@@ -47,6 +52,15 @@ export interface MaintenanceStatus {
   readonly lastSummary: PruneRetentionSummary | null
   readonly lastRunAt: string | null
   readonly lastError: string | null
+}
+
+/** Summary of one verified local backup stored under `<dataDir>/backups/`. */
+export interface ManagedBackupSummary {
+  readonly name: string
+  readonly createdAt: string
+  readonly databases: readonly string[]
+  readonly fileCount: number
+  readonly totalBytes: number
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -200,8 +214,14 @@ export class TrueNorthMaintenance extends Service {
     )
   }
 
-  /** Start the background retention timer when `pruneIntervalMs > 0`. */
+  /** Start the background retention timer when `pruneIntervalMs > 0` and bridge to Business RPC when present. */
   [Service.init](): void {
+    this.ctx.inject(['trueNorthBusiness'], (inner) => {
+      inner.effect(
+        () => inner.trueNorthBusiness.registerMaintenance(this),
+        'true-north-maintenance: bridge to business remote',
+      )
+    })
     if (this.resolved.pruneIntervalMs > 0 && !this.lifetime.signal.aborted) {
       this.scheduleNext(this.resolved.initialDelayMs)
     }
@@ -261,6 +281,93 @@ export class TrueNorthMaintenance extends Service {
         exportTrueNorthBackup(this.resolved.dataDir, destinationDir, options),
       )
     })
+  }
+
+  /**
+   * Create and SHA-256-verify a timestamped backup inside `<dataDir>/backups/` without accepting arbitrary paths.
+   * @param options - Optional flags controlling account key and documents inclusion.
+   * @returns verified summary of the newly created local backup.
+   */
+  createManagedBackup(options?: BackupOptions): Promise<ManagedBackupSummary> {
+    return this.enqueue(async () => {
+      if (this.lifetime.signal.aborted) {
+        throw new Error('True North maintenance service is stopping.')
+      }
+      const backupsRoot = join(this.resolved.dataDir, 'backups')
+      await mkdir(backupsRoot, { recursive: true, mode: 0o700 })
+      const stamp = new Date().toISOString().replace(/[-:]/gu, '').replace(/\.\d+Z$/u, '').replace('T', '-')
+      const name = `backup-${stamp}-${randomBytes(2).toString('hex')}`
+      const destinationDir = join(backupsRoot, name)
+      const manifest = await this.withLocks(['accounts.sqlite', 'true-north.sqlite'], async () => {
+        await exportTrueNorthBackup(this.resolved.dataDir, destinationDir, options)
+        return verifyTrueNorthBackup(destinationDir)
+      })
+      return {
+        name,
+        createdAt: manifest.createdAt,
+        databases: manifest.databases,
+        fileCount: manifest.files.length,
+        totalBytes: manifest.files.reduce((sum, entry) => sum + entry.bytes, 0),
+      }
+    })
+  }
+
+  /**
+   * List verified manifest summaries of local backups stored under `<dataDir>/backups/`.
+   * @param limit - Maximum recent backups to return. Defaults to `20`.
+   * @returns newest-first managed backup summaries.
+   */
+  async listManagedBackups(limit: number = 20): Promise<ManagedBackupSummary[]> {
+    const backupsRoot = join(this.resolved.dataDir, 'backups')
+    let entries: Dirent[]
+    try {
+      entries = await readdir(backupsRoot, { withFileTypes: true })
+    } catch (error) {
+      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
+        return []
+      }
+      throw error
+    }
+    const summaries: ManagedBackupSummary[] = []
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !/^backup-[0-9A-Za-z-]+$/u.test(entry.name)) continue
+      try {
+        const raw = await readFile(join(backupsRoot, entry.name, 'manifest.json'), 'utf8')
+        const parsed: unknown = JSON.parse(raw)
+        if (!isPlainRecord(parsed) || parsed['version'] !== 1 || typeof parsed['createdAt'] !== 'string') continue
+        const rawDbs = parsed['databases']
+        const rawFiles = parsed['files']
+        if (
+          !Array.isArray(rawDbs)
+          || !rawDbs.every((item): item is string => typeof item === 'string')
+          || !Array.isArray(rawFiles)
+        ) {
+          continue
+        }
+        let totalBytes = 0
+        let validFiles = true
+        for (const file of rawFiles) {
+          if (!isPlainRecord(file) || typeof file['bytes'] !== 'number') {
+            validFiles = false
+            break
+          }
+          totalBytes += file['bytes']
+        }
+        if (!validFiles) continue
+        summaries.push({
+          name: entry.name,
+          createdAt: parsed['createdAt'],
+          databases: rawDbs,
+          fileCount: rawFiles.length,
+          totalBytes,
+        })
+      } catch (_error) {
+        // Skip incomplete or unreadable backup directories when listing summaries.
+      }
+    }
+    return summaries
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.name.localeCompare(a.name))
+      .slice(0, Math.max(0, limit))
   }
 
   private scheduleNext(delayMs: number): void {

@@ -22,6 +22,10 @@ import type {
   BusinessCommandResult,
   BusinessFields,
   BusinessKindId,
+  BusinessMaintenanceBackupResult,
+  BusinessMaintenanceOverview,
+  BusinessMaintenancePort,
+  BusinessMaintenancePruneResult,
   BusinessProposal,
   BusinessProposalId,
   BusinessProposalRef,
@@ -71,6 +75,7 @@ export class TrueNorthBusiness extends TypertRemoteService {
   private projection!: ProjectionHandle<BusinessState>
   private readonly kinds = new Map<BusinessKindId, RegisteredKind>()
   private readonly operations = new Map<string, Promise<unknown>>()
+  private maintenancePort: BusinessMaintenancePort | null = null
   private closing = false
   private readonly owner: Context['fiber']
 
@@ -467,6 +472,96 @@ export class TrueNorthBusiness extends TypertRemoteService {
       this.append(agent.session, next)
       await this.flush(agent.session)
       return { status: 'updated', proposal: next }
+    })
+  }
+
+  /**
+   * Register the host storage maintenance port exposed to the Settings UI.
+   * @param port - Lifecycle-owned retention and local backup provider.
+   * @returns disposer detaching the port on plugin unload.
+   */
+  registerMaintenance(port: BusinessMaintenancePort): () => void {
+    if (this.isStopping()) throw new Error('Business confirmation service is stopping')
+    this.maintenancePort = port
+    return () => {
+      if (this.maintenancePort === port) this.maintenancePort = null
+    }
+  }
+
+  /**
+   * Read the current storage maintenance status and recent verified local backups.
+   * @returns maintenance availability, last run metadata, and backup summaries.
+   */
+  @Remote
+  async maintenanceOverview(): Promise<BusinessMaintenanceOverview> {
+    if (this.isStopping() || !this.ctx.remoteAccess.allows({ kind: 'global' }) || !this.maintenancePort) {
+      return { available: false, lastRunAt: null, lastError: null, lastDeleted: null, backups: [] }
+    }
+    const port = this.maintenancePort
+    const status = port.status()
+    const backups = await port.listManagedBackups(10)
+    return {
+      available: true,
+      lastRunAt: status.lastRunAt,
+      lastError: status.lastError,
+      lastDeleted: status.lastSummary?.totalDeleted ?? null,
+      backups: backups.map(item => ({
+        name: item.name,
+        createdAt: item.createdAt,
+        databases: [...item.databases],
+        fileCount: item.fileCount,
+        totalBytes: item.totalBytes,
+      })),
+    }
+  }
+
+  /**
+   * Trigger one bounded history-retention pass over local True North SQLite stores.
+   * @returns per-table deletion counts or an explicit unavailable reason.
+   */
+  @Remote
+  pruneStorage(): Promise<BusinessMaintenancePruneResult> {
+    if (this.isStopping()) return Promise.resolve({ status: 'unavailable', reason: 'closed' })
+    if (!this.ctx.remoteAccess.allows({ kind: 'global' }))
+      return Promise.resolve({ status: 'unavailable', reason: 'access-denied' })
+    const port = this.maintenancePort
+    if (!port) return Promise.resolve({ status: 'unavailable', reason: 'not-configured' })
+    return this.schedule('maintenance:prune', async () => {
+      if (this.isStopping()) return { status: 'unavailable', reason: 'closed' } as const
+      const summary = await port.pruneNow()
+      return {
+        status: 'ok' as const,
+        totalDeleted: summary.totalDeleted,
+        scannedDatabases: [...summary.scannedDatabases],
+        deletedByTable: { ...summary.deletedByTable },
+      }
+    })
+  }
+
+  /**
+   * Create and SHA-256-verify a timestamped local backup inside the product's managed backups folder.
+   * @returns verified backup summary or an explicit unavailable reason.
+   */
+  @Remote
+  createLocalBackup(): Promise<BusinessMaintenanceBackupResult> {
+    if (this.isStopping()) return Promise.resolve({ status: 'unavailable', reason: 'closed' })
+    if (!this.ctx.remoteAccess.allows({ kind: 'global' }))
+      return Promise.resolve({ status: 'unavailable', reason: 'access-denied' })
+    const port = this.maintenancePort
+    if (!port) return Promise.resolve({ status: 'unavailable', reason: 'not-configured' })
+    return this.schedule('maintenance:backup', async () => {
+      if (this.isStopping()) return { status: 'unavailable', reason: 'closed' } as const
+      const backup = await port.createManagedBackup()
+      return {
+        status: 'ok' as const,
+        backup: {
+          name: backup.name,
+          createdAt: backup.createdAt,
+          databases: [...backup.databases],
+          fileCount: backup.fileCount,
+          totalBytes: backup.totalBytes,
+        },
+      }
     })
   }
 

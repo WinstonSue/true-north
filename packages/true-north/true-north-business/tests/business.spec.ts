@@ -693,3 +693,51 @@ it('requires current owner access, a writable live root and a valid committing r
   expect(await f.service.reviewPending(f.agent, pending, { name: 'Reviewed' })).toEqual({ status: 'unavailable', reason: 'closed' })
   expect(f.executed).toHaveBeenCalledOnce()
 })
+
+it('bridges storage maintenance RPC calls when registered and respects global access and disposal', async () => {
+  const f = await fixture()
+  expect(await f.service.maintenanceOverview()).toEqual({
+    available: false, lastRunAt: null, lastError: null, lastDeleted: null, backups: [],
+  })
+  expect(await f.service.pruneStorage()).toEqual({ status: 'unavailable', reason: 'not-configured' })
+  expect(await f.service.createLocalBackup()).toEqual({ status: 'unavailable', reason: 'not-configured' })
+
+  const sampleBackup = {
+    name: 'backup-20261211-040000-1234',
+    createdAt: '2026-12-11T04:00:00.000Z',
+    databases: ['true-north.sqlite', 'accounts.sqlite'],
+    fileCount: 2,
+    totalBytes: 2048,
+  }
+  const dispose = f.service.registerMaintenance({
+    status: () => ({
+      lastSummary: { scannedDatabases: ['true-north.sqlite'], deletedByTable: { expense_receipt: 3 }, totalDeleted: 3 },
+      lastRunAt: '2026-12-11T04:00:00.000Z',
+      lastError: null,
+    }),
+    pruneNow: async () => ({ scannedDatabases: ['true-north.sqlite'], deletedByTable: { expense_receipt: 5 }, totalDeleted: 5 }),
+    createManagedBackup: async () => sampleBackup,
+    listManagedBackups: async () => [sampleBackup],
+  })
+
+  expect(await f.service.maintenanceOverview()).toEqual({
+    available: true,
+    lastRunAt: '2026-12-11T04:00:00.000Z',
+    lastError: null,
+    lastDeleted: 3,
+    backups: [sampleBackup],
+  })
+  expect(await f.service.pruneStorage()).toEqual({
+    status: 'ok', totalDeleted: 5, scannedDatabases: ['true-north.sqlite'], deletedByTable: { expense_receipt: 5 },
+  })
+  expect(await f.service.createLocalBackup()).toEqual({ status: 'ok', backup: sampleBackup })
+
+  const access = vi.spyOn(f.ctx.remoteAccess, 'allows').mockReturnValue(false)
+  onTestFinished(() => { access.mockRestore() })
+  expect(await f.service.pruneStorage()).toEqual({ status: 'unavailable', reason: 'access-denied' })
+  expect(await f.service.createLocalBackup()).toEqual({ status: 'unavailable', reason: 'access-denied' })
+  access.mockRestore()
+
+  dispose()
+  expect((await f.service.maintenanceOverview()).available).toBe(false)
+})

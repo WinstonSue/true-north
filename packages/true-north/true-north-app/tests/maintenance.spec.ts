@@ -89,6 +89,15 @@ it('prunes manually and creates lock-coordinated verified backups', async () => 
     expect(lockCalls).toEqual([join(dataDir, 'accounts.sqlite'), join(dataDir, 'true-north.sqlite')])
     const verified = await verifyTrueNorthBackup(backupDir)
     expect(verified.files.length).toBe(2)
+
+    expect(await ctx.trueNorthMaintenance.listManagedBackups()).toEqual([])
+    const firstManaged = await ctx.trueNorthMaintenance.createManagedBackup()
+    expect(firstManaged.name).toMatch(/^backup-\d{8}-\d{6}-[0-9a-f]{4}$/u)
+    expect(firstManaged.databases).toEqual(['true-north.sqlite', 'accounts.sqlite'])
+    expect(firstManaged.fileCount).toBe(2)
+    expect(firstManaged.totalBytes).toBeGreaterThan(0)
+    const listed = await ctx.trueNorthMaintenance.listManagedBackups()
+    expect(listed).toEqual([firstManaged])
   } finally {
     await ctx.fiber.dispose()
     await rm(root, { recursive: true, force: true })

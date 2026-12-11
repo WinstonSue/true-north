@@ -94,6 +94,66 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
   }
 }
 
+/** Summary of one verified local backup stored under the product data directory. */
+export interface BusinessBackupSummary {
+  name: string
+  createdAt: string
+  databases: string[]
+  fileCount: number
+  totalBytes: number
+}
+
+/** Current local storage maintenance state and recent verified backups. */
+export interface BusinessMaintenanceOverview {
+  available: boolean
+  lastRunAt: string | null
+  lastError: string | null
+  lastDeleted: number | null
+  backups: BusinessBackupSummary[]
+}
+
+/** Result of an explicitly triggered bounded history-retention pass. */
+export type BusinessMaintenancePruneResult =
+  | { status: 'ok'; totalDeleted: number; scannedDatabases: string[]; deletedByTable: Record<string, number> }
+  | { status: 'unavailable'; reason: 'not-configured' | 'closed' | 'access-denied' }
+
+/** Result of an explicitly triggered verified local backup. */
+export type BusinessMaintenanceBackupResult =
+  | { status: 'ok'; backup: BusinessBackupSummary }
+  | { status: 'unavailable'; reason: 'not-configured' | 'closed' | 'access-denied' }
+
+/** Host-side storage maintenance port bridged to the Settings UI through {@link TrueNorthBusiness}. */
+export interface BusinessMaintenancePort {
+  status(): {
+    readonly lastSummary: {
+      readonly scannedDatabases: readonly string[]
+      readonly deletedByTable: Readonly<Record<string, number>>
+      readonly totalDeleted: number
+    } | null
+    readonly lastRunAt: string | null
+    readonly lastError: string | null
+  }
+  pruneNow(): Promise<{
+    readonly scannedDatabases: readonly string[]
+    readonly deletedByTable: Readonly<Record<string, number>>
+    readonly totalDeleted: number
+  }>
+  createManagedBackup(): Promise<{
+    readonly name: string
+    readonly createdAt: string
+    readonly databases: readonly string[]
+    readonly fileCount: number
+    readonly totalBytes: number
+  }>
+  listManagedBackups(limit?: number): Promise<{
+    readonly name: string
+    readonly createdAt: string
+    readonly databases: readonly string[]
+    readonly fileCount: number
+    readonly totalBytes: number
+  }[]>
+}
+
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** Domain fields failed validation before any business command ran. */

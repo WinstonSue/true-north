@@ -13,6 +13,9 @@
     },
     {
       "path": "../../core/tools"
+    },
+    {
+      "path": "../true-north-business"
     }
   ]
 }
