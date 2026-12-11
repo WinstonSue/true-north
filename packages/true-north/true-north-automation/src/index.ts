@@ -10,8 +10,10 @@ import type { MessageId } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { AutomationDatabase, type AutomationTransaction } from './database.ts'
+import { applyConnectionProbeResult, validateAutomationConnection } from './connections.ts'
 import { AutomationError } from './error.ts'
-import { acceptResult, admitEvent, identity, terminal, validateOutput, validateRuleSchema } from './operations.ts'
+import { executeAutomationOperation, sweepAutomationRechecks } from './execution.ts'
+import { acceptResult, admitEvent, identity, terminal, validateRuleSchema } from './operations.ts'
 import * as S from './schemas.ts'
 import type * as T from './types.ts'
 import { registerAutomationAdapters } from './adapters.ts'
@@ -575,16 +577,7 @@ export class TrueNorthAutomation extends TypertRemoteService {
   saveConnection(request: { requestId: T.AutomationRequestId; connection: T.AutomationConnection }): Promise<T.AutomationConnection> {
     const parsed = S.parseInput(z.object({ requestId: S.requestIdSchema, connection: S.connectionSchema }).strict(), request)
     this.bounded(parsed)
-    if ((parsed.connection.kind === 'codenote') !== (parsed.connection.provider === 'codenote')) throw new AutomationError('AUTOMATION_INVALID_INPUT', 'Connection kind and provider differ.')
-    if (['dingtalk', 'wecom', 'slack', 'discord'].includes(parsed.connection.provider) && parsed.connection.endpoint)
-      throw new AutomationError('AUTOMATION_INVALID_INPUT', 'Store the complete notification Webhook URL in the referenced credential.')
-    if (parsed.connection.provider === 'feishu' && parsed.connection.endpoint) {
-      let url: URL
-      try { url = new URL(parsed.connection.endpoint) }
-      catch (cause) { throw new AutomationError('AUTOMATION_INVALID_INPUT', 'Choose an HTTPS Feishu API origin.', { cause }) }
-      if (url.protocol !== 'https:' || url.origin !== parsed.connection.endpoint || url.username || url.password)
-        throw new AutomationError('AUTOMATION_INVALID_INPUT', 'Choose an HTTPS Feishu API origin without credentials, paths or query parameters.')
-    }
+    validateAutomationConnection(parsed.connection)
     return this.mutate(tx => tx.request(`connection:${parsed.requestId}`, parsed, value => S.connectionSchema.parse(value), async () => {
       const value: T.AutomationConnection = { ...parsed.connection, status: parsed.connection.enabled ? 'unchecked' : 'disabled', problem: null }
       await tx.put('connection', value.id, value)
@@ -615,19 +608,7 @@ export class TrueNorthAutomation extends TypertRemoteService {
       finally { this.probeCalls.delete(call) }
     } else result = { available: false,
       problem: connection.enabled ? 'The connection provider is unavailable.' : 'The connection is disabled.' }
-    return this.mutate(async (tx) => {
-      const current = await tx.get('connection', id)
-      if (!current || JSON.stringify(current) !== JSON.stringify(connection)) throw new AutomationError('AUTOMATION_REQUEST_CONFLICT', 'The connection changed during its capability check.')
-      const value: T.AutomationConnection = { ...current,
-        status: current.enabled ? result.available ? 'available' : 'unavailable' : 'disabled', problem: result.problem }
-      await tx.put('connection', id, value)
-      if (result.available) for (const operation of await tx.all('operation'))
-        if (operation.status === 'blocked' && operation.executionStatus === 'configuration_blocked' &&
-          operation.rule.action.kind === 'project' && operation.rule.action.connectionId === id)
-          await tx.put('operation', operation.id, { ...operation,
-            status: operation.execution ? 'waiting_external' : 'pending', problem: null, waitingReason: null })
-      return value
-    })
+    return this.mutate(tx => applyConnectionProbeResult(tx, id, connection, result))
   }
   private probe: ((connection: T.AutomationConnection, signal: AbortSignal) =>
   Promise<{ available: boolean; problem: string | null }>) | undefined
@@ -787,159 +768,39 @@ export class TrueNorthAutomation extends TypertRemoteService {
   private requestedDrive(): boolean { return this.requested }
   private stopping(): boolean { return this.lifetime.signal.aborted }
   private async drive(): Promise<void> {
-    const changed = await this.db.transaction(async (tx) => {
-      let changed = false
-      for (const operation of await tx.all('operation'))
-        if (operation.status === 'cancel_pending' && operation.execution === null &&
-          operation.executionStatus === 'configuration_blocked') {
-          await tx.put('operation', operation.id, { ...operation, status: 'cancelled',
-            waitingReason: null, updatedAt: new Date().toISOString() })
-          changed = true
-        }
-      for (const review of await tx.all('recheck')) if (review.status === 'pending' && Date.parse(review.at) <= Date.now()) {
-        const operation = await tx.get('operation', review.operationId)
-        await tx.put('recheck', review.id, { ...review, status: 'fired' })
-        if (operation?.status === 'waiting_recheck') {
-          await tx.put('operation', operation.id, { ...operation, status: 'pending', waitingReason: null, nextCheckAt: null })
-          changed = true
-        }
-      }
-      return changed
-    })
-    if (changed) this.changes.emit('changed')
+    if (await sweepAutomationRechecks(this.db)) this.changes.emit('changed')
     const operations = await this.db.transaction(tx => tx.all('operation'))
     for (const operation of operations) {
-      if (!(['pending', 'running', 'waiting_external'].includes(operation.status) ||
-        (operation.status === 'cancel_pending' && operation.execution !== null) ||
-        (operation.status === 'result_unknown' && operation.execution !== null)) || this.active.has(operation.id)) continue
+      if (
+        !(
+          ['pending', 'running', 'waiting_external'].includes(operation.status) ||
+          (operation.status === 'cancel_pending' && operation.execution !== null) ||
+          (operation.status === 'result_unknown' && operation.execution !== null)
+        ) ||
+        this.active.has(operation.id)
+      )
+        continue
       const entry = this.executors.get(operation.rule.action.kind)
       if (!entry) continue
       const signal = AbortSignal.any([this.lifetime.signal, entry.lifetime.signal])
-      const call = this.execute(operation, entry.provider, signal).catch((error: unknown) => {
-        if (!signal.aborted) this.ctx.logger.error(error)
-      }).finally(() => { this.active.delete(operation.id); entry.active.delete(call) })
+      const call = executeAutomationOperation(
+        this.db,
+        operation,
+        entry.provider,
+        signal,
+        (value) => { this.bounded(value) },
+        () => { this.changes.emit('changed') },
+      )
+        .catch((error: unknown) => {
+          if (!signal.aborted) this.ctx.logger.error(error)
+        })
+        .finally(() => {
+          this.active.delete(operation.id)
+          entry.active.delete(call)
+        })
       this.active.set(operation.id, call)
       entry.active.add(call)
     }
   }
-  private async execute(original: T.AutomationOperation, executor: T.AutomationExecutor, signal: AbortSignal): Promise<void> {
-    let operation = original
-    try {
-      if (operation.status !== 'cancel_pending' && (operation.status === 'pending' || !operation.execution)) {
-        const admitted = await this.db.transaction(async (tx) => {
-          const current = await tx.get('operation', operation.id)
-          if (!current || terminal(current.status) || current.status === 'cancel_pending' || signal.aborted) return null
-          const running: T.AutomationOperation = { ...current, status: 'running', executionStatus: 'starting', attempt: current.status === 'pending' ? current.attempt + 1 : current.attempt, updatedAt: new Date().toISOString(), problem: null }
-          await tx.put('operation', running.id, running)
-          return running
-        })
-        if (!admitted) return
-        operation = admitted
-        signal.throwIfAborted()
-        const execution = await executor.submit(operation, signal)
-        await this.db.transaction(async (tx) => {
-          const current = await tx.get('operation', operation.id)
-          if (!current || terminal(current.status)) return
-          await tx.put('operation', current.id, { ...current, execution, executionStatus: 'running' })
-        })
-        this.changes.emit('changed')
-      }
-      const current = await this.operation(operation.id)
-      if (!current) return
-      operation = current
-      if (!isActiveExecutionStatus(operation.status)) return
-      signal.throwIfAborted()
-      if (operation.status === 'cancel_pending') {
-        if (!operation.execution) return
-        if (executor.cancel) await executor.cancel(operation, signal)
-      }
-      const observed = await executor.observe(operation, signal)
-      signal.throwIfAborted()
-      await this.settleObservedOperation(operation, observed, signal)
-      this.changes.emit('changed')
-    } catch (error) {
-      if (signal.aborted) return
-      await this.settleFailedOperation(operation, error)
-      this.changes.emit('changed')
-    }
-  }
-
-  private async settleObservedOperation(
-    operation: T.AutomationOperation,
-    observed: Awaited<ReturnType<T.AutomationExecutor['observe']>>,
-    signal: AbortSignal,
-  ): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const current = await tx.get('operation', operation.id)
-      if (!current || signal.aborted || current.attempt !== operation.attempt) return
-      if (!isActiveExecutionStatus(current.status)) return
-      const now = new Date().toISOString()
-      if (observed.status === 'completed') {
-        this.bounded(observed)
-        validateOutput(current.rule.outputSchema, observed.output)
-        const waitingReason = current.status === 'cancel_pending'
-          ? 'Execution finished before cancellation was confirmed.'
-          : null
-        await tx.put('operation', current.id, {
-          ...current,
-          status: 'completed',
-          output: observed.output,
-          summary: observed.summary,
-          executionStatus: 'completed',
-          waitingReason,
-          updatedAt: now,
-        })
-        return
-      }
-      if (observed.status === 'pending') {
-        if (current.status === 'cancel_pending') return
-        const nextStatus = current.rule.action.kind === 'assistant' ? 'running' : 'waiting_external'
-        await tx.put('operation', current.id, {
-          ...current,
-          status: nextStatus,
-          waitingReason: observed.reason ?? null,
-        })
-        return
-      }
-      const nextStatus = observed.status === 'unknown'
-        ? (current.status === 'cancel_pending' ? 'cancel_pending' : 'result_unknown')
-        : observed.status
-      await tx.put('operation', current.id, {
-        ...current,
-        status: nextStatus,
-        executionStatus: observed.status,
-        problem: observed.reason,
-        updatedAt: now,
-      })
-    })
-  }
-
-  private async settleFailedOperation(operation: T.AutomationOperation, error: unknown): Promise<void> {
-    const isConfigBlocked = error instanceof AutomationError && error.code === 'AUTOMATION_CONFIGURATION'
-    const problem = error instanceof Error ? error.message : String(error)
-    await this.db.transaction(async (tx) => {
-      const current = await tx.get('operation', operation.id)
-      if (!current || current.attempt !== operation.attempt || !isActiveExecutionStatus(current.status)) return
-      const nextStatus = current.status === 'cancel_pending'
-        ? 'cancel_pending'
-        : isConfigBlocked
-          ? 'blocked'
-          : 'result_unknown'
-      await tx.put('operation', current.id, {
-        ...current,
-        status: nextStatus,
-        executionStatus: isConfigBlocked ? 'configuration_blocked' : 'unknown',
-        problem,
-        updatedAt: new Date().toISOString(),
-      })
-    })
-  }
-}
-
-function isActiveExecutionStatus(status: T.AutomationOperation['status']): boolean {
-  return !terminal(status)
-    && status !== 'pending'
-    && status !== 'waiting_answer'
-    && status !== 'waiting_recheck'
 }
 export default TrueNorthAutomation

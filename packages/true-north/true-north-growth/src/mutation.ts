@@ -1,39 +1,27 @@
 /** Atomic Growth hierarchy, occurrence and focus rules over one SQLite transaction. */
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import type { EntityManager } from 'typeorm'
 import dayjs from 'dayjs'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { assertNever, type JsonValue } from '@deepseek-ai/dsh-util-values'
+import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { growthEventSchema, growthRecordSchema, type GrowthUndoEntry } from './database.ts'
 import { GrowthDecision, rejectGrowth } from './decision.ts'
+import {
+  advanceGrowthSchedule,
+  assertWithinGrowthBounds,
+  buildGrowthSchedule,
+  createGrowthDomainEvent,
+  growthEventIdentity,
+  growthReceiptFor,
+  normalizeGrowthBounds,
+} from './mutation-helpers.ts'
+import { reverseGrowthMutation } from './mutation-reverse.ts'
 import { decodeGrowthRecord, validGrowthRecord } from './schema.ts'
-import { parseRepeatRule } from './recurrence/parser.ts'
-import { calculateNextDate } from './recurrence/next.ts'
-import { isValidDate } from './recurrence/valid.ts'
 import type * as T from './types.ts'
 
-type Transition = Extract<T.GrowthCommand, { kind: 'transition' }>
+export { growthEventIdentity }
 
-/**
- * Build a stable fact identity from committed command and entity versions.
- * @param commandId - Immutable command retry identity.
- * @param collection - Owning record collection.
- * @param id - Changed record identity.
- * @param revision - Committed record version.
- * @returns an identity unchanged by delivery retries.
- */
-export function growthEventIdentity(
-  commandId: T.GrowthCommandId,
-  collection: T.GrowthCollection,
-  id: T.GrowthId,
-  revision: number,
-): T.GrowthEventId {
-  return brandString<T.GrowthEventId>(
-    createHash('sha256')
-      .update(JSON.stringify([commandId, collection, id, revision]))
-      .digest('hex'),
-  )
-}
+type Transition = Extract<T.GrowthCommand, { kind: 'transition' }>
 
 /** Caller-owned transaction; every refusal throws before a receipt can commit. */
 export class GrowthMutation {
@@ -63,29 +51,29 @@ export class GrowthMutation {
   ): Promise<T.GrowthReceipt> {
     switch (command.kind) {
       case 'createGoal':
-        return this.receipt('goals', await this.createGoal(command.input))
+        return growthReceiptFor('goals', await this.createGoal(command.input))
       case 'updateGoal':
-        return this.receipt('goals', await this.updateGoal(command.id, command.expectedRevision, command.input))
+        return growthReceiptFor('goals', await this.updateGoal(command.id, command.expectedRevision, command.input))
       case 'createTask':
-        return this.receipt('tasks', await this.createTask(command.input))
+        return growthReceiptFor('tasks', await this.createTask(command.input))
       case 'updateTask':
-        return this.receipt('tasks', await this.updateTask(command.id, command.expectedRevision, command.input))
+        return growthReceiptFor('tasks', await this.updateTask(command.id, command.expectedRevision, command.input))
       case 'createTodo':
-        return this.receipt('todos', await this.createTodo(command.input, false))
+        return growthReceiptFor('todos', await this.createTodo(command.input, false))
       case 'updateTodo':
-        return this.receipt('todos', await this.updateTodo(command.id, command.expectedRevision, command.input))
+        return growthReceiptFor('todos', await this.updateTodo(command.id, command.expectedRevision, command.input))
       case 'createHabit':
-        return this.receipt('habits', await this.createHabit(command.input))
+        return growthReceiptFor('habits', await this.createHabit(command.input))
       case 'updateHabit':
-        return this.receipt('habits', await this.updateHabit(command.id, command.expectedRevision, command.input))
+        return growthReceiptFor('habits', await this.updateHabit(command.id, command.expectedRevision, command.input))
       case 'createRepeat':
-        return this.receipt('repeats', await this.createRepeat(command.input))
+        return growthReceiptFor('repeats', await this.createRepeat(command.input))
       case 'updateRepeat':
-        return this.receipt('repeats', await this.updateRepeat(command.id, command.expectedRevision, command.input))
+        return growthReceiptFor('repeats', await this.updateRepeat(command.id, command.expectedRevision, command.input))
       case 'recordTime':
-        return this.receipt('times', await this.createTime(command.input))
+        return growthReceiptFor('times', await this.createTime(command.input))
       case 'updateTime':
-        return this.receipt('times', await this.updateTime(command.id, command.expectedRevision, command.input))
+        return growthReceiptFor('times', await this.updateTime(command.id, command.expectedRevision, command.input))
       case 'delete':
         return this.remove(command.collection, command.id, command.expectedRevision)
       case 'transition':
@@ -115,98 +103,23 @@ export class GrowthMutation {
    * @returns a new receipt; all restored and removed record versions increase monotonically.
    */
   async reverse(uri: string, revision: number, entries: readonly GrowthUndoEntry[]): Promise<T.GrowthReceipt> {
-    const primary = entries.find(entry => `tn://growth/${entry.collection}/${entry.id}` === uri)
-    if (!primary) rejectGrowth('invalidState', 'This resource version has no reversible domain receipt.')
-    const repository = this.manager.getRepository(growthRecordSchema)
-    for (const entry of entries) {
-      const current = await repository.findOneBy({ id: entry.id, collection: entry.collection })
-      if (!current) throw new GrowthDecision({ status: 'notFound', collection: entry.collection, id: entry.id })
-      const expected = entry.id === primary.id ? revision : entry.afterRevision
-      if (current.revision !== expected || current.deleted !== entry.afterDeleted) {
-        if (entry.id !== primary.id)
-          rejectGrowth(
-            'invalidState',
-            'Related cycle or hierarchy records changed after the original command; their newer effects cannot be reversed by reviewing only the primary resource.',
-          )
-        throw new GrowthDecision({
-          status: 'conflict',
-          expectedRevision: expected,
-          actualRevision: current.revision,
-          resource: { uri: `tn://growth/${entry.collection}/${entry.id}`, revision: current.revision },
-        })
-      }
-    }
-    const deleting = new Set(entries.filter(entry => entry.before === null).map(entry => entry.id))
-    for (const entry of entries)
-      if (entry.before === null) await this.validateReverseDeletion(entry.collection, entry.id, deleting)
-    for (const entry of [...entries].reverse()) {
-      const current = await repository.findOneByOrFail({ id: entry.id, collection: entry.collection })
-      const payload: unknown = JSON.parse(entry.before?.payload ?? current.payload)
-      const value = {
-        ...decodeGrowthRecord(entry.collection, payload),
-        revision: current.revision + 1,
-        updatedAt: this.now,
-      }
-      await this.put(entry.collection, value, entry.before?.deleted ?? true)
-    }
-    for (const entry of entries)
-      if (entry.before && !entry.before.deleted) {
-        if (entry.collection === 'goals') await this.validateGoal(await this.get('goals', entry.id))
-        if (entry.collection === 'tasks') await this.validateTask(await this.get('tasks', entry.id))
-        if (entry.collection === 'todos') await this.validateTodo(await this.get('todos', entry.id))
-        if (entry.collection === 'habits') {
-          const habit = await this.get('habits', entry.id)
-          if (habit.status === 'active') await this.activeGoals(habit.goalIds)
-        }
-      }
-    for (const entry of entries) {
-      if (entry.collection === 'repeats' && entry.before && !entry.before.deleted) {
-        const repeat = await this.get('repeats', entry.id)
-        if (repeat.status === 'active' && repeat.cycleTodoId) {
-          const cycle = await this.repeatCycle(repeat.id, repeat.cycleTodoId)
-          if (!cycle || cycle.deleted || cycle.todo.status !== 'todo')
-            rejectGrowth('cycleOwned', 'Undo requires the repeating template and its current todo to agree.')
-        }
-      }
-      if (entry.collection === 'todos') {
-        const row = await repository.findOneByOrFail({ id: entry.id, collection: 'todos' })
-        const todo = decodeGrowthRecord('todos', JSON.parse(row.payload))
-        if (todo.status !== 'todo' || todo.source.kind !== 'repeat') continue
-        const owner = await repository.findOneBy({ id: todo.source.id, collection: 'repeats', deleted: false })
-        const repeat = owner && decodeGrowthRecord('repeats', JSON.parse(owner.payload))
-        const owned = repeat?.status === 'active' && repeat.cycleTodoId === todo.id
-        if (owned === row.deleted)
-          rejectGrowth('cycleOwned', 'Undo would separate the repeating template from its current todo.')
-      }
-    }
-    const row = await repository.findOneByOrFail({ id: primary.id })
-    return this.receipt(primary.collection, decodeGrowthRecord(primary.collection, JSON.parse(row.payload)))
-  }
-
-  private async validateReverseDeletion(
-    collection: T.GrowthCollection,
-    id: T.GrowthId,
-    deleting: ReadonlySet<T.GrowthId>,
-  ): Promise<void> {
-    if (collection === 'goals') {
-      if (
-        (await this.all('goals')).some(row => row.parentId === id && !deleting.has(row.id)) ||
-        (await this.all('tasks')).some(row => row.goalId === id && !deleting.has(row.id)) ||
-        (await this.all('habits')).some(row => row.goalIds.includes(id) && !deleting.has(row.id)) ||
-        (await this.all('todos')).some(
-          row => row.source.kind === 'goal' && row.source.id === id && !deleting.has(row.id),
-        )
-      )
-        rejectGrowth('hasDependents', 'This goal acquired related records after its original command.')
-    }
-    if (
-      collection === 'tasks' &&
-      ((await this.all('tasks')).some(row => row.parentId === id && !deleting.has(row.id)) ||
-        (await this.all('todos')).some(
-          row => row.source.kind === 'task' && row.source.id === id && !deleting.has(row.id),
-        ))
+    return reverseGrowthMutation(
+      {
+        manager: this.manager,
+        now: this.now,
+        all: collection => this.all(collection),
+        get: (collection, id) => this.get(collection, id),
+        put: (collection, value, deleted) => this.put(collection, value, deleted),
+        repeatCycle: (ownerId, id) => this.repeatCycle(ownerId, id),
+        validateGoal: value => this.validateGoal(value),
+        validateTask: value => this.validateTask(value),
+        validateTodo: value => this.validateTodo(value),
+        activeGoals: ids => this.activeGoals(ids),
+      },
+      uri,
+      revision,
+      entries,
     )
-      rejectGrowth('hasDependents', 'This task acquired related records after its original command.')
   }
 
   private metadata(): T.GrowthRecord {
@@ -214,13 +127,6 @@ export class GrowthMutation {
   }
   private changed<R extends T.GrowthRecord>(row: R): R {
     return { ...row, revision: row.revision + 1, updatedAt: this.now }
-  }
-  private receipt<K extends T.GrowthCollection>(collection: K, row: T.GrowthRecords[K]): T.GrowthReceipt {
-    return {
-      status: 'applied',
-      resource: { uri: `tn://growth/${collection}/${row.id}`, revision: row.revision },
-      output: { id: row.id, ...('name' in row ? { name: row.name } : {}) },
-    }
   }
   private async all<K extends T.GrowthCollection>(collection: K): Promise<T.GrowthRecords[K][]> {
     const rows = await this.manager.getRepository(growthRecordSchema).findBy({ collection, deleted: false })
@@ -280,69 +186,9 @@ export class GrowthMutation {
       payload: JSON.stringify(value),
       deleted,
     })
-    const kinds = {
-      todos: 'todoUpdated',
-      goals: 'goalChanged',
-      tasks: 'taskChanged',
-      habits: 'habitChanged',
-      repeats: 'repeatChanged',
-      times: 'timeChanged',
-    } as const
-    let kind: T.GrowthDomainEvent['kind']
-    if (collection === 'todos') {
-      const todo = value as T.GrowthTodo
-      const previousStatus = previous ? decodeGrowthRecord('todos', JSON.parse(previous.payload)).status : undefined
-      kind = deleted
-        ? 'todoDeleted'
-        : value.revision === 1
-          ? 'todoCreated'
-          : todo.status === 'done' && previousStatus !== 'done'
-            ? 'todoCompleted'
-            : 'todoUpdated'
-    } else kind = kinds[collection]
-    const record: T.GrowthRecords[T.GrowthCollection] = value
-    const event: T.GrowthDomainEvent = {
-      id: growthEventIdentity(this.commandId, collection, value.id, value.revision),
-      commandId: this.commandId,
-      collection,
-      recordId: value.id,
-      revision: value.revision,
-      kind,
-      title: 'name' in record ? record.name : record.notes,
-      resource: { uri: `tn://growth/${collection}/${value.id}`, revision: String(value.revision) },
-      occurredAt,
-      values: JSON.parse(JSON.stringify(value)) as Record<string, JsonValue>,
-    }
+    const event = createGrowthDomainEvent(this.commandId, collection, value, previous?.payload, deleted, occurredAt)
     await this.manager.getRepository(growthEventSchema).insert({ id: event.id, payload: JSON.stringify(event) })
     return value
-  }
-  private bounds(input: Partial<T.GrowthBounds>, parent?: T.GrowthBounds): T.GrowthBounds {
-    const normalized = (value: string | null | undefined): string | null => {
-      if (value == null) return null
-      const date = new Date(value)
-      if (!Number.isFinite(date.getTime())) rejectGrowth('invalidInput', 'Use a valid date for the planned range.')
-      return date.toISOString()
-    }
-    return {
-      name: input.name?.trim() ?? '',
-      description: input.description ?? '',
-      importance: input.importance ?? parent?.importance ?? 3,
-      difficulty: input.difficulty ?? parent?.difficulty ?? 2,
-      startAt: normalized(input.startAt === undefined ? parent?.startAt : input.startAt),
-      endAt: normalized(input.endAt === undefined ? parent?.endAt : input.endAt),
-    }
-  }
-  private within(child: T.GrowthBounds, parent?: T.GrowthBounds): void {
-    if (child.startAt && child.endAt && child.startAt > child.endAt)
-      rejectGrowth('parentBounds', 'Planned end must not precede its start.')
-    if (!parent) return
-    if (child.importance > parent.importance || child.difficulty > parent.difficulty)
-      rejectGrowth('parentBounds', 'Child importance and difficulty must not exceed their parent.')
-    if (
-      (parent.startAt && child.startAt && child.startAt < parent.startAt) ||
-      (parent.endAt && child.endAt && child.endAt > parent.endAt)
-    )
-      rejectGrowth('parentBounds', 'Child planned dates must stay within their parent range.')
   }
   private async parentCycle(collection: 'goals' | 'tasks', id: T.GrowthId, parentId: T.GrowthId | null): Promise<void> {
     const visited = new Set<T.GrowthId>([id])
@@ -358,20 +204,20 @@ export class GrowthMutation {
     if (!parent && value.type !== 'vision') rejectGrowth('goalType', 'A top-level goal must be a vision.')
     if (parent?.type === 'result' && value.type !== 'result')
       rejectGrowth('goalType', 'A result goal can only contain result goals.')
-    this.within(value, parent)
+    assertWithinGrowthBounds(value, parent)
     for (const child of await this.all('goals'))
       if (child.parentId === value.id) {
         if (value.type === 'result' && child.type !== 'result')
           rejectGrowth('goalType', 'Change existing child visions before converting this goal to a result.')
-        this.within(child, value)
+        assertWithinGrowthBounds(child, value)
       }
-    for (const task of await this.all('tasks')) if (task.goalId === value.id) this.within(task, value)
+    for (const task of await this.all('tasks')) if (task.goalId === value.id) assertWithinGrowthBounds(task, value)
   }
   private async createGoal(input: T.GrowthGoalInput): Promise<T.GrowthGoal> {
     const parent = input.parentId ? await this.get('goals', input.parentId) : undefined
     const value: T.GrowthGoal = {
       ...this.metadata(),
-      ...this.bounds(input, parent),
+      ...normalizeGrowthBounds(input, parent),
       type: input.type,
       parentId: input.parentId ?? null,
       status: 'todo',
@@ -383,7 +229,7 @@ export class GrowthMutation {
   }
   private async updateGoal(id: T.GrowthId, revision: number, input: Partial<T.GrowthGoalInput>): Promise<T.GrowthGoal> {
     const current = await this.get('goals', id, revision)
-    const value = { ...this.changed(current), ...input, ...this.bounds({ ...current, ...input }) }
+    const value = { ...this.changed(current), ...input, ...normalizeGrowthBounds({ ...current, ...input }) }
     await this.validateGoal(value)
     return this.put('goals', value)
   }
@@ -393,8 +239,8 @@ export class GrowthMutation {
       rejectGrowth('parentRequired', 'A task requires exactly one direct parent: a goal or another task.')
     await this.parentCycle('tasks', value.id, value.parentId)
     const parent = value.parentId ? await this.get('tasks', parentId) : await this.get('goals', parentId)
-    this.within(value, parent)
-    for (const child of await this.all('tasks')) if (child.parentId === value.id) this.within(child, value)
+    assertWithinGrowthBounds(value, parent)
+    for (const child of await this.all('tasks')) if (child.parentId === value.id) assertWithinGrowthBounds(child, value)
   }
   private async createTask(input: T.GrowthTaskInput): Promise<T.GrowthTask> {
     const parent = input.parentId
@@ -404,7 +250,7 @@ export class GrowthMutation {
         : undefined
     const value: T.GrowthTask = {
       ...this.metadata(),
-      ...this.bounds(input, parent),
+      ...normalizeGrowthBounds(input, parent),
       parentId: input.parentId ?? null,
       goalId: input.goalId ?? null,
       status: 'todo',
@@ -420,7 +266,7 @@ export class GrowthMutation {
   }
   private async updateTask(id: T.GrowthId, revision: number, input: Partial<T.GrowthTaskInput>): Promise<T.GrowthTask> {
     const current = await this.get('tasks', id, revision)
-    const value = { ...this.changed(current), ...input, ...this.bounds({ ...current, ...input }) }
+    const value = { ...this.changed(current), ...input, ...normalizeGrowthBounds({ ...current, ...input }) }
     await this.validateTask(value)
     return this.put('tasks', value)
   }
@@ -470,23 +316,6 @@ export class GrowthMutation {
     const value = { ...this.changed(current), ...input, name: input.name?.trim() ?? current.name }
     await this.validateTodo(value)
     return this.put('todos', value)
-  }
-  private schedule(rule: T.GrowthRepeatRule, currentDate?: string, occurrenceCount = 0): T.GrowthSchedule {
-    const parsed = parseRepeatRule(rule)
-    if (!parsed.ok) rejectGrowth('invalidRepeat', parsed.issues.map(issue => issue.message).join(' '))
-    let selected = currentDate && currentDate >= rule.repeatStartDate ? currentDate : rule.repeatStartDate
-    if (rule.repeatMode !== 'none') {
-      const valid = isValidDate(dayjs(selected), parsed.value)
-      if (!valid.ok) rejectGrowth('invalidRepeat', valid.issues.map(issue => issue.message).join(' '))
-      if (!valid.value) {
-        const next = calculateNextDate(dayjs(selected).subtract(1, 'day'), parsed.value)
-        if (!next.ok || !next.value) rejectGrowth('invalidRepeat', 'The recurrence has no valid first occurrence.')
-        selected = next.value.format('YYYY-MM-DD')
-      }
-    }
-    if (rule.repeatEndMode === 'toDate' && selected > rule.repeatEndDate)
-      rejectGrowth('invalidRepeat', 'The occurrence is later than the recurrence end date.')
-    return { rule: parsed.value, currentDate: selected, occurrenceCount }
   }
   private async activeGoals(ids: T.GrowthId[]): Promise<void> {
     if (!ids.length) rejectGrowth('goalRequired', 'A habit must attach to at least one active goal.')
@@ -538,7 +367,7 @@ export class GrowthMutation {
       tags: input.tags ?? [],
       goalIds: [...new Set(input.goalIds)],
       status: 'active',
-      schedule: this.schedule(input.rule),
+      schedule: buildGrowthSchedule(input.rule),
       cycleTodoId: null,
       currentStreak: 0,
       longestStreak: 0,
@@ -563,7 +392,7 @@ export class GrowthMutation {
       ...fields,
       name: fields.name?.trim() ?? current.name,
       schedule: rule
-        ? this.schedule(rule, current.schedule.currentDate, current.schedule.occurrenceCount)
+        ? buildGrowthSchedule(rule, current.schedule.currentDate, current.schedule.occurrenceCount)
         : current.schedule,
     }
     await this.cycle(value, 'habit')
@@ -579,7 +408,7 @@ export class GrowthMutation {
       planStartTime: input.planStartTime ?? '09:00',
       planEndTime: input.planEndTime ?? input.planStartTime ?? '09:00',
       status: 'active',
-      schedule: this.schedule(input.rule),
+      schedule: buildGrowthSchedule(input.rule),
       cycleTodoId: null,
       abandonedAt: null,
       reminder: input.reminder ?? null,
@@ -599,7 +428,7 @@ export class GrowthMutation {
       ...fields,
       name: fields.name?.trim() ?? current.name,
       schedule: rule
-        ? this.schedule(rule, current.schedule.currentDate, current.schedule.occurrenceCount)
+        ? buildGrowthSchedule(rule, current.schedule.currentDate, current.schedule.occurrenceCount)
         : current.schedule,
     }
     if (value.cycleTodoId) {
@@ -694,7 +523,7 @@ export class GrowthMutation {
     const deleted = this.changed(value)
     await this.put(collection, deleted, true)
     if (repeat) await this.advanceRepeat(repeat)
-    return this.receipt(collection, deleted)
+    return growthReceiptFor(collection, deleted)
   }
   private async transition(command: Transition): Promise<T.GrowthReceipt> {
     if (command.doneAt !== undefined && (command.collection !== 'todos' || command.action !== 'complete'))
@@ -703,7 +532,7 @@ export class GrowthMutation {
     switch (collection) {
       case 'todos': {
         const todo = await this.get('todos', id, expectedRevision)
-        return this.receipt('todos', await this.settleTodo(todo, action, command.doneAt))
+        return growthReceiptFor('todos', await this.settleTodo(todo, action, command.doneAt))
       }
       case 'goals':
       case 'tasks': {
@@ -725,7 +554,7 @@ export class GrowthMutation {
         else if (collection === 'tasks' && action === 'pause' && value.status === 'doing') value.status = 'todo'
         else rejectGrowth('invalidState', 'This lifecycle action is unavailable for the current goal or task state.')
         await this.put(collection, value)
-        return this.receipt(collection, value)
+        return growthReceiptFor(collection, value)
       }
       case 'habits': {
         const current = await this.get('habits', id, expectedRevision),
@@ -745,7 +574,7 @@ export class GrowthMutation {
           await this.abandonCycle(value)
         } else rejectGrowth('invalidState', 'This lifecycle action is unavailable for the current habit state.')
         await this.put('habits', value)
-        return this.receipt('habits', value)
+        return growthReceiptFor('habits', value)
       }
       case 'repeats': {
         const current = await this.get('repeats', id, expectedRevision),
@@ -760,7 +589,7 @@ export class GrowthMutation {
           await this.cycle(value, 'repeat')
         } else rejectGrowth('invalidState', 'This lifecycle action is unavailable for the current repeat state.')
         await this.put('repeats', value)
-        return this.receipt('repeats', value)
+        return growthReceiptFor('repeats', value)
       }
       default:
         return assertNever(collection)
@@ -810,7 +639,7 @@ export class GrowthMutation {
       value.currentStreak = completed ? value.currentStreak + 1 : 0
       value.longestStreak = Math.max(value.longestStreak, value.currentStreak)
       value.completedCount += completed ? 1 : 0
-      if (this.advanceSchedule(value.schedule)) await this.cycle(value, 'habit')
+      if (advanceGrowthSchedule(value.schedule)) await this.cycle(value, 'habit')
       else {
         value.status = 'completed'
         value.doneAt = this.now
@@ -821,22 +650,9 @@ export class GrowthMutation {
   private async advanceRepeat(repeat: T.GrowthRepeat): Promise<void> {
     const value = this.changed(repeat)
     value.cycleTodoId = null
-    if (this.advanceSchedule(value.schedule)) await this.cycle(value, 'repeat')
+    if (advanceGrowthSchedule(value.schedule)) await this.cycle(value, 'repeat')
     else value.status = 'ended'
     await this.put('repeats', value)
-  }
-  private advanceSchedule(schedule: T.GrowthSchedule): boolean {
-    const rule = schedule.rule
-    if (rule.repeatEndMode === 'forTimes' && schedule.occurrenceCount >= rule.repeatTimes) return false
-    if (rule.repeatEndMode === 'toDate' && schedule.currentDate >= rule.repeatEndDate) return false
-    const next = calculateNextDate(dayjs(schedule.currentDate), rule)
-    if (!next.ok) rejectGrowth('invalidRepeat', next.issues.map(issue => issue.message).join(' '))
-    if (!next.value) return false
-    const selected = next.value.format('YYYY-MM-DD')
-    if (selected <= schedule.currentDate) rejectGrowth('invalidRepeat', 'A recurrence must advance its date cursor.')
-    if (rule.repeatEndMode === 'toDate' && selected > rule.repeatEndDate) return false
-    schedule.currentDate = selected
-    return true
   }
   private async decompose(command: Extract<T.GrowthCommand, { kind: 'decompose' }>): Promise<T.GrowthReceipt> {
     const [firstChild, ...remaining] = command.children
@@ -899,7 +715,7 @@ export class GrowthMutation {
     const created: [Created, ...Created[]] = [await create(firstChild)]
     for (const child of remaining) created.push(await create(child))
     const [first] = created
-    const receipt = this.receipt(first.collection, first.value)
+    const receipt = growthReceiptFor(first.collection, first.value)
     receipt.output.createdIds = created.map(item => item.value.id)
     return receipt
   }
