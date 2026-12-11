@@ -23,6 +23,10 @@
       "types": "./lib/types/sqlite-lock.d.ts",
       "default": "./lib/types/sqlite-lock.js"
     },
+    "./maintenance": {
+      "types": "./lib/types/maintenance.d.ts",
+      "default": "./lib/types/maintenance.js"
+    },
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./src/*": "./src/*",

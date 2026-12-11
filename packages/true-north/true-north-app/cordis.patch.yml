@@ -362,6 +362,17 @@
     - id: true-north-sqlite-lock
       name: '@deepseek-ai/dsh-true-north-app/sqlite-lock'
 
+    - id: true-north-maintenance
+      name: '@deepseek-ai/dsh-true-north-app/maintenance'
+      config:
+        dataDir: !!js dshHomePath('true-north')
+        initialDelayMs: 30000
+        pruneIntervalMs: 21600000
+        maxReceiptsPerTable: 5000
+        maxTerminalDeliveryJobs: 2000
+        maxDeliveredGrowthNotifications: 1000
+        checkpointWal: true
+
     - id: true-north-codenote
       name: '@deepseek-ai/dsh-true-north-codenote'
 

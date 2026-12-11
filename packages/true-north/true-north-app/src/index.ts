@@ -13,3 +13,10 @@ export {
   type PruneRetentionOptions,
   type PruneRetentionSummary,
 } from './retention.ts'
+export {
+  TrueNorthMaintenance,
+  resolveMaintenanceConfig,
+  type MaintenanceConfig,
+  type MaintenanceStatus,
+  type ResolvedMaintenanceConfig,
+} from './maintenance.ts'

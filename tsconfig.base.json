@@ -45,6 +45,7 @@
       "@deepseek-ai/dsh-true-north-automation/types": ["./packages/true-north/true-north-automation/src/types.ts"],
       "@deepseek-ai/dsh-true-north-app/coding-policy": ["./packages/true-north/true-north-app/src/coding-preset-policy.ts"],
       "@deepseek-ai/dsh-true-north-app/sqlite-lock": ["./packages/true-north/true-north-app/src/sqlite-lock.ts"],
+      "@deepseek-ai/dsh-true-north-app/maintenance": ["./packages/true-north/true-north-app/src/maintenance.ts"],
 
       "@deepseek-ai/dsh-client-ui-file-actions": ["./packages/client/ui-file-actions/src/index.ts"],
       "@deepseek-ai/dsh-client-ui-file-actions/client": ["./packages/client/ui-file-actions/src/client/index.ts"],
