@@ -1,4 +1,4 @@
-/** Personal-affairs distribution; exports online backup/restore utilities alongside its bundle patch. */
+/** Personal-affairs distribution; exports online backup, restore, and retention utilities alongside its bundle patch. */
 export {
   TRUE_NORTH_DATABASES,
   exportTrueNorthBackup,
@@ -8,3 +8,8 @@ export {
   type BackupOptions,
   type TrueNorthBackupManifest,
 } from './backup.ts'
+export {
+  pruneTrueNorthHistory,
+  type PruneRetentionOptions,
+  type PruneRetentionSummary,
+} from './retention.ts'
