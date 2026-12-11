@@ -256,6 +256,8 @@ export function apply(ctx: Context): void {
     )
     yield ctx.trueNorthPlugins.register({ panelId, order: 10,
       title: () => t('title'), description: () => t('description') }, GrowthIcon)
+    yield ctx.slots.inject('sidebar.panellist', () =>
+      ctx.slots.register({ name: 'sidebar.panellist', id: panelId, order: 6, locale: 'trueNorthGrowth', label: () => t('title') }, GrowthIcon))
     const read = async (target: TrueNorthEntityTarget, signal: AbortSignal) => {
       const collection = collections.find(collection => collection === target.collection)
       if (!collection) return null

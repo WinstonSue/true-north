@@ -74,6 +74,8 @@ export function apply(ctx: Context): void {
     )
     yield ctx.trueNorthPlugins.register({ panelId, order: 20,
       title: () => t('title'), description: () => t('description') }, ExpenseIcon)
+    yield ctx.slots.inject('sidebar.panellist', () =>
+      ctx.slots.register({ name: 'sidebar.panellist', id: panelId, order: 7, locale: 'trueNorthExpense', label: () => t('title') }, ExpenseIcon))
     const read = async (target: TrueNorthEntityTarget, signal: AbortSignal) => {
       const result = await ctx.remote.trueNorthExpense.snapshot({})
       signal.throwIfAborted()

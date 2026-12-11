@@ -244,7 +244,7 @@ export function apply(ctx: Context): void {
       WorkflowPage,
     )
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: 'schedules',
-      order: 10, locale: 'trueNorthWorkflow', label: () => t('automation') }, WorkflowIcon))
+      order: 20, locale: 'trueNorthWorkflow', label: () => t('automation') }, WorkflowIcon))
     yield ctx.effect(() => {
       let release: (() => void) | undefined
       const update = (): void => {
