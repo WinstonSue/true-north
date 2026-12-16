@@ -321,7 +321,7 @@ describe('web e2e: plugin manager', () => {
       await add.focus()
       for (const [width, icons, narrowTabs, wraps] of [
         [1280, false, false, false], [544, true, false, false],
-        [390, true, true, false], [320, true, true, true], [244, true, true, true],
+        [390, true, true, false], [320, true, true, false], [244, true, true, true],
       ] as const) {
         await probe.setViewportSize({ width, height: 480 })
         await body.evaluate((element) => { element.scrollTop = 180 })
@@ -337,9 +337,10 @@ describe('web e2e: plugin manager', () => {
             icons: getComputedStyle(action.lastElementChild!).display === 'none',
             narrowTabs: tabRect.width < 240,
             wraps: wrapped,
+            separated: wrapped || tabRect.right <= actions.left,
             centered: wrapped || Math.abs(tabRect.top + tabRect.height / 2 - actionRect.top - actionRect.height / 2) < 1,
           }
-        }), { message: `compact toolbar at ${width}px` }).toEqual({ icons, narrowTabs, wraps, centered: true })
+        }), { message: `compact toolbar at ${width}px` }).toEqual({ icons, narrowTabs, wraps, separated: true, centered: true })
         expect(await add.evaluate(element => element === document.activeElement)).toBe(true)
         // The collapsed bar hides the title visually but keeps the page's heading for assistive technology.
         expect(await bar.getByRole('heading', { name: 'Plugins', level: 1, exact: true }).count()).toBe(1)
@@ -875,7 +876,7 @@ describe('web e2e: plugin manager', () => {
       const style = getComputedStyle(element, '::after')
       return {
         radius: style.borderRadius,
-        cardRadius: style.getPropertyValue('--dsw-radius-xl').trim(),
+        cardRadius: style.getPropertyValue('--dsw-radius-md').trim(),
         outlineStyle: style.outlineStyle,
         outlineWidth: Number.parseFloat(style.outlineWidth),
       }
