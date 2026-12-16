@@ -76,6 +76,7 @@ export function apply(ctx: Context): void {
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: id, locale: 'trueNorthBusiness',
     children: { 'business.suggestion.editor': { kind: 'keyed', scope: 'session' } },
     inject: (sessionId: SessionId): ReviewActions => ({
+      workbenchAccent: ctx.trueNorthNavigation.workbenchAccent,
       save: (ref, input) => ctx.remote.trueNorthBusiness.saveDraft(sessionId, ref, input),
       confirm: (ref, input, kind, lifetime, dockedTab) => confirmation.confirm(kind, ref, lifetime,
         () => ctx.remote.trueNorthBusiness.confirm(sessionId, ref, input), () => {

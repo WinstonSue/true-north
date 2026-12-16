@@ -179,3 +179,9 @@
     padding-bottom: 4px;
   }
 }
+
+.review .pending[data-tone] {
+  background: var(--dsw-alias-accent-fill);
+  border: none;
+  color: var(--dsw-alias-accent);
+}

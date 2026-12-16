@@ -1,11 +1,12 @@
 /** Exact domain records and their contributed actions in the product workbench. */
 import type { Context } from '@deepseek-ai/cordis'
 import { useLayoutEffect, useRef } from 'react'
-import { Button, IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
+import { AccentSurface, Button, IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { FactoryComponentPropsOf, HostObservable, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { workbenchAccent } from './navigation.ts'
 import type { TrueNorthNavigationResult, TrueNorthWorkbenchActionsOwner, TrueNorthWorkbenchSelection } from './navigation.ts'
 import { registerBusinessReferences } from './BusinessReferences.tsx'
 import css from './WorkbenchResources.module.css'
@@ -59,7 +60,7 @@ function ResourceRecord({ namespace, useRecords, t, useTabInfo, renderFactorySlo
       return true
     })
   }
-  return <article className={css.record} aria-label={record.title}>
+  return <AccentSurface role="article" accent={workbenchAccent(namespace)} className={css.record} aria-label={record.title}>
     <h2>{record.title}</h2>
     <dl>{record.facts.map(({ label, value }) => <div key={label}>
       <dt>{label}</dt><dd>{value}</dd>
@@ -70,7 +71,7 @@ function ResourceRecord({ namespace, useRecords, t, useTabInfo, renderFactorySlo
       })}
       <Button variant="outline" size="sm" onClick={open}>{t('workbench.openFull')}</Button>
     </div>
-  </article>
+  </AccentSurface>
 }
 
 interface NoticeInjected {

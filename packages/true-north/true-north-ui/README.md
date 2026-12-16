@@ -25,6 +25,8 @@ Open built-in personal-affairs pages from one plugin directory inside the native
 <a id="use-this-package"></a>
 ## Use this package
 
+Record tabs use the palette of the selected resource’s domain, including actions contributed by plugins.
+
 The application bundle mounts this browser plugin beside the account service. Select All beside Favorites, then choose Accounts. Select a login URL to open it in a new Workbench Browser tab. Recovery hints are fetched only for a display or edit action, then cleared when the dialog closes.
 
 All lists Growth, Assets, Inventory, Library, Travel and Accounts. Star a module to add it to Favorites. Growth and Assets appear by default. Drag or press Alt with the up or down arrow to reorder favorites. Order and collapse preferences stay on this device. Returning to the directory restores card focus. Sessions provides creation, search and archive filters. Pinned conversations appear first, followed by recent activity. Automation and Inbox remain independent controls at the bottom of the sidebar.

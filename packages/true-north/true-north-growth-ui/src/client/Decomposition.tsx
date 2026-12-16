@@ -1,6 +1,6 @@
 /** One native Session workbench preserves independent edits, selection, adoption and follow-up. */
 import { useEffect, useState } from 'react'
-import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { AccentSurface, Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type {
@@ -259,11 +259,12 @@ export function DecompositionReview({
         (!draft || draft.ref.revision === proposal.revision))
     )
   }
+  const selectable = proposals.filter(proposal => proposal.phase === 'draft')
   const selectedItems = proposals.filter(
     proposal => selected.includes(proposal.id) && proposal.phase !== 'applied' && proposal.phase !== 'dismissed',
   )
   return (
-    <section className={css.review} aria-label={t('decomposition')}>
+    <AccentSurface accent="pine" className={css.review} aria-label={t('decomposition')}>
       <h2>{t('decomposition')}</h2>
       {parent && (
         <button
@@ -296,17 +297,16 @@ export function DecompositionReview({
           label={t('selectAll')}
           checked={
             selectedItems.length > 0 &&
-            selectedItems.length === proposals.filter(proposal => proposal.phase === 'draft').length
+            selectedItems.length === selectable.length
           }
-          disabled={busy}
+          disabled={busy || selectable.length === 0}
           onChange={(checked) => {
-            setSelected(
-              checked ? proposals.filter(proposal => proposal.phase === 'draft').map(proposal => proposal.id) : [],
-            )
+            setSelected(checked ? selectable.map(proposal => proposal.id) : [])
           }}
         />
         <Button
           variant="primary"
+          className={css.adoptSelected}
           disabled={busy || !selectedItems.some(adoptable)}
           onClick={() => {
             void perform(selectedItems.filter(adoptable), 'confirm')
@@ -315,6 +315,7 @@ export function DecompositionReview({
           {t('adoptSelected')}
         </Button>
         <Button
+          variant="outline"
           disabled={busy || !selectedItems.length}
           onClick={() => {
             const items = selectedItems
@@ -354,7 +355,7 @@ export function DecompositionReview({
                   setSelected(checked ? [...selected, proposal.id] : selected.filter(id => id !== proposal.id))
                 }}
               />
-              <Tag>{t(proposal.phase === 'applied' ? 'accepted' : proposal.phase)}</Tag>
+              <Tag className={proposal.phase === 'draft' ? css.pending : undefined}>{t(proposal.phase === 'applied' ? 'accepted' : proposal.phase)}</Tag>
             </div>
             {proposal.phase === 'applied' || proposal.phase === 'dismissed' ? (
               <h3>{typeof input.title === 'string' ? input.title : proposal.title}</h3>
@@ -435,6 +436,7 @@ export function DecompositionReview({
               {editable && (
                 <>
                   <Button
+                    variant="outline"
                     disabled={Boolean(draftStale)}
                     onClick={() => {
                       void perform([proposal], 'save')
@@ -443,6 +445,7 @@ export function DecompositionReview({
                     {t('save')}
                   </Button>
                   <Button
+                    tone="danger"
                     onClick={() => {
                       void perform([proposal], 'dismiss')
                     }}
@@ -453,6 +456,7 @@ export function DecompositionReview({
               )}
               {proposal.phase === 'applied' && (
                 <Button
+                  variant="soft"
                   onClick={() => {
                     void openEntity(proposal.receipt.resource.uri).then(
                       (opened) => {
@@ -471,6 +475,6 @@ export function DecompositionReview({
           </article>
         )
       })}
-    </section>
+    </AccentSurface>
   )
 }

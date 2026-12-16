@@ -1518,3 +1518,15 @@
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-card-fill);
 }
+
+.review .pending[data-tone] {
+  background: var(--dsw-alias-accent-fill);
+  border: none;
+  color: var(--dsw-alias-accent);
+}
+
+.review .adoptSelected:disabled {
+  opacity: 1;
+  background: var(--dsw-alias-accent-fill);
+  color: var(--dsw-alias-label-secondary);
+}

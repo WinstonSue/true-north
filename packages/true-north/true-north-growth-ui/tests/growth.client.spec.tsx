@@ -1410,6 +1410,27 @@ it('reviews a decomposed todo in its original individual proposal before saving 
   expect(f.reviewPending).not.toHaveBeenCalled()
 })
 
+it('uses the growth palette for decomposition selection and actions', () => {
+  review()
+  const panel = screen.getByRole('region', { name: en.decomposition })
+  expect(panel.getAttribute('data-dsw-accent')).toBe('pine')
+  expect(within(panel).getAllByRole('checkbox').length).toBeGreaterThan(1)
+})
+
+it('keeps the saved record accessible when all decomposition actions are disabled', () => {
+  const applied: BusinessProposal = {
+    ...proposal(1),
+    phase: 'applied',
+    commandId: 'confirmed' as never,
+    receipt: { status: 'applied', resource: { uri: 'tn://growth/tasks/new', revision: '1' }, output: {} },
+  }
+  render(<DecompositionReview proposals={[applied]} data={data()} t={t}
+    save={vi.fn()} confirm={vi.fn()} dismiss={vi.fn()} prefill={vi.fn()} openEntity={vi.fn()} openSuggestion={vi.fn()} />)
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: en.selectAll }).disabled).toBe(true)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: en.adoptSelected }).disabled).toBe(true)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: t('openDetails', { name: applied.title }) }).disabled).toBe(false)
+})
+
 it('opens the same native todo suggestion from the group and preserves unsaved group edits', () => {
   const f = review(),
     item = document.querySelector<HTMLElement>('[data-growth-suggestion="item-2"]')!

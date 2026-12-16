@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { workbenchAccent } from '@deepseek-ai/dsh-true-north-ui/client/navigation'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { BusinessCommandId, BusinessFields, BusinessKindId, BusinessProposal, BusinessProposalId } from '@deepseek-ai/dsh-true-north-business/types'
 import { ProposalCard, SuggestionReview, type SuggestionEditorOwner } from '../src/client/Review.tsx'
@@ -26,7 +27,7 @@ function editorSlot(editor: (owner: SuggestionEditorOwner) => ReactNode): Props[
 
 function fixture(overrides: Partial<Props> = {}) {
   const props: Props = {
-    proposal, t: makeTranslate(en), useEditors,
+    proposal, workbenchAccent, t: makeTranslate(en), useEditors,
     save: vi.fn().mockResolvedValue({ ok: true, value: { status: 'updated', proposal } }),
     confirm: vi.fn().mockResolvedValue({ ok: true, value: { status: 'updated', proposal } }),
     dismiss: vi.fn().mockResolvedValue({ ok: true, value: { status: 'updated', proposal } }),
@@ -40,6 +41,18 @@ function fixture(overrides: Partial<Props> = {}) {
   const view = render(<SuggestionReview {...props} />)
   return { ...view, props }
 }
+
+it.each([
+  ['growth.create-goal', 'pine'],
+  ['expense.create-transaction', 'gold'],
+  ['inventory.record-movement', 'violet'],
+  ['library.create-bookmark', 'blue'],
+  ['travel.create-trip', 'teal'],
+  ['test.item', 'slate'],
+])('scopes the %s review to the %s palette', (kind, accent) => {
+  fixture({ proposal: { ...proposal, kind: kind as BusinessKindId } })
+  expect(screen.getByRole('region', { name: en.review }).getAttribute('data-dsw-accent')).toBe(accent)
+})
 
 it('keeps typing and draft saving separate from explicit confirmation', async () => {
   const f = fixture()

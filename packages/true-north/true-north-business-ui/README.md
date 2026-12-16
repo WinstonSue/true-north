@@ -25,6 +25,8 @@ Review every business suggestion independently beside its conversation. Edit and
 <a id="use-this-package"></a>
 ## Use this package
 
+The review panel uses the proposal kind’s domain palette. Unrecognized domains use slate.
+
 The True North bundle mounts the shared review panel. Domain UI plugins contribute their fields through the keyed editor slot. A missing editor disables confirmation. Chat cards and the right sidebar read the same native Session projection.
 
 After a suggestion is applied, use **View saved record** to open its exact receipt in the workbench. The suggestion remains in its own tab, including when the saved record has been deleted.

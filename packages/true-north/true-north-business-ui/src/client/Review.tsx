@@ -1,6 +1,7 @@
 /** Projection-backed transcript cards and explicit user confirmation. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  AccentSurface,
   Button,
   IconChevronRightOutlineRegular,
   InlineNotice,
@@ -11,7 +12,7 @@ import type { HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRu
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { BusinessActionResult, BusinessFields, BusinessKindId, BusinessProposal, BusinessProposalId, BusinessProposalRef } from '@deepseek-ai/dsh-true-north-business/types'
-import type { TrueNorthNavigationResult } from '@deepseek-ai/dsh-true-north-ui/client/navigation'
+import type { TrueNorthNavigation, TrueNorthNavigationResult } from '@deepseek-ai/dsh-true-north-ui/client/navigation'
 import type {} from './definition.ts'
 import { proposalId } from './address.ts'
 import type { BusinessLocaleKey } from './locales.ts'
@@ -39,6 +40,7 @@ export interface SuggestionCardsActions extends OpenSuggestion {
 
 /** Native user actions and current editor availability, injected by the plugin owner. */
 export interface ReviewActions {
+  workbenchAccent: TrueNorthNavigation['workbenchAccent']
   save: (ref: BusinessProposalRef, input: BusinessFields) => Promise<RemoteResult<BusinessActionResult>>
   confirm: (ref: BusinessProposalRef, input: BusinessFields, kind: BusinessKindId,
     owner: AbortSignal, dockedTab?: ReviewTabId) => Promise<RemoteResult<BusinessActionResult>>
@@ -216,7 +218,7 @@ export function SuggestionPreview(props: ReviewProps) {
  * @param props - Current proposal, explicit domain editor and native user-action callbacks.
  * @returns the review form and durable result.
  */
-export function SuggestionReview({ proposal, renderSlot, useEditors, save, confirm, dismiss, openRecord, reviewPending, t }: Pick<ReviewProps, 'renderSlot' | 'useEditors' | 'save' | 'confirm' | 'dismiss' | 'openRecord' | 'reviewPending' | 't'> & { proposal: BusinessProposal }) {
+export function SuggestionReview({ proposal, workbenchAccent, renderSlot, useEditors, save, confirm, dismiss, openRecord, reviewPending, t }: Pick<ReviewProps, 'workbenchAccent' | 'renderSlot' | 'useEditors' | 'save' | 'confirm' | 'dismiss' | 'openRecord' | 'reviewPending' | 't'> & { proposal: BusinessProposal }) {
   const confirmationOwner = useRef<AbortController | null>(null)
   const attachConfirmationOwner = useCallback((element: HTMLElement | null) => {
     if (element === null) confirmationOwner.current?.abort()
@@ -305,12 +307,13 @@ export function SuggestionReview({ proposal, renderSlot, useEditors, save, confi
       if (verb === 'confirm') setUncertain(submitted)
     } finally { admitted.current = false; setBusy(false) }
   }
+  const accent = workbenchAccent(proposal.kind.replace(/\..*$/, ''))
   const failure = proposal.phase === 'draft' ? proposal.failure : undefined
   return (
-    <section ref={attachConfirmationOwner} className={css.review} data-business-review={proposal.id} aria-label={t('review')}>
+    <AccentSurface accent={accent} ref={attachConfirmationOwner} className={css.review} data-business-review={proposal.id} aria-label={t('review')}>
       <header className={css.reviewHeader}>
         <h2>{proposal.title}</h2>
-        <p className={css.phaseRow}><Tag tone={proposalPhaseTone(proposal.phase)}>{t(proposal.phase)}</Tag></p>
+        <p className={css.phaseRow}><Tag className={proposal.phase === 'draft' ? css.pending : undefined} tone={proposalPhaseTone(proposal.phase)}>{t(proposal.phase)}</Tag></p>
       </header>
       {proposal.phase === 'draft' && <p className={css.muted}>{t('help')}</p>}
       {renderSlot('business.suggestion.editor', { proposal, input, disabled: !editable,
@@ -411,6 +414,6 @@ export function SuggestionReview({ proposal, renderSlot, useEditors, save, confi
           )}
         </footer>
       )}
-    </section>
+    </AccentSurface>
   )
 }

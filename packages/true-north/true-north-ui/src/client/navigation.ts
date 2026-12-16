@@ -121,9 +121,28 @@ export function parseTrueNorthEntity(value: string): TrueNorthEntityTarget | und
   return { namespace: url.hostname, collection, id: brandString<TrueNorthEntityId>(id) }
 }
 
+type WorkbenchAccent = 'pine' | 'gold' | 'violet' | 'blue' | 'teal' | 'slate'
+
+/** Resolve the palette for a record or a suggestion editor.
+ * @param namespace - Business domain shared by resource URLs and suggestion kinds.
+ * @returns The owning page's palette, or slate for extension domains.
+ */
+export function workbenchAccent(namespace: string): WorkbenchAccent {
+  switch (namespace) {
+    case 'growth': return 'pine'
+    case 'expense': return 'gold'
+    case 'inventory': return 'violet'
+    case 'library': return 'blue'
+    case 'travel': return 'teal'
+    default: return 'slate'
+  }
+}
+
 /** Resolve current entities before committing navigation through native layout and root stores. */
 export class TrueNorthNavigation extends Service {
   static inject = ['layout', 'slots']
+  /** Palette lookup for independently rendered workbench panels. */
+  readonly workbenchAccent: (namespace: string) => WorkbenchAccent = workbenchAccent
   private readonly entries = new Map<string, Entry>()
   private readonly workbenchRecords = createSnapshotStore<Readonly<Record<string, TrueNorthWorkbenchSelection>>>({})
   /** The current record displayed by each open domain tab. */

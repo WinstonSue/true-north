@@ -25,6 +25,8 @@ Manage goals, tasks, todos, habits, repeats and focus history in native organize
 <a id="use-this-package"></a>
 ## Use this package
 
+The decomposition workbench uses the growth palette for pending suggestions, selection and actions.
+
 Open Growth from Plugins in the sidebar.
 
 Mount with native Client slots, resources, locale, navigation and Business review. Entity links resolve the exact current record before changing the view. The workbench displays that record and opens an independent edit form. Form submission fixes its command identity; an unknown result freezes the same input for retry. Opening a form or suggestion never changes business records.
