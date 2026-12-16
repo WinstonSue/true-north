@@ -77,6 +77,15 @@ website/     VitePress documentation projection
 
 Package groups: [packages/README.md](packages/README.md). [Experimental status](packages/experimental/README.md#status) is independent of optional delivery; nonexperimental packages need product use or an explicit [classification](scripts/product-package-policy.ts).
 
+## 项目分支与发布
+
+切分支前核对需求归属和发布状态，更新远端引用，从对应远端分支的最新提交切出。
+
+- 独立新需求从 `main` 切出，合入 `test` 验证。
+- 本轮未发布需求的缺陷和补充需求从 `test` 切出，合回该分支验证。若前置代码尚未合入，等待依赖就绪再切分支。
+- 在 `main` 发现的缺陷从该分支切出。本地回归通过后跳过测试分支，直接合回主分支验证，通过后同步修复到测试分支。
+- 本轮集成测试通过后，将 `test` 合入 `main` 发布。
+
 ## Commands
 
 ```sh
