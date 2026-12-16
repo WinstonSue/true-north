@@ -28,3 +28,9 @@
   background: var(--dsw-alias-button-ghost-active-fill);
   box-shadow: inset 0 0 0 1px var(--dsw-alias-button-ghost-active-border);
 }
+
+[data-dsw-accent] .active {
+  background: var(--dsw-alias-accent-fill);
+  color: var(--dsw-alias-accent);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-accent-border);
+}

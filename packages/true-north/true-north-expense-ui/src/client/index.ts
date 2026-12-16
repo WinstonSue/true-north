@@ -74,8 +74,6 @@ export function apply(ctx: Context): void {
     )
     yield ctx.trueNorthPlugins.register({ panelId, order: 20,
       title: () => t('title'), description: () => t('description') }, ExpenseIcon)
-    yield ctx.slots.inject('sidebar.panellist', () =>
-      ctx.slots.register({ name: 'sidebar.panellist', id: panelId, order: 7, locale: 'trueNorthExpense', label: () => t('title') }, ExpenseIcon))
     const read = async (target: TrueNorthEntityTarget, signal: AbortSignal) => {
       const result = await ctx.remote.trueNorthExpense.snapshot({})
       signal.throwIfAborted()
@@ -96,7 +94,7 @@ export function apply(ctx: Context): void {
       const amount = money(row.amount, row.currency, locale.getSnapshot())
       const facts = [{ label: t('amount'), value: amount }, { label: t('category'), value: category }]
       if ('transactionDateTime' in row) {
-        facts.push({ label: t('type'), value: t(row.type) },
+        facts.push({ label: t('type'), value: t(row.refundOf?'refund':row.type) },
           { label: t('date'), value: new Date(row.transactionDateTime).toLocaleString(locale.getSnapshot()) })
         if (row.tags.length > 0) facts.push({ label: t('tags'), value: row.tags.join(', ') })
         return { title: row.description || category, facts }

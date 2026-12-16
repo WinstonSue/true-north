@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 720px;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -46,7 +45,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(268px, 100%), 1fr));
   /* Match neighboring cards within a row, without stretching shorter rows. */
   gap: 12px;
 }

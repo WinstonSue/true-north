@@ -72,11 +72,11 @@ it('requires explicit currency at the confirmation executor and preserves the pr
   const f = await fixture()
   const proposal = await f.run('lunch', 'suggest_transaction', { title: 'Lunch', amount: 12.3, transactionType: 'expense', category: 'dining' })
   await expect(JSON.stringify(f.adapter.requests[0]?.tools, null, 2) + '\n').toMatchFileSnapshot('./expense-tools.expected.json')
-  expect(proposal).toMatchObject({ kind: 'expense.create-transaction', phase: 'draft', input: { currency: null } })
+  expect(proposal).toMatchObject({ kind: 'expense.create-transaction', phase: 'draft', input: { currency: 'CNY' } })
   const occurredAt = proposal!.input.occurredAt
   expect(typeof occurredAt).toBe('string')
   expect((await f.ctx.trueNorthExpense.snapshot({})).transactions).toEqual([])
-  const rejected = await f.ctx.trueNorthBusiness.confirm(f.handle.agent, proposal!, proposal!.input)
+  const rejected = await f.ctx.trueNorthBusiness.confirm(f.handle.agent, proposal!, { ...proposal!.input,currency:null })
   expect(rejected).toMatchObject({ status: 'updated', proposal: { phase: 'draft', failure: { status: 'rejected', code: 'currencyRequired' } } })
   expect((await f.ctx.trueNorthExpense.snapshot({})).transactions).toEqual([])
   if (rejected.status === 'unavailable') throw new Error('Expected editable draft')

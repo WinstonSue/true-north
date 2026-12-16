@@ -29,8 +29,15 @@ const bounds = {
   endAt: instant.nullable(),
 }
 const status = z.enum(['todo', 'doing', 'done', 'abandoned'])
-const todoReminder = z.object({ overdueTimes: z.array(reminderTime), todayTimes: z.array(reminderTime) }).strict()
-const taskReminder = z.object({ overdueTimes: z.array(reminderTime), currentTimes: z.array(reminderTime) }).strict()
+function withDeadline<T extends { beforeEndMinutes?: number | undefined }>({ beforeEndMinutes, ...slots }: T) {
+  return beforeEndMinutes === undefined ? slots : { ...slots, beforeEndMinutes }
+}
+const deadlineSlots = {
+  beforeEndMinutes: z.number().int().positive().max(525600).optional(),
+  overdueTimes: z.array(reminderTime),
+}
+const todoReminder = z.object({ ...deadlineSlots, todayTimes: z.array(reminderTime) }).strict().transform(withDeadline)
+const taskReminder = z.object({ ...deadlineSlots, currentTimes: z.array(reminderTime) }).strict().transform(withDeadline)
 const habitReminder = z.object({ times: z.array(reminderTime) }).strict()
 const recurrence = z.unknown().transform((value, context) => {
   const parsed = parseRepeatRule(value)
@@ -100,7 +107,7 @@ const schemas: { [K in GrowthCollection]: z.ZodType<GrowthRecords[K]> } = {
       importance: priority,
       difficulty: priority,
       tags: z.array(z.string()),
-      goalIds: z.array(id).min(1),
+      goalIds: z.array(id),
       status: z.enum(['active', 'paused', 'completed', 'abandoned']),
       schedule,
       cycleTodoId: id.nullable(),

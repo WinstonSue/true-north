@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { chmod, copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { openMaintenanceDb } from './maintenance-db.ts'
 
 /** Known True North SQLite database files under `<dshHome>/true-north`. */
 export const TRUE_NORTH_DATABASES = [
@@ -41,10 +41,6 @@ export interface BackupOptions {
   readonly includeAccountKey?: boolean
   /** Include the `documents/` captured-article and media tree. Defaults to `true`. */
   readonly includeDocuments?: boolean
-}
-
-function escapeSqlLiteral(value: string): string {
-  return `'${value.replaceAll("'", "''")}'`
 }
 
 async function sha256File(filePath: string): Promise<{ bytes: number; sha256: string }> {
@@ -105,12 +101,11 @@ export async function exportTrueNorthBackup(
     const sourcePath = join(sourceDir, name)
     if (!(await pathExists(sourcePath))) continue
     const targetPath = join(destinationDir, name)
-    const db = new DatabaseSync(sourcePath)
+    const db = await openMaintenanceDb(sourcePath)
     try {
-      db.exec('PRAGMA busy_timeout = 5000')
-      db.exec(`VACUUM INTO ${escapeSqlLiteral(targetPath)}`)
+      await db.run('VACUUM INTO ?', targetPath)
     } finally {
-      db.close()
+      await db.close()
     }
     if (process.platform !== 'win32') await chmod(targetPath, 0o600).catch(() => undefined)
     const digest = await sha256File(targetPath)

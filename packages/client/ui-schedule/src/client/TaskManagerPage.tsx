@@ -67,7 +67,7 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
   const catalog = useCatalog(snapshot => snapshot)
   const { records, status } = catalog
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(props.instructionsView ? 'all' : 'active')
   const statusTabsId = useId()
   const statusPanelId = `${statusTabsId}-panel`
   const [selectedId, setSelectedId] = useState<ScheduleId | null>(null)
@@ -182,6 +182,109 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
     })
   }
 
+  const rendered = rows.map((record) => {
+    // One pair per row: the same absolute stamp and distance reach
+    // both halves, from one formatting call.
+    const nextRunAt = taskNextRunAt(record)
+    const nextRun = nextRunParts(nextRunAt, t('time.locale'), now, t)
+    return { time: nextRunAt, content: (
+      <li key={record.id}>
+        <Button
+          className={clsx(css.row, selectedId === record.id && css.selectedRow,
+            record.status !== 'active' && css.endedRow)}
+          aria-label={taskName(record)}
+          aria-describedby={`${detailId}-metadata-${record.id}`}
+          aria-expanded={selectedId === record.id}
+          aria-controls={selectedId === record.id ? detailId : undefined}
+          onClick={(event) => {
+            rowRef.current = event.currentTarget
+            setManualOpen(false)
+            setSelectedId(record.id)
+            setTab('rule')
+          }}
+        >
+          <IconClockOutlineRegular className={css.rowGlyph} />
+          <span className={css.rowContent}>
+            <span className={css.rowTitle}>{taskName(record)}</span>
+            <span className={css.rowSummary} id={`${detailId}-metadata-${record.id}`}>
+              {props.instructionsView && <span className={css.metadata}>{t('instructions.title')}</span>}
+              {(props.instructionsView || record.status !== 'active')
+                              && <span className={css.metadata}>{t(`status.${record.status}`)}</span>}
+              <span className={css.metadata}>{formatScheduleFrequency(record, t, frequencyZone)}</span>
+              {record.status === 'active' && <span className={css.metadata}>
+                {t('list.nextPrefix')}<time dateTime={nextRunAt}>
+                  {nextRun.absolute}
+                </time>
+                {' '}<span className={css.nextRunRelative}>{nextRun.relative}</span>
+              </span>}
+            </span>
+          </span>
+        </Button>
+      </li>
+    ) }
+  })
+  const controls = <>
+    <div className={css.filters}>
+      <SegmentedTabs<StatusFilter>
+        size="sm"
+        label={t('statusFilter.label')}
+        value={statusFilter}
+        onChange={setStatusFilter}
+        items={[
+          { value: 'active', label: t('status.active'), id: `${statusTabsId}-active`, panelId: statusPanelId },
+          { value: 'paused', label: t('status.paused'), id: `${statusTabsId}-paused`, panelId: statusPanelId },
+          { value: 'ended', label: t('status.ended'), id: `${statusTabsId}-ended`, panelId: statusPanelId },
+          { value: 'all', label: t('statusFilter.all'), id: `${statusTabsId}-all`, panelId: statusPanelId },
+        ]}
+      />
+    </div>
+    <div className={css.searchTools}>
+      <div className={css.searchField}>
+        <Input
+          type="search"
+          icon={<IconSearchOutlineRegular />}
+          aria-label={t('search.label')}
+          placeholder={t('search.placeholder')}
+          value={search}
+          onChange={(event) => { setSearch(event.target.value) }}
+        />
+        {search !== '' && <Button size="sm" className={css.searchClear} aria-label={t('search.clear')} onClick={() => { setSearch('') }}>
+          <IconCloseOutlineRegular />
+        </Button>}
+      </div>
+      {!props.instructionsView && statusFilter !== 'active' && endedCount > 0 && <Menu
+        open={clearMenu}
+        onClose={() => { setClearMenu(false) }}
+        align="end"
+        portal
+        items={[{
+          id: 'clear-inactive', label: t(clearing ? 'clear.pending' : 'clear.action'),
+          icon: <IconTrashOutlineRegular />, danger: true,
+          disabled: clearing || status !== 'ready',
+        }]}
+        onSelect={() => {
+          setClearMenu(false)
+          clearFocusPending.current = true
+          setClearConfirm(true)
+        }}
+        anchor={<Tooltip label={t('list.more')} side="bottom" portal disabled={clearMenu}>
+          <Button
+            ref={clearTriggerRef}
+            variant="outline"
+            className={css.catalogMore}
+            aria-label={t('list.more')}
+            aria-haspopup="menu"
+            aria-expanded={clearMenu}
+            aria-busy={clearing}
+            onClick={() => { setClearMenu(value => !value) }}
+          >
+            <IconEllipsisOutlineRegular />
+          </Button>
+        </Tooltip>}
+      />}
+    </div>
+  </>
+  const feedback = <>{selected === undefined && <CatalogFeedback status={status} populated={rows.length > 0} onRetry={onRetry} t={t} />}</>
   return (
     <section
       className={clsx(css.page, (selected !== undefined || manualOpen) && css.hasDetails)}
@@ -204,142 +307,47 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
         {props.renderSlot('schedule.manager.header', { active: 'tasks' })}
         <div className={css.pageScroll}>
           <div className={css.pageContent}>
-            {props.renderSlot('schedule.manager.executions', {})}
-            <div className={css.pageHeading}>
-              {props.instructionsView
-                ? <h2 ref={headingRef} tabIndex={-1}>{t('instructions.title')}</h2>
-                : <h1 ref={headingRef} tabIndex={-1}>{t('title')}</h1>}
-              <div className={css.creationActions}>
-                <span className={css.createGroup} role="group" aria-label={t('host.create')}>
-                  <Button variant="primary" size="sm" className={clsx(css.headerAction, css.createPrimary)} icon={<IconPlusOutlineRegular size={13} />}
-                    onClick={onNewTask}>{t('new.action')}</Button>
-                  <Menu open={createMenuOpen} onClose={() => { setCreateMenuOpen(false) }} align="end" portal autoFocus
-                    listClassName={css.createMenu}
-                    anchor={<Button ref={createTriggerRef} variant="primary" size="sm" className={css.createMore} aria-label={t('host.createMethod')}
-                      aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={() => { setCreateMenuOpen(value => !value) }}>
-                      <IconChevronDownOutlineRegular size={12} />
-                    </Button>}>
-                    <MenuItemButton icon={<ReferenceIconRegular kind="session" size={14} />}
-                      onSelect={() => { setCreateMenuOpen(false); onNewTask() }}>{t('host.chatCreate')}</MenuItemButton>
-                    <MenuItemButton icon={<IconEditOutlineRegular size={14} />}
-                      onSelect={() => { setCreateMenuOpen(false); createManually(createTriggerRef.current) }}>
-                      {t('host.manualCreate')}
-                    </MenuItemButton>
-                  </Menu>
-                </span>
+            {props.instructionsView ? props.renderSlot('schedule.manager.executions', {
+              instructions: { rows: rendered, controls, feedback, filter: statusFilter, search, panelId: statusPanelId,
+                labelId: `${statusTabsId}-${statusFilter}`, create: createManually, chat: onNewTask },
+            }) : <>
+              <div className={css.pageHeading}>
+                <h1 ref={headingRef} tabIndex={-1}>{t('title')}</h1>
+                <div className={css.creationActions}>
+                  <span className={css.createGroup} role="group" aria-label={t('host.create')}>
+                    <Button variant="primary" size="sm" className={clsx(css.headerAction, css.createPrimary)} icon={<IconPlusOutlineRegular size={13} />}
+                      onClick={onNewTask}>{t('new.action')}</Button>
+                    <Menu open={createMenuOpen} onClose={() => { setCreateMenuOpen(false) }} align="end" portal autoFocus
+                      listClassName={css.createMenu}
+                      anchor={<Button ref={createTriggerRef} variant="primary" size="sm" className={css.createMore} aria-label={t('host.createMethod')}
+                        aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={() => { setCreateMenuOpen(value => !value) }}>
+                        <IconChevronDownOutlineRegular size={12} />
+                      </Button>}>
+                      <MenuItemButton icon={<ReferenceIconRegular kind="session" size={14} />}
+                        onSelect={() => { setCreateMenuOpen(false); onNewTask() }}>{t('host.chatCreate')}</MenuItemButton>
+                      <MenuItemButton icon={<IconEditOutlineRegular size={14} />}
+                        onSelect={() => { setCreateMenuOpen(false); createManually(createTriggerRef.current) }}>
+                        {t('host.manualCreate')}
+                      </MenuItemButton>
+                    </Menu>
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className={css.filters}>
-              <SegmentedTabs<StatusFilter>
-                size="sm"
-                label={t('statusFilter.label')}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                items={[
-                  { value: 'active', label: t('status.active'), id: `${statusTabsId}-active`, panelId: statusPanelId },
-                  { value: 'paused', label: t('status.paused'), id: `${statusTabsId}-paused`, panelId: statusPanelId },
-                  { value: 'ended', label: t('status.ended'), id: `${statusTabsId}-ended`, panelId: statusPanelId },
-                  { value: 'all', label: t('statusFilter.all'), id: `${statusTabsId}-all`, panelId: statusPanelId },
-                ]}
-              />
-            </div>
-            <div className={css.searchTools}>
-              <div className={css.searchField}>
-                <Input
-                  type="search"
-                  icon={<IconSearchOutlineRegular />}
-                  aria-label={t('search.label')}
-                  placeholder={t('search.placeholder')}
-                  value={search}
-                  onChange={(event) => { setSearch(event.target.value) }}
-                />
-                {search !== '' && <Button size="sm" className={css.searchClear} aria-label={t('search.clear')} onClick={() => { setSearch('') }}>
-                  <IconCloseOutlineRegular />
-                </Button>}
-              </div>
-              {statusFilter !== 'active' && endedCount > 0 && <Menu
-                open={clearMenu}
-                onClose={() => { setClearMenu(false) }}
-                align="end"
-                portal
-                items={[{
-                  id: 'clear-inactive', label: t(clearing ? 'clear.pending' : 'clear.action'),
-                  icon: <IconTrashOutlineRegular />, danger: true,
-                  disabled: clearing || status !== 'ready',
-                }]}
-                onSelect={() => {
-                  setClearMenu(false)
-                  clearFocusPending.current = true
-                  setClearConfirm(true)
-                }}
-                anchor={<Tooltip label={t('list.more')} side="bottom" portal disabled={clearMenu}>
-                  <Button
-                    ref={clearTriggerRef}
-                    variant="outline"
-                    className={css.catalogMore}
-                    aria-label={t('list.more')}
-                    aria-haspopup="menu"
-                    aria-expanded={clearMenu}
-                    aria-busy={clearing}
-                    onClick={() => { setClearMenu(value => !value) }}
-                  >
-                    <IconEllipsisOutlineRegular />
+              {controls}
+              <div className={css.list} role="tabpanel" id={statusPanelId} aria-labelledby={`${statusTabsId}-${statusFilter}`}>
+                {feedback}
+                {status === 'ready' && rows.length === 0 && <div className={css.empty} role="status">
+                  <ScheduleEmptyIllustration className={css.emptyIllustration} />
+                  <h2>{t(emptyTitle)}</h2>
+                  <Button variant="outline" className={css.emptyAction} onClick={(event) => { createManually(event.currentTarget) }}>
+                    {t('empty.action')}
                   </Button>
-                </Tooltip>}
-              />}
-            </div>
-            <div className={css.list} role="tabpanel" id={statusPanelId} aria-labelledby={`${statusTabsId}-${statusFilter}`}>
-              {selected === undefined && <CatalogFeedback status={status} populated={rows.length > 0} onRetry={onRetry} t={t} />}
-              {status === 'ready' && rows.length === 0 && <div className={css.empty} role="status">
-                <ScheduleEmptyIllustration className={css.emptyIllustration} />
-                <h2>{t(emptyTitle)}</h2>
-                <Button variant="outline" className={css.emptyAction} onClick={(event) => { createManually(event.currentTarget) }}>
-                  {t('empty.action')}
-                </Button>
-              </div>}
-              <ul className={css.listRows} aria-label={t('list.label')} aria-busy={status === 'loading'}>
-                {rows.map((record) => {
-                  // One pair per row: the same absolute stamp and distance reach
-                  // both halves, from one formatting call.
-                  const nextRunAt = taskNextRunAt(record)
-                  const nextRun = nextRunParts(nextRunAt, t('time.locale'), now, t)
-                  return (
-                    <li key={record.id}>
-                      <Button
-                        className={clsx(css.row, selectedId === record.id && css.selectedRow,
-                          record.status !== 'active' && css.endedRow)}
-                        aria-label={taskName(record)}
-                        aria-describedby={`${detailId}-metadata-${record.id}`}
-                        aria-expanded={selectedId === record.id}
-                        aria-controls={selectedId === record.id ? detailId : undefined}
-                        onClick={(event) => {
-                          rowRef.current = event.currentTarget
-                          setManualOpen(false)
-                          setSelectedId(record.id)
-                          setTab('rule')
-                        }}
-                      >
-                        <IconClockOutlineRegular className={css.rowGlyph} />
-                        <span className={css.rowContent}>
-                          <span className={css.rowTitle}>{taskName(record)}</span>
-                          <span className={css.rowSummary} id={`${detailId}-metadata-${record.id}`}>
-                            {record.status !== 'active'
-                              && <span className={css.metadata}>{t(`status.${record.status}`)}</span>}
-                            <span className={css.metadata}>{formatScheduleFrequency(record, t, frequencyZone)}</span>
-                            {record.status === 'active' && <span className={css.metadata}>
-                              {t('list.nextPrefix')}<time dateTime={nextRunAt}>
-                                {nextRun.absolute}
-                              </time>
-                              {' '}<span className={css.nextRunRelative}>{nextRun.relative}</span>
-                            </span>}
-                          </span>
-                        </span>
-                      </Button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
+                </div>}
+                <ul className={css.listRows} aria-label={t('list.label')} aria-busy={status === 'loading'}>
+                  {rendered.map(row => row.content)}
+                </ul>
+              </div>
+            </>}
           </div>
         </div>
       </div>

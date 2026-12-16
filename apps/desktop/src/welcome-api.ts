@@ -61,14 +61,14 @@ export type WelcomeApi = DesktopLocale & WelcomeOperations & {
   onAccountState(listener: (state: AccountView) => void): () => void
 }
 
-/** Authentication facts supplied at cold start or after a completed sign-out. */
+/** Authentication facts after sign-out or account expiry. */
 export interface WelcomeAuthentication {
   readonly loggedIn: boolean
   readonly hasApiKey: boolean
 }
 
 /**
- * Decide whether a startup or sign-out requires the welcome entry.
+ * Decide whether sign-out or account expiry requires the welcome entry.
  * @param authentication - current account and independently stored API-key facts.
  * @returns true only when neither authentication route is configured.
  */

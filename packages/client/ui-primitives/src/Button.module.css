@@ -110,3 +110,46 @@
     background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 88%, var(--dsw-alias-label-primary));
   }
 }
+
+[data-dsw-accent] .primary:not(.danger):active:not(:disabled) {
+  background: var(--dsw-alias-button-primary-pressed);
+}
+
+:where([data-dsw-accent]) .outline:not(.danger):not(:disabled) {
+  --dsh-button-outline-color: var(--dsw-alias-accent-border);
+  color: var(--dsw-alias-accent);
+}
+
+[data-dsw-accent] .outline:not(.danger):active:not(:disabled) {
+  background: var(--dsw-alias-accent-fill);
+}
+
+[data-dsw-accent] .sm.outline:not(.danger):not(:disabled) {
+  --dsh-button-outline-color: color-mix(in srgb, var(--dsw-alias-accent) 23%, transparent);
+  color: color-mix(in srgb, var(--dsw-alias-accent) 44%, var(--dsw-alias-label-primary));
+}
+
+[data-dsw-accent] .outline.danger {
+  color: var(--dsw-alias-danger-ink);
+}
+
+.soft {
+  background: var(--dsw-alias-accent-fill, var(--dsw-alias-interactive-bg-hover));
+  color: var(--dsw-alias-accent, var(--dsw-alias-label-primary));
+  font-weight: 500;
+}
+
+.soft.danger {
+  color: var(--dsw-alias-danger-ink, var(--dsw-alias-state-error-primary));
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+@media (hover: hover) {
+  .soft:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 17%, transparent);
+  }
+}
+
+.soft:active:not(:disabled) {
+  background: color-mix(in srgb, currentColor 21%, transparent);
+}

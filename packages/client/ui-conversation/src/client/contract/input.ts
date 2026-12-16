@@ -246,10 +246,12 @@ export interface DraftInitializationOptions {
   /**
    * Handling of a target that already has text or attachments: `replace` swaps the text and
    * inline references for the prompt (or clears them without one), `append` adds the prompt
-   * as new paragraphs after the existing text, and `keep` leaves the draft unchanged. Omitted,
+   * as new paragraphs after the existing text, and `keep` leaves the draft unchanged.
+   * `replacePrompt` updates the last intact prompt inserted by that group in this editor,
+   * appending when there is none. It leaves surrounding text and attachments intact. Omitted,
    * it is `replace` when `clearPreviousDraft` is true and `keep` otherwise.
    */
-  readonly whenDraftExists?: 'replace' | 'append' | 'keep'
+  readonly whenDraftExists?: 'replace' | 'append' | 'keep' | { readonly replacePrompt: string }
 }
 
 /** An initialization request never waits for a React mount or a remote catalog. */

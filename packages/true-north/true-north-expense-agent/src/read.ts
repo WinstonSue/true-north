@@ -14,7 +14,7 @@ export type Collection = 'transactions' | 'budgets' | 'totals' | 'categories'
 export function expenseRecords(snapshot: ExpenseSnapshot, collection: Collection): { id: string; value: JsonValue }[] {
   switch (collection) {
     case 'transactions': return snapshot.transactions.map(row => ({ id: row.id, value: {
-      id: row.id, revision: row.revision, type: row.type, amount: row.amount, currency: row.currency,
+      id: row.id, revision: row.revision, type: row.type, ...(row.refundOf?{ refund:true }:{}), amount: row.amount, currency: row.currency,
       description: row.description, category: row.category, tags: row.tags, occurredAt: row.transactionDateTime,
     } }))
     case 'budgets': return snapshot.budgets.map(row => ({ id: row.id, value: {

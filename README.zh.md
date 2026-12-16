@@ -10,6 +10,15 @@
 
 上游文档：[DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/)。
 
+## 主线更新 · 2026-12-16
+
+- 启动后直接进入工作区。本地功能无需登录，使用 AI 时再配置模型。
+- 成长页可按目标查看任务和专注时长，设置截止前提醒。应用建议前可逐项核对。
+- 资产页按币种管理账户余额，支持转账、对账和账单导入复核。统计分析可按账户、币种和日期筛选月度收支与消费分类。
+- 自动化集中管理定时任务、工作流和运行记录。待处理事项可在收件箱查看，本地备份可在设置中管理。
+
+**升级前**请关闭旧版并备份数据目录。新版使用独立的 `TrueNorthDSH` 目录，旧版数据保留在原处，不会自动导入。旧程序无法打开升级后的账本和工作流数据库，回退时需使用升级前的备份。详见[升级指南](docs/upgrade-guide/v0.2.2-rc.2/true-north-distribution/guide.zh.md)。
+
 ## 开发者预览
 
 DeepSeek Harness 处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
@@ -32,6 +41,7 @@ pnpm dev
 
 ## 支持与上游项目
 
+- 后续待评估事项见[知止产品路线图](docs/product-roadmap.zh.md)。
 - 知止产品问题与建议请提交至 [WinstonSue/true-north](https://github.com/WinstonSue/true-north/issues)。
 - 上游运行时文档：[DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/)。
 

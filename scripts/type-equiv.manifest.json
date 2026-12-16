@@ -2989,6 +2989,66 @@
     },
     {
       "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "BusinessBackupSummary",
+      "source": "packages/true-north/true-north-business/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "BusinessMaintenanceOverview",
+      "source": "packages/true-north/true-north-business/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "BusinessMaintenancePruneResult",
+      "source": "packages/true-north/true-north-business/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "BusinessMaintenanceBackupResult",
+      "source": "packages/true-north/true-north-business/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "BusinessMaintenancePort",
+      "source": "packages/true-north/true-north-business/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "MaintenanceStatus",
+      "source": "packages/true-north/true-north-app/src/maintenance.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "ManagedBackupSummary",
+      "source": "packages/true-north/true-north-app/src/maintenance.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "PruneRetentionOptions",
+      "source": "packages/true-north/true-north-app/src/retention.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "PruneRetentionSummary",
+      "source": "packages/true-north/true-north-app/src/retention.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "BackupFileEntry",
+      "source": "packages/true-north/true-north-app/src/backup.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "TrueNorthBackupManifest",
+      "source": "packages/true-north/true-north-app/src/backup.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
+      "symbol": "BackupOptions",
+      "source": "packages/true-north/true-north-app/src/backup.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-business.md",
       "symbol": "BusinessKindId",
       "source": "packages/true-north/true-north-business/src/types.ts"
     },
@@ -3099,6 +3159,36 @@
     },
     {
       "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "FundId",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "FundDetails",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "Fund",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "FundMove",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "AssetBook",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "AssetCommand",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
       "symbol": "ExpenseTransaction",
       "source": "packages/true-north/true-north-expense/src/types.ts"
     },
@@ -3140,6 +3230,31 @@
     {
       "doc": "docs/subsystems/true-north-expense.md",
       "symbol": "BillImportInput",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "BillRuleId",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "BillCondition",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "BillRule",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "BillRuleSettings",
+      "source": "packages/true-north/true-north-expense/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-expense.md",
+      "symbol": "BillRules",
       "source": "packages/true-north/true-north-expense/src/types.ts"
     },
     {

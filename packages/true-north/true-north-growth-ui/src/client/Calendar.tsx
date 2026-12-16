@@ -22,7 +22,7 @@ export interface GrowthCalendarProps extends PropsLocale<'trueNorthGrowth'> {
 }
 
 /**
- * Render whole calendar weeks with local view navigation and explicit per-day content.
+ * Mark today independently of the selected day in both calendar layouts.
  * @param props - Calendar selection, localized labels and stream-derived day contents.
  * @returns a compact date picker or a full month without recording any domain changes.
  */
@@ -107,6 +107,7 @@ export function GrowthCalendar({
                         <button
                           type="button"
                           className={css.calendarDay}
+                          aria-current={date === today ? 'date' : undefined}
                           aria-pressed={date === day}
                           aria-label={t(dayLabelKey, { date, count: total })}
                           onClick={() => {

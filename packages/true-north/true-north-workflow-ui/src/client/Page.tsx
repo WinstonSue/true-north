@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
+  AccentSurface,
   Button,
   EmptyState,
   IconBranchOutlineRegular,
@@ -17,7 +18,7 @@ import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, Props
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 import type { WorkflowActions } from './types.ts'
 import type { WorkflowStoreProps } from './store.ts'
-import { associationDraftKey } from './store.ts'
+import { associationDraftKey,withReviewDefaults } from './store.ts'
 import type { WorkflowLocaleKey } from './locales.ts'
 import { AssociationForm, ConflictForm, RollbackForm, WorkspaceForm } from './Dialogs.tsx'
 import { Editor } from './Editor.tsx'
@@ -25,6 +26,7 @@ import { CompositionReview } from './Composition.tsx'
 import { EventTimeline } from './EventTimeline.tsx'
 import { definitionText } from './definition-text.ts'
 import { ResourceSummary } from './ResourcePicker.tsx'
+import { PlanStatus } from './PlanStatus.tsx'
 import css from './Workflow.module.css'
 
 type Props = PropsRuntime<'main'> & PropsRenderFactories & PropsRenderSlots<'trueNorth.workflow.header'> & PropsLocale<'trueNorthWorkflow'> & InjectFace<WorkflowActions> & WorkflowStoreProps
@@ -36,41 +38,19 @@ type Dialog =
   | { kind: 'run'; id: W.WorkflowPlanId }
   | { kind: 'composition'; id: W.WorkflowCompositionId }
 
-function planStatusTone(status: string): TagTone {
-  switch (status) {
-    case 'completed':
-      return 'success'
-    case 'running':
-    case 'waiting_human':
-      return 'info'
-    case 'waiting_conflict':
-    case 'result_unknown':
-    case 'rolling_back':
-      return 'warning'
-    case 'failed':
-      return 'danger'
-    default:
-      return 'neutral'
-  }
-}
-
-function nodeStatusTone(status: string): TagTone {
-  switch (status) {
-    case 'completed':
-      return 'success'
-    case 'running':
-    case 'waiting_human':
-      return 'info'
-    case 'waiting_conflict':
-    case 'result_unknown':
-    case 'compensating':
-      return 'warning'
-    case 'failed':
-      return 'danger'
-    default:
-      return 'neutral'
-  }
-}
+const nodeTones = {
+  pending: 'neutral',
+  running: 'info',
+  waiting: 'warning',
+  applied: 'success',
+  skipped: 'neutral',
+  compensating: 'info',
+  compensated: 'neutral',
+  conflict: 'warning',
+  failed: 'danger',
+  blocked: 'danger',
+  unconfirmed: 'warning',
+} satisfies Record<W.WorkflowNodeState['status'], TagTone>
 
 /**
  * Reuse the native branch glyph for business workflow navigation.
@@ -111,7 +91,7 @@ export function WorkflowPage(props: Props) {
     if (locatedReview.kind === 'workspace') {
       const workspace = data.workspaces.find(value => value.id === locatedReview.id)
       if (!workspace) return
-      actions.workspace(workspace)
+      actions.workspace(withReviewDefaults(workspace, data.plans.find(p => p.id === workspace.planId)))
       setDialog({ kind: 'workspace', id: workspace.id })
     } else if (locatedReview.kind === 'ticket') {
       const ticket = data.tickets.find(value => value.id === locatedReview.id)
@@ -158,7 +138,7 @@ export function WorkflowPage(props: Props) {
     dialog?.kind === 'composition' ? data?.compositions.find(value => value.id === dialog.id) : undefined
   const time = (value: string): string => new Date(value).toLocaleString(language)
   const openWorkspace = (workspace: W.WorkflowWorkspace): void => {
-    actions.workspace(workspace)
+    actions.workspace(withReviewDefaults(workspace, data?.plans.find(p => p.id === workspace.planId)))
     setDialog({ kind: 'workspace', id: workspace.id })
   }
   const openAssociation = (association: W.WorkflowAssociation | null): void => {
@@ -233,10 +213,10 @@ export function WorkflowPage(props: Props) {
     }
   }
   return (
-    <section ref={container} className={css.page} aria-label={t('title')}>
+    <AccentSurface ref={container} className={css.page} accent="indigo" aria-label={t('title')}>
       {!(editing && data) && props.renderSlot('trueNorth.workflow.header', { active: 'workflows' })}
       <div className={css.pageScroll}>
-        <div className={clsx(css.pageContent, editing && data && css.pageContentWide)}>
+        <div className={css.pageContent}>
           {data && resource.failure && (
             <div className={css.bannerNotice}>
               <InlineNotice
@@ -535,7 +515,7 @@ export function WorkflowPage(props: Props) {
                                 <div className={css.rowInfo}>
                                   <div className={css.rowTitleLine}>
                                     <h3>{planTitle(plan)}</h3>
-                                    <Tag tone={planStatusTone(plan.status)}>{t(`status.${plan.status}`)}</Tag>
+                                    <PlanStatus status={plan.status} t={t} />
                                   </div>
                                   <div className={css.meta}>
                                     <span>{time(plan.startedAt)}</span>
@@ -714,7 +694,7 @@ export function WorkflowPage(props: Props) {
         >
           <div className={css.form}>
             <div className={css.meta}>
-              <Tag tone={planStatusTone(inspectedPlan.status)}>{t(`status.${inspectedPlan.status}`)}</Tag>
+              <PlanStatus status={inspectedPlan.status} t={t} />
               <span>{time(inspectedPlan.startedAt)}</span>
             </div>
             {inspectedPlan.origin.kind === 'schedule' && (
@@ -757,7 +737,7 @@ export function WorkflowPage(props: Props) {
                     <div className={css.rowInfo}>
                       <div className={css.rowTitleLine}>
                         <h3>{nodeTitle(inspectedPlan, value)}</h3>
-                        <Tag tone={nodeStatusTone(value.status)}>{t(`node.${value.status}`)}</Tag>
+                        <Tag tone={nodeTones[value.status]}>{t(`node.${value.status}`)}</Tag>
                       </div>
                       {value.sourceProblem && (
                         <div className={css.scheduleNotice}>
@@ -835,6 +815,6 @@ export function WorkflowPage(props: Props) {
           </div>
         </Modal>
       )}
-    </section>
+    </AccentSurface>
   )
 }

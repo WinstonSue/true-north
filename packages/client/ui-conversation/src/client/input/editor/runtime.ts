@@ -68,6 +68,14 @@ export const DRAFT_SUBMITTED_TAG = 'dsh-draft-submitted'
 
 /** One model-owned editor; registration and disposal remain with its model. */
 export class DraftEditorRuntime {
+  /** Strip reserved chip markers before tracking prompt offsets.
+   * @param text - prompt supplied by a launcher.
+   * @returns editable prompt text.
+   */
+  static cleanPrompt(text: string): string {
+    return text.replace(REFERENCE_PLACEHOLDER_RE, '')
+  }
+
   /** The editor bound by the Composer's contenteditable host. */
   readonly editor: LexicalEditor
   private projected: EditorProjection = {
@@ -214,7 +222,7 @@ export class DraftEditorRuntime {
    * @param text - plain text to add.
    */
   appendDraft(text: string): void {
-    const clean = text.replace(REFERENCE_PLACEHOLDER_RE, '')
+    const clean = DraftEditorRuntime.cleanPrompt(text)
     if (clean === '') return
     if (this.projection.clipboardText === '' && this.projection.occurrences.length === 0) {
       this.setDraft(clean)

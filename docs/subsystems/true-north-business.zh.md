@@ -159,6 +159,173 @@ interface BusinessKind<Input> {
 }
 ```
 
+### `BusinessBackupSummary`
+
+```ts type-equiv
+/** Summary of one verified local backup stored under the product data directory. */
+interface BusinessBackupSummary {
+  name: string
+  createdAt: string
+  databases: string[]
+  fileCount: number
+  totalBytes: number
+}
+```
+
+### `BusinessMaintenanceOverview`
+
+```ts type-equiv
+/** Current local storage maintenance state and recent verified backups. */
+interface BusinessMaintenanceOverview {
+  available: boolean
+  lastRunAt: string | null
+  lastError: string | null
+  lastDeleted: number | null
+  backups: BusinessBackupSummary[]
+}
+```
+
+### `BusinessMaintenancePruneResult`
+
+```ts type-equiv
+/** Result of an explicitly triggered bounded history-retention pass. */
+type BusinessMaintenancePruneResult =
+  | { status: 'ok'; totalDeleted: number; scannedDatabases: string[]; deletedByTable: Record<string, number> }
+  | { status: 'unavailable'; reason: 'not-configured' | 'closed' | 'access-denied' }
+```
+
+### `BusinessMaintenanceBackupResult`
+
+```ts type-equiv
+/** Result of an explicitly triggered verified local backup. */
+type BusinessMaintenanceBackupResult =
+  | { status: 'ok'; backup: BusinessBackupSummary }
+  | { status: 'unavailable'; reason: 'not-configured' | 'closed' | 'access-denied' }
+```
+
+### `BusinessMaintenancePort`
+
+```ts type-equiv
+/** Host-side storage maintenance port bridged to the Settings UI through {@link TrueNorthBusiness}. */
+interface BusinessMaintenancePort {
+  status(): {
+    readonly lastSummary: {
+      readonly scannedDatabases: readonly string[]
+      readonly deletedByTable: Readonly<Record<string, number>>
+      readonly totalDeleted: number
+    } | null
+    readonly lastRunAt: string | null
+    readonly lastError: string | null
+  }
+  pruneNow(): Promise<{
+    readonly scannedDatabases: readonly string[]
+    readonly deletedByTable: Readonly<Record<string, number>>
+    readonly totalDeleted: number
+  }>
+  createManagedBackup(): Promise<{
+    readonly name: string
+    readonly createdAt: string
+    readonly databases: readonly string[]
+    readonly fileCount: number
+    readonly totalBytes: number
+  }>
+  listManagedBackups(limit?: number): Promise<{
+    readonly name: string
+    readonly createdAt: string
+    readonly databases: readonly string[]
+    readonly fileCount: number
+    readonly totalBytes: number
+  }[]>
+}
+```
+
+### `MaintenanceStatus`
+
+```ts type-equiv
+/** Observable state of the latest retention pass. */
+interface MaintenanceStatus {
+  readonly lastSummary: PruneRetentionSummary | null
+  readonly lastRunAt: string | null
+  readonly lastError: string | null
+}
+```
+
+### `ManagedBackupSummary`
+
+```ts type-equiv
+/** Summary of one verified local backup stored under `<dataDir>/backups/`. */
+interface ManagedBackupSummary {
+  readonly name: string
+  readonly createdAt: string
+  readonly databases: readonly string[]
+  readonly fileCount: number
+  readonly totalBytes: number
+}
+```
+
+### `PruneRetentionOptions`
+
+```ts type-equiv
+/** Retention caps controlling which historical rows are pruned. */
+interface PruneRetentionOptions {
+  /** Maximum idempotency receipts retained per receipt table (newest by rowid). Defaults to `5000`. */
+  readonly maxReceiptsPerTable?: number
+  /** Maximum terminal (`sent` / `failed`) delivery jobs retained. Defaults to `2000`. */
+  readonly maxTerminalDeliveryJobs?: number
+  /** Maximum already-delivered `growth_notification` rows retained. Defaults to `1000`. */
+  readonly maxDeliveredGrowthNotifications?: number
+  /** Run `PRAGMA wal_checkpoint(TRUNCATE)` after pruning rows. Defaults to `false`. */
+  readonly checkpoint?: boolean
+}
+```
+
+### `PruneRetentionSummary`
+
+```ts type-equiv
+/** Per-table deletion counts reported by {@link pruneTrueNorthHistory}. */
+interface PruneRetentionSummary {
+  readonly scannedDatabases: readonly string[]
+  readonly deletedByTable: Readonly<Record<string, number>>
+  readonly totalDeleted: number
+}
+```
+
+### `BackupFileEntry`
+
+```ts type-equiv
+/** One backed-up file entry recorded in the backup manifest. */
+interface BackupFileEntry {
+  readonly path: string
+  readonly kind: 'sqlite' | 'document' | 'key'
+  readonly bytes: number
+  readonly sha256: string
+}
+```
+
+### `TrueNorthBackupManifest`
+
+```ts type-equiv
+/** Manifest stored alongside a True North backup directory for integrity verification. */
+interface TrueNorthBackupManifest {
+  readonly version: 1
+  readonly createdAt: string
+  readonly databases: readonly string[]
+  readonly files: readonly BackupFileEntry[]
+}
+```
+
+### `BackupOptions`
+
+```ts type-equiv
+/** Options controlling what is captured into a backup directory. */
+interface BackupOptions {
+  /** Include `.accounts.key` so encrypted recovery hints remain readable after restore. Defaults to `true`. */
+  readonly includeAccountKey?: boolean
+  /** Include the `documents/` captured-article and media tree. Defaults to `true`. */
+  readonly includeDocuments?: boolean
+}
+```
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -243,9 +410,79 @@ view(session: Session): BusinessView
  * @returns the dismissal or a conflict retaining the current suggestion.
  */
 @Remote dismiss(agent: Agent, ref: BusinessProposalRef): Promise<BusinessActionResult>
+
+/**
+ * Register the host storage maintenance port exposed to the Settings UI.
+ * @param port - Lifecycle-owned retention and local backup provider.
+ * @returns disposer detaching the port on plugin unload.
+ */
+registerMaintenance(port: BusinessMaintenancePort): () => void
+
+/**
+ * Read the current storage maintenance status and recent verified local backups.
+ * @returns maintenance availability, last run metadata, and backup summaries.
+ */
+@Remote async maintenanceOverview(): Promise<BusinessMaintenanceOverview>
+
+/**
+ * Trigger one bounded history-retention pass over local True North SQLite stores.
+ * @returns per-table deletion counts or an explicit unavailable reason.
+ */
+@Remote pruneStorage(): Promise<BusinessMaintenancePruneResult>
+
+/**
+ * Create and SHA-256-verify a timestamped local backup inside the product's managed backups folder.
+ * @returns verified backup summary or an explicit unavailable reason.
+ */
+@Remote createLocalBackup(): Promise<BusinessMaintenanceBackupResult>
 ```
 
 Types: [Agent](core.zh.md) · [Session](session.zh.md) · [ToolRunContext](tools.zh.md)
 
 Source: [`packages/true-north/true-north-business/src/index.ts`](../../packages/true-north/true-north-business/src/index.ts)
+
+<a id="ctxtruenorthmaintenance--truenorthmaintenance"></a>
+
+### `ctx.trueNorthMaintenance` — `TrueNorthMaintenance`
+
+Cordis service that schedules bounded history pruning and coordinates online SQLite backups against Context.trueNorthSqliteLock.
+
+```ts cordis-catalog
+/**
+ * Read the most recent retention summary, timestamp, and error diagnostic.
+ * @returns snapshot of the latest maintenance status.
+ */
+status(): MaintenanceStatus
+
+/**
+ * Execute one bounded retention pass immediately under the shared SQLite write lock.
+ * @param overrides - Optional per-call overrides for retention caps or WAL checkpointing.
+ * @returns per-table deletion counts and total rows pruned.
+ */
+pruneNow(overrides?: PruneRetentionOptions): Promise<PruneRetentionSummary>
+
+/**
+ * Create a consistent online backup under the shared SQLite locks for accounts and business stores.
+ * @param destinationDir - Absolute path to a fresh backup output directory.
+ * @param options - Optional flags controlling account key and documents inclusion.
+ * @returns written backup manifest with SHA-256 digests.
+ */
+createBackup(destinationDir: string, options?: BackupOptions): Promise<TrueNorthBackupManifest>
+
+/**
+ * Create and SHA-256-verify a timestamped backup inside `<dataDir>/backups/` without accepting arbitrary paths.
+ * @param options - Optional flags controlling account key and documents inclusion.
+ * @returns verified summary of the newly created local backup.
+ */
+createManagedBackup(options?: BackupOptions): Promise<ManagedBackupSummary>
+
+/**
+ * List verified manifest summaries of local backups stored under `<dataDir>/backups/`.
+ * @param limit - Maximum recent backups to return. Defaults to `20`.
+ * @returns newest-first managed backup summaries.
+ */
+async listManagedBackups(limit: number = 20): Promise<ManagedBackupSummary[]>
+```
+
+Source: [`packages/true-north/true-north-app/src/maintenance.ts`](../../packages/true-north/true-north-app/src/maintenance.ts)
 <!-- END GENERATED cordis-surface -->

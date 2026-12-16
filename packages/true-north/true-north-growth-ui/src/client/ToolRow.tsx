@@ -27,9 +27,13 @@ export function GrowthToolRow(props: ToolCallViewProps & PropsLocale<'trueNorthG
           ? 'toolSearch'
           : name.startsWith('get_')
             ? 'toolRead'
-            : name === 'suggest_todo'
-              ? 'toolTodo'
-              : 'toolDecompose',
+            : name === 'suggest_growth_goal'
+              ? 'toolGoal'
+              : name === 'suggest_habit'
+                ? 'toolHabit'
+                : name === 'suggest_todo'
+                  ? 'toolTodo'
+                  : 'toolDecompose',
       )}
       icon={<IconGoalOutlineRegular size={14} />}
       running={running}

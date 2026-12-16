@@ -1,4 +1,5 @@
 .page {
+  container: schedule / inline-size;
   display: flex;
   width: 100%;
   height: 100%;
@@ -19,10 +20,6 @@
   min-height: 0;
 }
 
-/* The mock's `.page-scroll` with `.automation-content` inside it: the content
-   column takes the whole scroll viewport so the mock's centered 960px column
-   reaches the scrollbar, while the heading, the filters, the search field, the
-   catalog notices, and the rows scroll as one region. */
 .pageScroll {
   flex: 1;
   min-height: 0;
@@ -34,21 +31,13 @@
   --dsh-scrollbar-thumb-border: 2px;
 }
 
-/* Matches the Plugins page's 960px column and responsive inline insets. */
 .pageContent {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px clamp(20px, 4vw, 40px) 48px;
+  container-type: inline-size;
+  padding: 20px var(--dsh-page-gutter) 48px;
 }
 
 :global([data-platform='darwin']) .listPane:not(:has([data-panel-header])) .pageContent {
   padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
-}
-
-@media (max-width: 767px) {
-  .pageContent {
-    padding-inline: 20px;
-  }
 }
 
 /* Page title and creation actions. */
@@ -324,6 +313,24 @@
   overflow-wrap: anywhere;
 }
 
+@container (min-width: 820px) {
+  .rowContent {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 16px;
+    align-items: baseline;
+  }
+
+  .rowTitle {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rowSummary {
+    margin-top: 0;
+  }
+}
+
 .metadata {
   color: inherit;
   font-size: 13px;
@@ -338,6 +345,11 @@
 
 .selectedRow {
   background: var(--dsw-alias-interactive-bg-hover);
+}
+
+[data-dsw-accent] .row.selectedRow {
+  background: var(--dsw-alias-accent-fill);
+  box-shadow: inset 3px 0 var(--dsw-alias-accent);
 }
 
 /* An ended task reads dimmer as a whole row — its status word is gone, so the
@@ -469,7 +481,7 @@
   --detail-gutter: 24px;
   position: relative;
   display: flex;
-  flex: 0 0 47%;
+  flex: 0 0 clamp(360px, 42%, 560px);
   flex-direction: column;
   min-width: 0;
   min-height: 0;
@@ -486,6 +498,7 @@
 
 /* The task tab is the whole pane, so its detail owns the pane's height. */
 .tabBody {
+  container: schedule / inline-size;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -1350,13 +1363,13 @@
 
 /* The mock's `.automation-detail` gutter steps: 24px by default, 20px from the
    `1100px` breakpoint down, and 16px at the narrowest one. */
-@media (max-width: 1100px) {
+@container schedule (max-width: 1100px) {
   .detail {
     --detail-gutter: 20px;
   }
 }
 
-@media (max-width: 760px) {
+@container schedule (max-width: 760px) {
   .hasDetails .listPane {
     display: none;
   }
@@ -1375,7 +1388,7 @@
   }
 }
 
-@media (max-width: 400px) {
+@container schedule (max-width: 400px) {
   .detail {
     --detail-gutter: 16px;
   }

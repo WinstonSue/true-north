@@ -20,7 +20,7 @@
 | 工具包 | 模型可见名称 | 依赖 | 写入／影响 | 随产品发布的别名 | 部署说明 |
 | --- | --- | --- | --- | --- | --- |
 | `@deepseek-ai/dsh-true-north-expense-agent` | `read_expenses`, `suggest_transaction` | `ctx.tools`, `ctx.trueNorthExpense`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 建议需要用户明确确认后才会修改收支记录。读取结果在完整响应的 UTF-8 字节限制内提供分页信息和被省略记录的标识。 |
-| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
+| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_growth_goal`, `suggest_habit`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
 | `@deepseek-ai/dsh-true-north-inventory-agent` | `read_inventory`, `suggest_item`, `suggest_movement` | `ctx.tools`, `ctx.trueNorthInventory`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 建议需要用户明确确认后才会修改库存。读取结果在完整响应的 UTF-8 字节限制内提供分页信息和被省略记录的标识。 |
 | `@deepseek-ai/dsh-true-north-library-agent` | `read_library`, `suggest_bookmark` | `ctx.tools`, `ctx.trueNorthLibrary`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
 | `@deepseek-ai/dsh-true-north-travel-agent` | `read_travel`, `suggest_trip` | `ctx.tools`, `ctx.trueNorthTravel`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
@@ -205,7 +205,7 @@
 
 ### `decompose_goal`
 
-准备多条可独立编辑的目标拆解建议供用户审阅。读取目标后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
+准备一条或多条可独立编辑的目标拆解建议。优先使用可直接执行、暂停和继续的任务，并在理由中说明完成标准。仅将一次性事务或特定时机的提醒列为待办，避免重复安排同一工作或为每次执行生成待办。读取目标后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
 
 ```json
 {
@@ -275,7 +275,7 @@
 
 ### `decompose_task`
 
-准备多条可独立编辑的任务拆解建议供用户审阅。读取任务后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
+准备一条或多条可独立编辑的任务拆解建议。优先使用可直接执行、暂停和继续的任务，并在理由中说明完成标准。仅将一次性事务或特定时机的提醒列为待办，避免重复安排同一工作或为每次执行生成待办。读取任务后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
 
 ```json
 {
@@ -444,6 +444,139 @@
       "description": "Records from 1 to 8; defaults to 8."
     }
   }
+}
+```
+
+来源：[`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
+### `suggest_growth_goal`
+
+提出个人成长目标供审阅。独立目标使用愿景类型，成果目标需要通过 search_goals 找到已有父目标。不要更改对话目标。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "importance": {
+      "type": "integer",
+      "description": "1 to 5, default 3."
+    },
+    "difficulty": {
+      "type": "integer",
+      "description": "1 to 5, default 2."
+    },
+    "goalType": {
+      "type": "string",
+      "description": "Defaults to vision.",
+      "enum": [
+        "vision",
+        "result"
+      ]
+    },
+    "parentId": {
+      "type": "string",
+      "description": "Existing Growth goal ID only for a requested parent."
+    },
+    "startAt": {
+      "type": "string",
+      "description": "Optional ISO 8601 start with timezone offset."
+    },
+    "endAt": {
+      "type": "string",
+      "description": "Optional ISO 8601 end with timezone offset."
+    }
+  },
+  "required": [
+    "title"
+  ]
+}
+```
+
+来源：[`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
+### `suggest_habit`
+
+提出习惯和打卡周期供审阅。缺少频率时先询问用户。仅在用户要求关联目标时使用 search_goals。确认后生成首次打卡待办。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "importance": {
+      "type": "integer",
+      "description": "1 to 5, default 3."
+    },
+    "difficulty": {
+      "type": "integer",
+      "description": "1 to 5, default 2."
+    },
+    "goalIds": {
+      "type": "array",
+      "description": "Existing active Growth goal IDs.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reminderTimes": {
+      "type": "array",
+      "description": "Local HH:mm times. Omit for defaults, [] disables reminders.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "repeatStartDate": {
+      "type": "string",
+      "description": "First eligible local date YYYY-MM-DD."
+    },
+    "repeatMode": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekdays",
+        "weekend",
+        "workdays",
+        "restDay",
+        "weekly",
+        "monthly",
+        "yearly",
+        "custom"
+      ]
+    },
+    "repeatConfig": {
+      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+    },
+    "repeatTimes": {
+      "type": "integer",
+      "description": "Stop after this many check-ins. Exclusive with repeatEndDate."
+    },
+    "repeatEndDate": {
+      "type": "string",
+      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing habits."
+    }
+  },
+  "required": [
+    "title",
+    "repeatStartDate",
+    "repeatMode"
+  ]
 }
 ```
 

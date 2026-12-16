@@ -30,6 +30,7 @@ import { createGrowthUiStore, type GrowthRequest } from './store.ts'
 import { GrowthPage, GrowthIcon } from './Page.tsx'
 import { growthRecordFacts } from './RecordFacts.tsx'
 import { GrowthTimerOverlay } from './Timer.tsx'
+import { CreationSuggestionEditor } from './CreationSuggestionEditor.tsx'
 import { TodoSuggestionEditor, DecompositionSuggestionEditor } from './SuggestionEditor.tsx'
 import {
   DecompositionEntries,
@@ -236,8 +237,13 @@ export function apply(ctx: Context): void {
           },
           prepareCreation: (kind) => {
             ctx.uiWorkspace.startSession(undefined, {
-              prompt: t(kind === 'task' ? 'createTaskPrompt' : 'createTodoPrompt'),
-              whenDraftExists: 'append',
+              prompt: t(({
+                goal: 'createGoalPrompt',
+                habit: 'createHabitPrompt',
+                task: 'createTaskPrompt',
+                todo: 'createTodoPrompt',
+              } as const)[kind]),
+              whenDraftExists: { replacePrompt: 'growth.create' },
             })
           },
           prepareDecomposition: (kind, id, name) => {
@@ -256,8 +262,6 @@ export function apply(ctx: Context): void {
     )
     yield ctx.trueNorthPlugins.register({ panelId, order: 10,
       title: () => t('title'), description: () => t('description') }, GrowthIcon)
-    yield ctx.slots.inject('sidebar.panellist', () =>
-      ctx.slots.register({ name: 'sidebar.panellist', id: panelId, order: 6, locale: 'trueNorthGrowth', label: () => t('title') }, GrowthIcon))
     const read = async (target: TrueNorthEntityTarget, signal: AbortSignal) => {
       const collection = collections.find(collection => collection === target.collection)
       if (!collection) return null
@@ -324,6 +328,17 @@ export function apply(ctx: Context): void {
     ),
   )
   ctx.slots.inject('business.suggestion.editor', function* () {
+    for (const key of ['growth.create-goal', 'growth.create-habit']) {
+      yield ctx.slots.register(
+        {
+          name: 'business.suggestion.editor',
+          key,
+          locale: 'trueNorthGrowth',
+          inject: () => ({ workflowLabel: workflow.label }),
+        },
+        CreationSuggestionEditor,
+      )
+    }
     yield ctx.slots.register(
       {
         name: 'business.suggestion.editor',
@@ -413,6 +428,8 @@ export function apply(ctx: Context): void {
       'decompose_goal',
       'decompose_task',
       'suggest_todo',
+      'suggest_growth_goal',
+      'suggest_habit',
     ])
       yield ctx.slots.register({ name: 'tool.call.toolview', key, locale: 'trueNorthGrowth' }, GrowthToolRow)
   })

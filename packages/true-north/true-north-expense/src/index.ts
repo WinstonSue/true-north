@@ -1,7 +1,9 @@
 /** Native personal ledger with atomic commands, budget windows and reviewed imports. */
+import { assetBook, assetSql, journalSql, writeAsset } from './assets.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
 import { chmod, mkdir, open } from 'node:fs/promises'
+import { DatabaseSync } from 'node:sqlite'
 import { dirname, isAbsolute } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
@@ -20,10 +22,13 @@ import {
 import type { ReceiptRow, TransactionRow } from './database.ts'
 import { budgetSpent, statementMonthOf } from './calendar.ts'
 import { validateBudgetDates } from './calendar.ts'
-import { currencyTotals, normalizeCurrency, validateAmount } from './money.ts'
+import { spendingBreakdown, currencyDigits, currencyTotals, normalizeCurrency, validateAmount } from './money.ts'
 import { ExpenseInputError, validateCategory } from './validation.ts'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { BillPreviews } from './bill-previews.ts'
+import { resolveAccounts, commitAccounts } from './bill-accounts.ts'
+import { activeRules, classifyBill } from './bill-rules.ts'
+import { readRules, writeRules, rulesSql, checkRule, facts, restoreFacts } from './rule-store.ts'
 import { parseBill } from './bill-parser.ts'
 import { filterTransactions } from './query.ts'
 import { categoryTypes } from './categories.ts'
@@ -32,6 +37,8 @@ import type {} from '@deepseek-ai/dsh-true-north-notifications'
 import { MonthNotificationDelivery } from './month-notifications.ts'
 import type {
   BillPreviewRequest,
+  BillRow,
+  FundId,
   BillPreview,
   BillSource,
   BudgetId,
@@ -85,7 +92,12 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 declare module '@deepseek-ai/dsh-typert-protocol' {
-  interface RemoteErrorDetailsMap { /** A monthly inbox presentation remains pending after delivery uncertainty. */ 'expense/notification-delivery': Record<string, never> }
+  interface RemoteErrorDetailsMap {
+    /** A monthly inbox presentation remains pending after delivery uncertainty. */ 'expense/notification-delivery': Record<
+      string,
+      never
+    >
+  }
 }
 
 function commandHash(command: ExpenseCommand): string {
@@ -123,6 +135,8 @@ function conflict(expectedRevision: number, actualRevision: number): ExpenseFail
 function transactionValue(row: TransactionRow): ExpenseTransaction {
   return {
     id: row.id,
+    ...(row.refundOf ? { refundOf: row.refundOf } : {}),
+    ...(row.accountId ? { accountId: row.accountId } : {}),
     type: row.type,
     amount: row.amount,
     currency: row.currency,
@@ -198,12 +212,14 @@ export class TrueNorthExpense extends TypertRemoteService {
     return lock ? lock.serialize(this.config.databasePath, work) : work()
   }
 
-  /** Initialize only the fresh schema; unsupported generations stop startup. */
+  /** Verify a private backup before upgrading existing ledgers. Reject newer generations. */
   async [Service.init](): Promise<void> {
     try {
       await this.withDbLock(async () => {
         await mkdir(dirname(this.config.databasePath), { recursive: true, mode: 0o700 })
-        await open(this.config.databasePath, 'wx', 0o600).then(h => h.close()).catch(() => undefined)
+        await open(this.config.databasePath, 'wx', 0o600)
+          .then(h => h.close())
+          .catch(() => undefined)
         if (process.platform !== 'win32') await chmod(this.config.databasePath, 0o600).catch(() => undefined)
         await this.database.initialize()
         await this.database.query('PRAGMA busy_timeout = 5000')
@@ -223,16 +239,48 @@ export class TrueNorthExpense extends TypertRemoteService {
           shared = metaRows.some(row => row.domain !== 'expense')
           if (shared) version = metaRows.find(row => row.domain === 'expense')?.version ?? 0
         }
-        if (version === 2) return
-        if (version !== 0 && version !== 1)
+        if (version === 7) return
+        if (
+          version !== 0 &&
+          version !== 1 &&
+          version !== 2 &&
+          version !== 3 &&
+          version !== 4 &&
+          version !== 5 &&
+          version !== 6
+        )
           throw new RemoteError('expense/schema-version', 'Expense database uses an unsupported schema version', {})
+        if (version !== 0) {
+          const file = this.config.databasePath + '.before-assets-' + randomUUID() + '.sqlite'
+          await (await open(file, 'wx', 0o600)).close()
+          await this.database.query('VACUUM INTO ?', [file])
+          const backup = new DatabaseSync(file, { readOnly: true })
+          try {
+            if (backup.prepare('PRAGMA quick_check').get()?.quick_check !== 'ok')
+              throw new RemoteError('expense/storage', 'Ledger backup integrity check failed', {})
+          } finally {
+            backup.close()
+          }
+        }
         await this.database.transaction(async (manager) => {
           await manager.query(
             'CREATE TABLE IF NOT EXISTS true_north_domain_meta (domain TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)',
           )
-          for (const sql of version === 0 ? EXPENSE_SCHEMA_SQL : EXPENSE_EVENT_SCHEMA_SQL) await manager.query(sql)
-          await manager.query("INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('expense', 2)")
-          if (!shared) await manager.query('PRAGMA user_version = 2')
+          if (version === 0 || version === 1) {
+            for (const sql of version === 0 ? EXPENSE_SCHEMA_SQL : EXPENSE_EVENT_SCHEMA_SQL) await manager.query(sql)
+          }
+          if (version < 3) for (const sql of assetSql) await manager.query(sql)
+          if (version < 4) for (const sql of journalSql) await manager.query(sql)
+          if (version < 5) for (const sql of rulesSql) await manager.query(sql)
+          if (version < 6)
+            await manager.query(
+              "ALTER TABLE expense_fund ADD COLUMN credit INTEGER NOT NULL DEFAULT 0 CHECK(credit=0 OR (credit=1 AND kind='custom'))",
+            )
+          await manager.query(
+            "ALTER TABLE expense_fund ADD COLUMN investment INTEGER NOT NULL DEFAULT 0 CHECK(investment=0 OR (investment=1 AND kind='custom' AND credit=0))",
+          )
+          await manager.query("INSERT OR REPLACE INTO true_north_domain_meta (domain, version) VALUES ('expense', 7)")
+          if (!shared) await manager.query('PRAGMA user_version = 7')
         })
       })
       this.startMonthNotifications()
@@ -246,16 +294,43 @@ export class TrueNorthExpense extends TypertRemoteService {
     this.ctx.inject(['trueNorthNotifications'], (scope) => {
       const inbox = scope.trueNorthNotifications
       scope.effect(() => {
-        const delivery = new MonthNotificationDelivery({ now: () => new Date(),
-          totals: month => this.run(async () => {
-            const start = new Date(`${month}-01T00:00:00+08:00`), end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 1) - 8 * 3600000)
-            const rows = await this.database.getRepository(transactionSchema).createQueryBuilder('t').where('t.transactionDateTime >= :start AND t.transactionDateTime < :end', { start, end }).getMany()
-            return currencyTotals(rows)
-          }), upsert: input => inbox.upsert(input),
-          report: (error) => { scope.logger.error(new RemoteError('expense/notification-delivery', 'The monthly statement could not reach the inbox; its unchanged delivery will retry.', {}, { cause: error })) },
-        }, this.config.statementIntervalMs, this.config.statementDebounceMs, this.config.notificationRetryDelayMs)
-        const stop = this.observeChanges(() => { delivery.notify() })
-        return async () => { stop(); await delivery.close() }
+        const delivery = new MonthNotificationDelivery(
+          {
+            now: () => new Date(),
+            totals: month =>
+              this.run(async () => {
+                const start = new Date(`${month}-01T00:00:00+08:00`),
+                  end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 1) - 8 * 3600000)
+                const rows = await this.database
+                  .getRepository(transactionSchema)
+                  .createQueryBuilder('t')
+                  .where('t.transactionDateTime >= :start AND t.transactionDateTime < :end', { start, end })
+                  .getMany()
+                return currencyTotals(rows.filter(r => r.transactionDateTime.getTime() <= Date.now()))
+              }),
+            upsert: input => inbox.upsert(input),
+            report: (error) => {
+              scope.logger.error(
+                new RemoteError(
+                  'expense/notification-delivery',
+                  'The monthly statement could not reach the inbox; its unchanged delivery will retry.',
+                  {},
+                  { cause: error },
+                ),
+              )
+            },
+          },
+          this.config.statementIntervalMs,
+          this.config.statementDebounceMs,
+          this.config.notificationRetryDelayMs,
+        )
+        const stop = this.observeChanges(() => {
+          delivery.notify()
+        })
+        return async () => {
+          stop()
+          await delivery.close()
+        }
       }, 'Expense monthly inbox delivery')
     })
   }
@@ -332,7 +407,11 @@ export class TrueNorthExpense extends TypertRemoteService {
       const budgetRows = await this.database
         .getRepository(budgetSchema)
         .find({ order: { createdAt: 'DESC', id: 'ASC' } })
-      const allTransactions = transactionRows.map(transactionValue)
+      const now = Date.now()
+      const allTransactions = transactionRows
+        .filter(r => r.transactionDateTime.getTime() <= now)
+        .map(transactionValue)
+      const book = await assetBook(this.database.manager, transactionRows)
       let transactions: ExpenseTransaction[]
       let currency: string | null | undefined
       try {
@@ -349,6 +428,13 @@ export class TrueNorthExpense extends TypertRemoteService {
       for (const row of budgetRows) categories.set(`expense:${row.category}`, { id: row.category, type: 'expense' })
       return {
         transactions,
+        rules: await readRules(this.database.manager),
+        breakdown: spendingBreakdown(transactions),
+        assets: {
+          ...book,
+          journal: allTransactions.filter(r => r.accountId),
+          currentMonth: currencyTotals(filterTransactions(allTransactions, { period: 'monthly' })),
+        },
         totals: currencyTotals(transactions),
         statementMonth: statementMonthOf(),
         budgets: budgetRows
@@ -366,8 +452,8 @@ export class TrueNorthExpense extends TypertRemoteService {
         },
         options: {
           categories: [...categories.values()],
-          currencies: [...new Set([...allTransactions, ...budgetRows].map(row => row.currency))].sort((a, b) =>
-            (a ?? '').localeCompare(b ?? ''),
+          currencies: [...new Set([...allTransactions, ...budgetRows, ...book.funds].map(row => row.currency))].sort(
+            (a, b) => (a ?? '').localeCompare(b ?? ''),
           ),
           tags: [...new Set(allTransactions.flatMap(row => row.tags))].sort(),
         },
@@ -403,26 +489,143 @@ export class TrueNorthExpense extends TypertRemoteService {
   @Remote
   async previewBill(input: BillPreviewRequest): Promise<BillPreview> {
     return this.run(async () => {
-      if (!input.data.length || input.data.length > Math.ceil(this.config.maxImportFileBytes / 3) * 4)
-        throw new RemoteError('expense/import', 'Bill upload exceeds the file limit', { reason: 'size' })
-      const bytes = Buffer.from(input.data, 'base64')
-      if (bytes.toString('base64') !== input.data)
-        throw new RemoteError('expense/import', 'Bill upload is not canonical base64', { reason: 'content' })
-      const rows = await parseBill(
-        { source: input.source, fileName: input.fileName, bytes },
-        {
-          maxFileBytes: this.config.maxImportFileBytes,
-          maxRows: this.config.maxImportRows,
-          maxRecordSize: this.config.maxImportRecordSize,
-        },
-      )
-      return this.previews.create(
+      if (!['alipay', 'wechat'].includes(input.source))
+        throw new RemoteError('expense/import', 'Unsupported source', { reason: 'source' })
+      const stored = await this.database.getRepository(transactionSchema).find()
+      const known = new Map(stored.flatMap(r => (r.importKey ? [[r.importKey, transactionValue(r)] as const] : [])))
+      const signatures = new Map<string, number>()
+      for (const r of stored) {
+        const key = [r.currency, r.amount, r.transactionDateTime.toISOString(), r.type].join('|')
+        signatures.set(key, (signatures.get(key) ?? 0) + 1)
+      }
+      const settings = await readRules(this.database.manager)
+      const candidate = input.trial ?? input.temporary
+      if (candidate) {
+        try {
+          checkRule(candidate)
+        } catch (error) {
+          if (error instanceof ExpenseInputError)
+            throw new RemoteError('expense/import', 'Invalid statement rule', { reason: 'content' }, { cause: error })
+          throw error
+        }
+        settings.edits = settings.edits.filter(r => r.id !== candidate.id).concat(candidate)
+      }
+      let rows: BillRow[]
+      if (input.history === 'scan') {
+        rows = stored
+          .filter((r): r is typeof r & { importKey: string } =>
+            r.source === input.source && !!r.importKey && !r.refundOf)
+          .map(r => ({
+            rowId: brandString<BillRow['rowId']>(r.id),
+            externalId: r.importKey.slice(input.source.length + 1),
+            importKey: r.importKey,
+            state: 'review',
+            reason: 'missingEndpoint',
+            counterparty: '',
+            originalType: r.type,
+            status: '',
+            transaction: transactionValue(r),
+            ...(r.accountId ? { accountId: r.accountId } : {}),
+          }))
+        const saved: { import_key: string; facts: string }[] = await this.database.query('SELECT * FROM expense_facts')
+        const index = new Map(saved.map(f => [f.import_key, f.facts]))
+        const enabled = activeRules(settings.edits)
+        for (const row of rows) {
+          const raw = index.get(row.importKey)
+          if (raw) {
+            restoreFacts(row, raw)
+            delete row.accountId
+            classifyBill(row, input.source, enabled)
+          }
+        }
+      } else {
+        if (!input.data.length || input.data.length > Math.ceil(this.config.maxImportFileBytes / 3) * 4)
+          throw new RemoteError('expense/import', 'Bill upload exceeds the file limit', { reason: 'size' })
+        const bytes = Buffer.from(input.data, 'base64')
+        if (bytes.toString('base64') !== input.data)
+          throw new RemoteError('expense/import', 'Invalid base64', { reason: 'content' })
+        rows = await parseBill(
+          { source: input.source, fileName: input.fileName, bytes },
+          {
+            maxFileBytes: this.config.maxImportFileBytes,
+            ...(input.history ? { originalCurrencies: new Map([...known].map(([k, v]) => [k, v.currency])) } : {}),
+            rules: settings.edits,
+            currency: settings.currency,
+            maxRows: this.config.maxImportRows,
+            maxRecordSize: this.config.maxImportRecordSize,
+          },
+        )
+      }
+      if (input.history) {
+        const linked = new Map<string, ExpenseTransaction[]>()
+        for (const tx of known.values())
+          if (tx.refundOf) {
+            const group = linked.get(tx.refundOf) ?? []
+            group.push(tx)
+            linked.set(tx.refundOf, group)
+          }
+        rows = rows.filter((row) => {
+          const old = known.get(row.importKey)
+          if (!old || old.refundOf || row.state === 'invalid' || row.refundOf) return false
+          const day = new Date(Date.parse(old.transactionDateTime) + 28800000).toISOString().slice(0, 10)
+          if (
+            (input.from && day < input.from) ||
+            (input.to && day > input.to) ||
+            (input.fund && input.fund !== old.accountId)
+          )
+            return false
+          row.previous = old
+          const refunds = linked.get(row.importKey)
+          if (refunds) row.linkedRefunds = refunds
+          if (!row.explicitCurrency) row.transaction.currency = old.currency
+
+          if (
+            row.transaction.amount !== old.amount ||
+            row.transaction.transactionDateTime !== old.transactionDateTime
+          ) {
+            row.state = 'invalid'
+            row.reason = 'invalidValue'
+          }
+          if (row.state !== 'ready' || row.internal) {
+            row.transaction.type = old.type
+            row.transaction.category = old.category
+          }
+          row.transaction.tags = [...new Set([...old.tags, ...(row.transaction.tags ?? [])])]
+          return true
+        })
+      }
+      if (rows.length > this.config.maxImportRows)
+        throw new RemoteError('expense/import', 'Too many records', { reason: 'rows' })
+      const book = await assetBook(this.database.manager, stored)
+      const proposed = await resolveAccounts(
+        this.database.manager,
+        rows.some(r => r.transferIfOwned) ? { ...book, journal: stored.map(transactionValue) } : book,
         rows,
-        await this.existingImportKeys(
-          this.database.manager,
-          rows.map(row => row.importKey),
-        ),
         input.source,
+        known,
+      )
+      const selectedRule = input.rule
+      if (selectedRule) rows = rows.filter(r => r.matched?.includes(selectedRule))
+      for (const row of rows) {
+        const tx = row.transaction
+        const count = signatures.get([tx.currency, tx.amount, tx.transactionDateTime, tx.type].join('|')) ?? 0
+        if (!row.destination && count > (row.previous ? 1 : 0)) row.similar = true
+      }
+      const previews = input.trial
+        ? new BillPreviews({ maxPreviews: 1, previewTtlMs: this.config.previewTtlMs })
+        : this.previews
+      return previews.create(
+        rows,
+        input.history
+          ? new Set()
+          : await this.existingImportKeys(
+            this.database.manager,
+            rows.map(r => r.importKey),
+          ),
+        input.source,
+        proposed,
+        !!input.history,
+        settings.revision,
       )
     })
   }
@@ -447,8 +650,30 @@ export class TrueNorthExpense extends TypertRemoteService {
             return existing.inputHash === inputHash
               ? receipt(existing)
               : ({ status: 'rejected', code: 'idempotencyCollision' } as const)
+          const affectsAccounts = ![
+            'saveRules',
+            'createBudget',
+            'updateBudget',
+            'deleteBudget',
+            'assignCurrency',
+            'openFund',
+            'editFund',
+            'reconcile',
+          ].includes(command.kind)
+          const balances = affectsAccounts ? await assetBook(manager) : undefined
           const decision = await this.applyCommand(manager, command, commandId)
           if (decision.status !== 'applied' && decision.status !== 'noop') return decision
+          if (balances) {
+            const original = new Map(balances.funds.map(f => [f.id, f]))
+            const updated = await assetBook(manager)
+            for (const fund of updated.funds) {
+              const old = original.get(fund.id)
+              if (old?.archived && fund.archived && old.balance !== fund.balance)
+                throw new ExpenseInputError('archivedFund')
+              if (fund.kind !== 'credit' && fund.balance < Math.min(old?.balance ?? 0, 0))
+                throw new ExpenseInputError('insufficientFunds')
+            }
+          }
           await repository.save({
             id: commandId,
             inputHash,
@@ -518,13 +743,16 @@ export class TrueNorthExpense extends TypertRemoteService {
     commandId: ExpenseCommandId,
     importKey: string | null = null,
     source: BillSource | null = null,
+    refundOf: string | null = null,
   ): Promise<TransactionRow> {
     const currency = normalizeCurrency(input.currency)
     const amount = validateAmount(input.amount, currency)
     const category = validateCategory(input.category, input.type)
     const date = input.transactionDateTime === undefined ? new Date() : new Date(input.transactionDateTime)
-    if (!Number.isFinite(date.getTime())) throw new ExpenseInputError('invalidDate')
+    if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now()) throw new ExpenseInputError('invalidDate')
+    if (input.accountId != null) await this.checkFund(manager, input.accountId, currency)
     const row = await manager.getRepository(transactionSchema).save({
+      accountId: input.accountId ?? null,
       id: brandString<TransactionId>(randomUUID()),
       type: input.type,
       amount,
@@ -534,11 +762,20 @@ export class TrueNorthExpense extends TypertRemoteService {
       tagsJson: JSON.stringify(input.tags ?? []),
       transactionDateTime: date,
       importKey,
+      refundOf,
       source,
       revision: 1,
     })
     await recordExpenseEvent(manager, commandId, 'transactionBooked', row)
     return row
+  }
+
+  private async checkFund(manager: EntityManager, id: string, currency: string | null): Promise<void> {
+    const rows: { id: string }[] = await manager.query(
+      'SELECT id FROM expense_fund WHERE id=? AND currency=? AND archived=0',
+      [id, currency],
+    )
+    if (!rows.length) throw new ExpenseInputError('invalidSelection')
   }
 
   private async existingImportKeys(manager: EntityManager, keys: string[]): Promise<Set<string>> {
@@ -548,6 +785,17 @@ export class TrueNorthExpense extends TypertRemoteService {
       const rows = await manager
         .getRepository(transactionSchema)
         .find({ where: { importKey: In(keys.slice(offset, offset + 500)) }, withDeleted: true })
+      const batch = keys.slice(offset, offset + 500)
+      const transfers: { key: string }[] = await manager.query(
+        `SELECT import_key AS key FROM expense_move WHERE import_key IN (${batch.map(() => '?').join(',')})`,
+        batch,
+      )
+      for (const move of transfers) result.add(move.key)
+      const linked: { key: string }[] = await manager.query(
+        `SELECT import_key AS key FROM expense_evidence WHERE import_key IN (${batch.map(() => '?').join(',')})`,
+        batch,
+      )
+      for (const item of linked) result.add(item.key)
       for (const row of rows) if (row.importKey) result.add(row.importKey)
     }
     return result
@@ -575,6 +823,14 @@ export class TrueNorthExpense extends TypertRemoteService {
         return { status: 'notFound', collection: input.kind === 'transaction' ? 'transactions' : 'budgets', id: ref.id }
       const stale = conflict(ref.expectedRevision, row.revision)
       if (stale) return stale
+      if (
+        'refundOf' in row &&
+        (row.refundOf ||
+          (row.importKey && (await manager.getRepository(transactionSchema).findOneBy({ refundOf: row.importKey }))))
+      )
+        throw new ExpenseInputError('reviewRequired')
+      if ('accountId' in row && row.accountId && currency !== row.currency)
+        throw new ExpenseInputError('invalidCurrency')
       validateAmount(row.amount, currency)
     }
     for (const ref of input.records) {
@@ -594,6 +850,81 @@ export class TrueNorthExpense extends TypertRemoteService {
     commandId: ExpenseCommandId,
   ): Promise<ExpenseCommandResult> {
     switch (command.kind) {
+      case 'saveRules': {
+        const { revision } = await readRules(manager)
+        if (command.expectedRevision !== revision)
+          return { status: 'conflict', expectedRevision: command.expectedRevision, actualRevision: revision }
+        await writeRules(manager, command.input, revision + 1)
+        return applied('tn://expense/rules/' + commandId, revision + 1, { affected: 1 })
+      }
+      case 'undoCorrections': {
+        const items: {
+          record: TransactionId
+          revision: number
+          fund: FundId | null
+          currency: string | null
+          prior: string | null
+          movement: string | null
+        }[] = await manager.query('SELECT * FROM expense_correction WHERE batch=? AND undone=0', [command.id])
+        if (!items.length) throw new ExpenseInputError('invalidSelection')
+        const repo = manager.getRepository(transactionSchema)
+        const restoring = new Set(items.map(item => item.record))
+        for (const item of items) {
+          const tx = await repo.findOne({ where: { id: item.record }, withDeleted: true })
+          if (!tx || tx.revision !== item.revision || !!tx.deletedAt !== !!item.movement)
+            throw new ExpenseInputError('invalidSelection')
+          if (item.fund) await this.checkFund(manager, item.fund, item.currency)
+          if (tx.accountId) await this.checkFund(manager, tx.accountId, tx.currency)
+          if (item.movement) {
+            const archived = await manager.query<unknown[]>(
+              'SELECT 1 FROM expense_move m JOIN expense_fund f ON f.id IN (m.origin,m.destination) WHERE m.id=? AND f.archived=1',
+              [item.movement],
+            )
+            if (archived.length) throw new ExpenseInputError('archivedFund')
+            const own = await manager.query<unknown[]>('SELECT 1 FROM expense_move WHERE id=? AND correction=?', [
+              item.movement,
+              command.id,
+            ])
+            if (!own.length) {
+              await manager.query('DELETE FROM expense_evidence WHERE movement=? AND import_key=?', [
+                item.movement,
+                tx.importKey,
+              ])
+            } else {
+              const linked = await manager.query<unknown[]>('SELECT 1 FROM expense_evidence WHERE movement=?', [item.movement])
+              if (linked.length) throw new ExpenseInputError('reviewRequired')
+              await manager.query('UPDATE expense_move SET undone=1, import_key=NULL WHERE id=? AND correction=?', [
+                item.movement,
+                command.id,
+              ])
+            }
+          }
+          if (item.prior) {
+            if (tx.importKey && (await repo.findBy({ refundOf: tx.importKey })).some(r => !restoring.has(r.id)))
+              throw new ExpenseInputError('reviewRequired')
+            const prior = zod
+              .object({ type: zod.enum(['income', 'expense']), category: zod.string(), tagsJson: zod.string() })
+              .parse(JSON.parse(item.prior))
+            Object.assign(tx, prior)
+          }
+          tx.deletedAt = null
+          tx.accountId = item.fund
+          tx.currency = item.currency
+          tx.revision++
+          await repo.save(tx)
+          await recordExpenseEvent(manager, commandId, 'transactionUpdated', tx)
+        }
+        await manager.query('UPDATE expense_correction SET undone=1 WHERE batch=?', [command.id])
+        return applied('tn://expense/corrections/' + commandId, 1, { affected: items.length })
+      }
+      case 'openFund':
+      case 'editFund':
+      case 'transfer':
+      case 'undoMove':
+      case 'reconcile': {
+        const id = await writeAsset(manager, command, commandId)
+        return applied(`tn://expense/assets/${id}`, 1, { affected: 1 })
+      }
       case 'createTransaction': {
         const row = await this.createTransaction(manager, command.input, commandId)
         return applied(`tn://expense/transactions/${row.id}`, row.revision, {
@@ -608,7 +939,19 @@ export class TrueNorthExpense extends TypertRemoteService {
         const stale = conflict(command.expectedRevision, row.revision)
         if (stale) return stale
         const input = command.input
+        if (row.refundOf || (row.importKey && (await repository.findOneBy({ refundOf: row.importKey }))))
+          throw new ExpenseInputError('invalidSelection')
+        if (
+          input.accountId &&
+          row.currency &&
+          input.currency !== undefined &&
+          normalizeCurrency(input.currency) !== row.currency
+        )
+          throw new ExpenseInputError('invalidCurrency')
+        if (row.accountId) await this.checkFund(manager, row.accountId, row.currency)
         if (input.currency !== undefined) row.currency = normalizeCurrency(input.currency)
+        if (input.accountId !== undefined) row.accountId = input.accountId
+        if (row.accountId != null) await this.checkFund(manager, row.accountId, row.currency)
         row.amount = validateAmount(input.amount ?? row.amount, row.currency)
         if (input.category !== undefined) row.category = input.category
         if (input.type !== undefined) row.type = input.type
@@ -617,7 +960,8 @@ export class TrueNorthExpense extends TypertRemoteService {
         if (input.tags !== undefined) row.tagsJson = JSON.stringify(input.tags)
         if (input.transactionDateTime !== undefined) {
           const date = new Date(input.transactionDateTime)
-          if (!Number.isFinite(date.getTime())) throw new ExpenseInputError('invalidDate')
+          if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now())
+            throw new ExpenseInputError('invalidDate')
           row.transactionDateTime = date
         }
         row.revision++
@@ -638,6 +982,9 @@ export class TrueNorthExpense extends TypertRemoteService {
             resource: { uri: `tn://expense/transactions/${row.id}`, revision: row.revision },
             output: { id: row.id },
           }
+        if (row.accountId) await this.checkFund(manager, row.accountId, row.currency)
+        if (row.importKey && (await repository.findOneBy({ refundOf: row.importKey })))
+          throw new ExpenseInputError('reviewRequired')
         const stale = conflict(command.expectedRevision, row.revision)
         if (stale) return stale
         row.revision++
@@ -702,19 +1049,197 @@ export class TrueNorthExpense extends TypertRemoteService {
         await repository.softDelete(row.id)
         return applied(`tn://expense/budgets/${row.id}`, row.revision, { id: row.id })
       }
+      case 'assignFund': {
+        if (
+          !command.records.length ||
+          command.records.length > this.config.maxCurrencyAssignmentRecords ||
+          new Set(command.records.map(r => r.id)).size !== command.records.length
+        )
+          throw new ExpenseInputError('invalidSelection')
+        const repository = manager.getRepository(transactionSchema)
+        for (const ref of command.records) {
+          const row = await repository.findOneBy({ id: ref.id })
+          if (!row) return { status: 'notFound', collection: 'transactions', id: ref.id }
+          const stale = conflict(ref.expectedRevision, row.revision)
+          if (stale) return stale
+          if (row.refundOf || (row.importKey && (await repository.findOneBy({ refundOf: row.importKey }))))
+            throw new ExpenseInputError('reviewRequired')
+          if (row.accountId) await this.checkFund(manager, row.accountId, row.currency)
+          if (command.accountId) await this.checkFund(manager, command.accountId, row.currency)
+        }
+        for (const ref of command.records) {
+          await repository.update(ref.id, { accountId: command.accountId, revision: ref.expectedRevision + 1 })
+          await recordExpenseEvent(
+            manager,
+            commandId,
+            'transactionUpdated',
+            await repository.findOneByOrFail({ id: ref.id }),
+          )
+        }
+        return applied(`tn://expense/assignments/${commandId}`, 1, { affected: command.records.length })
+      }
       case 'assignCurrency':
         return this.assignCurrency(manager, command.input, commandId)
       case 'importBill': {
-        const selection = this.previews.select(command.input)
+        const selection = this.previews.select(command.input, (await readRules(manager)).revision)
         const seen = await this.existingImportKeys(
           manager,
           selection.rows.map(row => row.importKey),
         )
         let imported = 0
-        for (const row of selection.rows) {
-          if (seen.has(row.importKey)) continue
-          await this.createTransaction(manager, row.transaction, commandId, row.importKey, selection.source)
-          seen.add(row.importKey)
+        const entries = selection.rows.filter(row => row.previous || !seen.has(row.importKey))
+        await commitAccounts(manager, entries, selection.proposed, command.input.createFunds ?? [])
+        const repo = manager.getRepository(transactionSchema)
+        const at = new Date().toISOString()
+        for (const row of entries.sort((a, b) => Number(!!a.refundOf) - Number(!!b.refundOf))) {
+          if (row.direction !== undefined)
+            await manager.query('INSERT OR REPLACE INTO expense_facts VALUES(?,?)', [row.importKey, facts(row)])
+          const tx = row.transaction
+          const account = row.accountId ?? null
+          const destination = row.destination
+          if (account) await this.checkFund(manager, account, tx.currency ?? null)
+          if (destination && (!account || !tx.transactionDateTime)) throw new ExpenseInputError('invalidSelection')
+          const link = command.input.overrides?.[row.rowId]?.link
+          if (link && (!destination || !row.matchingMove)) throw new ExpenseInputError('invalidSelection')
+          const movement = brandString<ExpenseCommandId>(randomUUID())
+          if (row.previous) {
+            const previous = await repo.findOneBy({ id: row.previous.id })
+            if (!previous || previous.revision !== row.previous.revision || previous.importKey !== row.importKey)
+              throw new ExpenseInputError('previewExpired')
+            if (previous.accountId) await this.checkFund(manager, previous.accountId, previous.currency)
+            if (
+              !destination &&
+              account === previous.accountId &&
+              tx.currency === previous.currency &&
+              tx.type === previous.type &&
+              tx.category === previous.category &&
+              JSON.stringify(tx.tags ?? []) === previous.tagsJson
+            )
+              throw new ExpenseInputError('reviewRequired')
+            const refunds = await repo.findBy({ refundOf: row.importKey })
+            const reviewed = new Map(row.linkedRefunds?.map(r => [r.id, r.revision]))
+            if (refunds.length !== reviewed.size || refunds.some(r => reviewed.get(r.id) !== r.revision))
+              throw new ExpenseInputError('previewExpired')
+            if (refunds.length && (destination || tx.type !== 'expense' || tx.currency !== previous.currency))
+              throw new ExpenseInputError('reviewRequired')
+            for (const refund of refunds) {
+              if (refund.accountId) await this.checkFund(manager, refund.accountId, refund.currency)
+              await manager.query(
+                'INSERT INTO expense_correction(batch,at,record,revision,fund,currency,movement,prior) VALUES(?,?,?,?,?,?,?,?)',
+                [
+                  commandId,
+                  at,
+                  refund.id,
+                  refund.revision + 1,
+                  refund.accountId,
+                  refund.currency,
+                  null,
+                  JSON.stringify({ type: refund.type, category: refund.category, tagsJson: refund.tagsJson }),
+                ],
+              )
+              refund.revision++
+              refund.accountId = account
+              refund.category = tx.category
+              await repo.save(refund)
+              await recordExpenseEvent(manager, commandId, 'transactionUpdated', refund)
+            }
+            await manager.query(
+              'INSERT INTO expense_correction(batch,at,record,revision,fund,currency,movement,prior) VALUES(?,?,?,?,?,?,?,?)',
+              [
+                commandId,
+                at,
+                previous.id,
+                previous.revision + 1,
+                previous.accountId,
+                previous.currency,
+                destination ? (link ? row.matchingMove : movement) : null,
+                JSON.stringify({ type: previous.type, category: previous.category, tagsJson: previous.tagsJson }),
+              ],
+            )
+            previous.revision++
+            if (destination) previous.deletedAt = new Date()
+            else {
+              previous.type = tx.type
+              previous.category = tx.category
+              previous.tagsJson = JSON.stringify(tx.tags ?? [])
+              previous.accountId = account
+              previous.currency = tx.currency ?? null
+            }
+            await repo.save(previous)
+            await recordExpenseEvent(
+              manager,
+              commandId,
+              destination ? 'transactionDeleted' : 'transactionUpdated',
+              previous,
+            )
+          }
+          if (destination && account && tx.transactionDateTime) {
+            if (link) {
+              if (!row.matchingMove) throw new ExpenseInputError('invalidSelection')
+              const match = await manager.query<unknown[]>(
+                'SELECT id FROM expense_move WHERE id=? AND origin=? AND destination=? AND amount=? AND undone=0',
+                [row.matchingMove, account, destination, tx.amount],
+              )
+              if (!match.length) throw new ExpenseInputError('invalidSelection')
+              await manager.query('INSERT INTO expense_evidence(import_key,movement) VALUES(?,?)', [
+                row.importKey,
+                row.matchingMove,
+              ])
+            } else {
+              await writeAsset(
+                manager,
+                {
+                  kind: 'transfer',
+                  origin: account,
+                  destination,
+                  amount: tx.amount,
+                  at: tx.transactionDateTime,
+                  note: tx.description,
+                },
+                movement,
+                row.previous ? null : row.importKey,
+              )
+              if (row.previous)
+                await manager.query('UPDATE expense_move SET correction=? WHERE id=?', [commandId, movement])
+            }
+          } else if (!row.previous) {
+            if (row.refundOf) {
+              const original = await repo.findOneBy({ importKey: row.refundOf })
+              if (
+                !original ||
+                original.type !== 'expense' ||
+                original.refundOf ||
+                original.transactionDateTime.toISOString() > String(tx.transactionDateTime) ||
+                original.currency !== tx.currency ||
+                original.category !== tx.category
+              )
+                throw new ExpenseInputError('reviewRequired')
+              const refunds = await repo.findBy({ refundOf: row.refundOf })
+              const factor = 10 ** currencyDigits(original.currency)
+              if (
+                refunds.reduce((n, r) => n + Math.round(r.amount * factor), Math.round(tx.amount * factor)) >
+                Math.round(original.amount * factor)
+              )
+                throw new ExpenseInputError('invalidAmount')
+              if (original.accountId && account && account !== original.accountId)
+                throw new ExpenseInputError('invalidSelection')
+              await this.createTransaction(
+                manager,
+                { ...tx, accountId: original.accountId ?? account },
+                commandId,
+                row.importKey,
+                selection.source,
+                row.refundOf,
+              )
+            } else
+              await this.createTransaction(
+                manager,
+                { ...tx, accountId: account },
+                commandId,
+                row.importKey,
+                selection.source,
+              )
+          }
           imported++
         }
         return applied(`tn://expense/imports/${commandId}`, 1, {

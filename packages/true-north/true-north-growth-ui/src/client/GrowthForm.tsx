@@ -73,6 +73,7 @@ export function GrowthForm({
           {t('type')}
           <DesignSelect
             aria-label={t('type')}
+            disabled={!editor.parent}
             value={editor.goalType}
             options={[
               { value: 'vision', label: t('vision') },
@@ -92,7 +93,7 @@ export function GrowthForm({
             showSearch
             value={editor.parent}
             options={[
-              { value: '', label: t('none') },
+              ...(kind === 'tasks' ? [] : [{ value: '', label: t('none') }]),
               ...data.goals
                 .filter(row => row.id !== editor.record?.id)
                 .map(row => ({ value: `goal/${row.id}`, label: `${t('goal')}: ${row.name}` })),
@@ -106,6 +107,8 @@ export function GrowthForm({
               const parent = [...data.goals, ...data.tasks].find(row => row.id === value.split('/')[1])
               change({
                 parent: value,
+                ...(kind === 'goals' && !parent ? { goalType: 'vision' } : {}),
+                ...(kind === 'goals' && parent && 'type' in parent && parent.type === 'result' ? { goalType: 'result' } : {}),
                 ...(!editor.record && parent
                   ? {
                     importance: String(parent.importance),
@@ -245,6 +248,19 @@ export function GrowthForm({
             }}
           />
         </label>
+      )}
+      {timed && !editor.record && !editor.source && (
+        <Checkbox
+          label={t('repeatTodo')}
+          checked={kind === 'repeats'}
+          onChange={(checked) => {
+            change(
+              checked
+                ? { collection: 'repeats', rule: { ...editor.rule, repeatStartDate: editor.planDate } }
+                : { collection: 'todos', planDate: editor.rule.repeatStartDate },
+            )
+          }}
+        />
       )}
       {kind === 'todos' && (
         <label>
@@ -392,6 +408,15 @@ export function GrowthForm({
                     change({ overdueTimes: tokens.join(', ') })
                   }}
                 />
+              )}
+              {kind !== 'habits' && (kind !== 'tasks' || editor.endAt) && (
+                <label>
+                  {t(kind === 'tasks' ? 'advanceDays' : 'advanceMinutes')}
+                  <Input type="number" min={1} max={kind === 'tasks' ? 365 : 525600}
+                    value={editor.beforeEndMinutes ? Number(editor.beforeEndMinutes) / (kind === 'tasks' ? 1440 : 1) : ''}
+                    onChange={(event) =>{  change({ beforeEndMinutes: event.target.value
+                      ? String(Number(event.target.value) * (kind === 'tasks' ? 1440 : 1)) : '' }) }} />
+                </label>
               )}
               <ReminderSlotEditor
                 t={t}

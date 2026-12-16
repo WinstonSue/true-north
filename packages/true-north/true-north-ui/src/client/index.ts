@@ -22,7 +22,7 @@ import { accountsResourceProvider } from './accounts/resource.ts'
 import { TrueNorthNavigation } from './navigation.ts'
 import { registerWorkbenchResources } from './WorkbenchResources.tsx'
 import { BuiltinPluginRegistry, createPluginDirectoryStore } from './plugins.ts'
-import { BackToPlugins, PluginsIcon, PluginsPage, type PluginsPageActions } from './PluginsPage.tsx'
+import { Favorites, createFavorites, BackToPlugins, PluginsIcon, PluginsPage, type PluginsPageActions } from './PluginsPage.tsx'
 export type { BuiltinPluginEntry, BuiltinPluginRegistration, TrueNorthPlugins } from './plugins.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -93,15 +93,26 @@ export function apply(ctx: Context): void {
   ctx.slots.inject('conversation.chat.running.indicator', () =>
     ctx.slots.register({ name: 'conversation.chat.running.indicator', locale: 'trueNorth' }, TrueNorthRunningIndicator))
 
+  const favorites = createFavorites()
+  ctx.effect(() => {
+    document.documentElement.dataset.personalNavigation = ''
+    return () => { delete document.documentElement.dataset.personalNavigation }
+  }, 'personal navigation')
   const directoryStore = createPluginDirectoryStore()
   const directory = new BuiltinPluginRegistry(ctx, (id) => { ctx.slots.rootActions(directoryStore).focusEntry(id) })
   ctx.effect(() => ctx.slots.registerFactory({ name: 'trueNorth.plugins.back', scope: 'root', locale: 'trueNorth' }, BackToPlugins),
     'true-north: return to plugin directory')
   ctx.slots.inject('main', function* () {
+    yield ctx.slots.inject('sidebar.directory', () => ctx.slots.register({
+      name: 'sidebar.directory', locale: 'trueNorth',
+      children: { 'trueNorth.favorites.icon': { kind: 'keyed', scope: 'root' } },
+      inject: () => ({ favorites, open: (id: MainPanelId) =>{  directory.open(id) },
+        all: () =>{  ctx.layout.selectPanel('plugins' as MainPanelId) }, hooks: { entries: directory.entries } }),
+    }, Favorites))
     yield ctx.slots.register({
       name: 'main', key: 'plugins' as MainPanelId, locale: 'trueNorth', store: directoryStore,
       children: { 'trueNorth.plugins.icon': { kind: 'keyed', scope: 'root' } },
-      inject: (): PluginsPageActions => ({ open: (id) => { directory.open(id) }, hooks: { entries: directory.entries } }),
+      inject: (): PluginsPageActions => ({ favorites, open: (id) => { directory.open(id) }, hooks: { entries: directory.entries } }),
     }, PluginsPage)
     yield ctx.slots.inject('sidebar.panellist', function* () {
       yield ctx.slots.register({ name: 'sidebar.panellist', id: 'plugins', order: 10,

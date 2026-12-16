@@ -43,6 +43,26 @@ async function fixture(test: TestContext, existing?: string) {
   }
 }
 
+it('queues a single advance reminder across local day boundaries for both tasks and todos', async (test) => {
+  const f = await fixture(test)
+  const goal = await f.apply({ kind: 'createGoal', input: { name: 'Book', type: 'vision' } })
+  await f.apply({ kind: 'createTask', input: {
+    name: 'Draft', goalId: goal.output.id, endAt: '2026-11-16T15:45:00Z',
+    reminder: { currentTimes: [], overdueTimes: [], beforeEndMinutes: 4320 },
+  } })
+  await f.apply({ kind: 'createTodo', input: {
+    name: 'Submit', planDate: '2026-11-14', planStartTime: '00:00', planEndTime: '00:15',
+    reminder: { todayTimes: [], overdueTimes: [], beforeEndMinutes: 30 },
+  } })
+  await f.sync('2026-11-13T15:44:00Z')
+  expect(await f.service.pendingNotifications()).toHaveLength(0)
+  await f.sync('2026-11-13T15:45:00Z')
+  await f.sync('2026-11-13T15:46:00Z')
+  expect((await f.service.pendingNotifications()).map(row => [row.title, row.slotDate, row.slotTime]).sort()).toEqual([
+    ['Draft', '2026-11-13', '23:45'], ['Submit', '2026-11-13', '23:45'],
+  ])
+})
+
 it('keeps todo, task and habit slots distinct and repeats unknown delivery with the same identity after restart', async (test) => {
   const f = await fixture(test),
     goal = await f.apply({ kind: 'createGoal', input: { name: 'Health', type: 'vision' } })

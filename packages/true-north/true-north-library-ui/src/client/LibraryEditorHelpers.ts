@@ -5,7 +5,10 @@ import type * as T from '@deepseek-ai/dsh-true-north-library/types'
 import type { LibraryActions } from './types.ts'
 import type { LibraryEditor, LibraryStoreProps } from './store.ts'
 
-/** Mint one fresh idempotent command identity for a reviewed Library write. */
+/**
+ * Identify one reviewed Library write across retries.
+ * @returns A new command ID for the initial submission and its retries.
+ */
 export function libraryCommandId(): T.LibraryCommandId {
   return randomUUID() as T.LibraryCommandId
 }

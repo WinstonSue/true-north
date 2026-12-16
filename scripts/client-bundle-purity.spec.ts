@@ -297,6 +297,12 @@ describe('client bundle purity gate', () => {
     }
   })
 
+  it('inlines the Growth calendar parser while excluding the database service and private modules', () => {
+    expect(resolveId('@deepseek-ai/dsh-true-north-growth/recurrence')).toBeNull()
+    expect(() => resolveId('@deepseek-ai/dsh-true-north-growth')).toThrow(/purity/)
+    expect(() => resolveId('@deepseek-ai/dsh-true-north-growth/recurrence/internal')).toThrow(/purity/)
+  })
+
   it('admits only the pure spill notice entry, not its Host policy', () => {
     expect(resolveId('@deepseek-ai/dsh-spill-policy/notice')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-output-retention')).toBeNull()

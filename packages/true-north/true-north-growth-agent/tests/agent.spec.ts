@@ -490,7 +490,7 @@ it('creates several independent items in one actual call and confirms siblings w
   expect(snapshot.tasks[0]).toMatchObject({
     name: 'Draft first chapter',
     goalId: parent,
-    estimateSeconds: 3600,
+    estimateSeconds: null,
     importance: 3,
     difficulty: 2,
   })
@@ -675,5 +675,57 @@ it('refuses an unverifiable earlier request fingerprint without discarding its e
   expect(current.phase).toBe('draft')
   expect(await f.ctx.trueNorthBusiness.confirm(f.handle.agent, current, current.input)).toMatchObject({
     proposal: { phase: 'applied' },
+  })
+})
+
+it('creates a reviewed standalone goal and scheduled habit exactly once after confirmation', async () => {
+  const f = await fixture()
+  const [goal] = await f.run('personal-goal', 'suggest_growth_goal', {
+    title: 'Run a race', endAt: '2027-12-31T23:59:00+08:00',
+  })
+  expect(goal?.phase).toBe('draft')
+  expect((await f.ctx.trueNorthGrowth.snapshot()).goals).toHaveLength(0)
+  const saved = await f.ctx.trueNorthBusiness.saveDraft(f.handle.agent, goal!, { ...goal!.input, title: 'Run a 5K' })
+  if (saved.status === 'unavailable') throw new Error('Expected editable goal.')
+  await f.ctx.trueNorthBusiness.confirm(f.handle.agent, saved.proposal, saved.proposal.input)
+  const [parent] = (await f.ctx.trueNorthGrowth.snapshot()).goals
+  expect(parent).toMatchObject({ name: 'Run a 5K', parentId: null, type: 'vision' })
+  const [habit] = await f.run('run-weekly', 'suggest_habit', {
+    title: 'Jog', repeatStartDate: '2027-01-04', repeatMode: 'weekly', repeatConfig: { weekdays: [1, 3, 5] },
+    reminderTimes: ['19:30'], goalIds: [parent!.id], repeatTimes: 10,
+  })
+  expect(habit?.phase).toBe('draft')
+  expect((await f.ctx.trueNorthGrowth.snapshot()).habits).toHaveLength(0)
+  const changed = { ...habit!.input, title: 'Jog 30 minutes', reminderTimes: ['20:00'] }
+  await f.ctx.trueNorthBusiness.confirm(f.handle.agent, habit!, changed)
+  await f.ctx.trueNorthBusiness.confirm(f.handle.agent, habit!, changed)
+  const snapshot = await f.ctx.trueNorthGrowth.snapshot()
+  expect(snapshot.habits).toHaveLength(1)
+  expect(snapshot.habits[0]).toMatchObject({
+    name: 'Jog 30 minutes', goalIds: [parent!.id], reminder: { times: ['20:00'] },
+    schedule: { rule: { repeatMode: 'weekly', repeatConfig: { weekdays: [1, 3, 5] }, repeatTimes: 10 } },
+  })
+  expect(snapshot.todos).toHaveLength(1)
+  expect(snapshot.todos[0]).toMatchObject({
+    planDate: '2027-01-04', source: { kind: 'habit', id: snapshot.habits[0]!.id },
+  })
+})
+
+it('dismisses an independent habit without creating a check-in and rejects invalid dates and rules', async () => {
+  const f = await fixture()
+  const daily = { title: 'Walk', repeatStartDate: '2027-01-01', repeatMode: 'daily' }
+  const [habit] = await f.run('daily-walk', 'suggest_habit', daily)
+  expect(habit?.input.goalIds).toEqual([])
+  await f.ctx.trueNorthBusiness.dismiss(f.handle.agent, habit!)
+  expect(await f.run('bad-rule', 'suggest_habit', { ...daily, repeatMode: 'weekly', repeatConfig: { weekdays: [8] } })).toEqual([])
+  expect(await f.run('bad-limit', 'suggest_habit', { ...daily, repeatTimes: 2, repeatEndDate: '2027-01-31' })).toEqual([])
+  expect(await f.run('bad-goal', 'suggest_growth_goal', {
+    title: 'Read', goalType: 'vision', startAt: '2027-03-01T00:00:00Z', endAt: '2027-02-01T00:00:00Z',
+  })).toEqual([])
+  expect(await f.ctx.trueNorthGrowth.snapshot()).toMatchObject({ goals: [], habits: [], todos: [] })
+  const [standalone] = await f.run('standalone', 'suggest_habit', daily)
+  await f.ctx.trueNorthBusiness.confirm(f.handle.agent, standalone!, standalone!.input)
+  expect(await f.ctx.trueNorthGrowth.snapshot()).toMatchObject({
+    goals: [], habits: [{ name: 'Walk', goalIds: [] }], todos: [{ name: 'Walk', source: { kind: 'habit' } }],
   })
 })

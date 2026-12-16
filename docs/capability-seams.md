@@ -40,6 +40,7 @@ flowchart LR
   pkg_true_north_notification_delivery["true-north-notification-delivery"]
   svc_trueNorthNotificationDelivery["ctx.trueNorthNotificationDelivery<br/>Durable notification delivery"]
   pkg_desktop_host["desktop-host"]
+  svc_trueNorthMaintenance["ctx.trueNorthMaintenance<br/>Local storage maintenance"]
   pkg_true_north_business["true-north-business"]
   svc_trueNorthBusiness["ctx.trueNorthBusiness<br/>Session-backed business suggestions"]
   pkg_true_north_business_ui["true-north-business-ui"]
@@ -505,6 +506,7 @@ flowchart LR
   pkg_tool_subagent --> svc_subagentModelSelection
   pkg_tools --> svc_tools
   pkg_true_north_accounts --> svc_trueNorthAccounts
+  pkg_true_north_app --> svc_trueNorthMaintenance
   pkg_true_north_automation --> svc_trueNorthAutomation
   pkg_true_north_business --> svc_trueNorthBusiness
   pkg_true_north_codenote --> svc_trueNorthCodeNote
@@ -694,6 +696,7 @@ flowchart LR
   svc_trueNorthLibrary --> pkg_true_north_library_ui
   svc_trueNorthLibrary --> pkg_true_north_library_workflow
   svc_trueNorthLibrary --> pkg_true_north_resources
+  svc_trueNorthMaintenance --> pkg_true_north_business
   svc_trueNorthNotificationDelivery --> pkg_desktop_host
   svc_trueNorthNotificationDelivery --> pkg_true_north_automation
   svc_trueNorthNotificationDelivery --> pkg_true_north_automation_ui
@@ -740,6 +743,7 @@ flowchart LR
 | `ctx.trueNorthAutomation` | `service` | [`true-north-automation`](../packages/true-north/true-north-automation) | - | [`true-north-automation-ui`](../packages/true-north/true-north-automation-ui), [`true-north-app`](../packages/true-north/true-north-app) | - | Owns rules, event acceptance, operations and scoped assistant results; project execution is submitted to CodeNote. |
 | `ctx.trueNorthCodeNote` | `service` | [`true-north-codenote`](../packages/true-north/true-north-codenote) | - | [`true-north-automation`](../packages/true-north/true-north-automation) | - | Requires a compatible versioned adapter with durable request identities before submitting project work. |
 | `ctx.trueNorthNotificationDelivery` | `service` | [`true-north-notification-delivery`](../packages/true-north/true-north-notification-delivery) | - | [`true-north-automation`](../packages/true-north/true-north-automation), [`true-north-automation-ui`](../packages/true-north/true-north-automation-ui), `desktop-host` | - | Owns delivery receipts, destination capture, retry and explicit reconciliation of unknown outcomes. |
+| `ctx.trueNorthMaintenance` | `service` | [`true-north-app`](../packages/true-north/true-north-app) | - | [`true-north-business`](../packages/true-north/true-north-business) | - | Schedules retention passes and provides verified local backups to Settings through the business service. |
 | `ctx.trueNorthBusiness` | `service` | [`true-north-business`](../packages/true-north/true-north-business) | - | [`true-north-business-ui`](../packages/true-north/true-north-business-ui), [`true-north-expense-agent`](../packages/true-north/true-north-expense-agent), [`true-north-inventory-agent`](../packages/true-north/true-north-inventory-agent), [`true-north-workflow-agent`](../packages/true-north/true-north-workflow-agent) | - | Owns durable suggestions and explicit human confirmation; registered domains commit business writes with stable retry identities. |
 | `ctx.trueNorthExpense` | `service` | [`true-north-expense`](../packages/true-north/true-north-expense) | - | [`true-north-expense-ui`](../packages/true-north/true-north-expense-ui), [`true-north-expense-agent`](../packages/true-north/true-north-expense-agent), [`true-north-expense-workflow`](../packages/true-north/true-north-expense-workflow) | - | Commits reviewed transactions, budgets and bill imports with retry receipts and immutable domain-event delivery records. |
 | `ctx.trueNorthInventory` | `service` | [`true-north-inventory`](../packages/true-north/true-north-inventory) | - | [`true-north-inventory-ui`](../packages/true-north/true-north-inventory-ui), [`true-north-inventory-agent`](../packages/true-north/true-north-inventory-agent) | - | Owns items, locations, movement transactions, revision checks and durable command receipts. |

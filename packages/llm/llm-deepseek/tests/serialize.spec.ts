@@ -23,6 +23,20 @@ const capable = resolveAdapterOptions({ models: [{ id: MODEL, systemPromptUpdate
 const nativeBody = (messages: Message[]) => serialize(options({ messages }), capable, messages, new Map(), () => undefined)
 
 describe('Messages request conversion', () => {
+  it('uses the Command Code model and thinking dialect only on its Messages endpoint', () => {
+    const gateway = resolveAdapterOptions({ baseURL: 'https://api.commandcode.ai/provider/v1/' })
+    const request = (model: string, effort: string, target = gateway) => serialize(
+      options({ model, reasoningEffort: ReasoningEffortId(effort) }), target, [user()], new Map(), () => undefined,
+    )
+    expect(request('deepseek-flash', 'high')).toMatchObject({
+      model: 'deepseek/deepseek-v4.1-flash', thinking: { type: 'adaptive' }, output_config: { effort: 'high' },
+    })
+    const off = request('another-model', 'off')
+    expect(off).toMatchObject({ model: 'another-model', thinking: { type: 'disabled' } })
+    expect(off).not.toHaveProperty('output_config')
+    expect(request('deepseek-flash', 'high', connection)).toMatchObject({ model: 'deepseek-flash', thinking: { type: 'enabled' } })
+  })
+
   it('omits saved empty assistant text without changing tool ids or thinking signatures', () => {
     const id = 'toolu_example|toolu_example'
     const content: ContentBlock[] = [

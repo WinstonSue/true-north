@@ -1879,9 +1879,9 @@ describe('Mock detail metrics shared with the task list', () => {
     // jsdom computes no layout, so the values are read from the applied
     // stylesheet the way the detail-metric assertions above read it.
     expect(rule('pageScroll')).toMatch(/overflow:\s*auto;/)
-    expect(rule('pageContent')).toMatch(/max-width:\s*960px;/)
-    expect(rule('pageContent')).toMatch(/margin:\s*0 auto;/)
-    expect(rule('pageContent')).toMatch(/padding:\s*20px clamp\(20px, 4vw, 40px\) 48px;/)
+    expect(rule('pageContent')).not.toContain('max-width:')
+    expect(rule('pageContent')).toMatch(/container-type:\s*inline-size;/)
+    expect(rule('pageContent')).toMatch(/padding:\s*20px var\(--dsh-page-gutter\) 48px;/)
     const heading = rule('pageHeading')
     expect(heading).toMatch(/align-items:\s*center;/)
     expect(heading).toMatch(/justify-content:\s*space-between;/)
@@ -1958,7 +1958,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(summary).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
     // The title keeps one step at every width, so no breakpoint raises it past
     // the sibling first-level page's title.
-    const narrowStep = /@media \(max-width: 760px\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
+    const narrowStep = /@container schedule \(max-width: 760px\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
     expect(narrowStep).not.toContain('.pageHeading')
     expect(stylesheet.match(/\.pageHeading h1\s*\{/g)).toHaveLength(1)
   })
@@ -2006,8 +2006,8 @@ describe('Mock detail metrics shared with the task list', () => {
   })
 
   it('steps the detail gutter at the mock breakpoints and drops the retired 18px step', () => {
-    expect(stylesheet).toMatch(/@media \(max-width: 1100px\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*20px;/)
-    expect(stylesheet).toMatch(/@media \(max-width: 400px\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*16px;/)
+    expect(stylesheet).toMatch(/@container schedule \(max-width: 1100px\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*20px;/)
+    expect(stylesheet).toMatch(/@container schedule \(max-width: 400px\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*16px;/)
     expect(stylesheet).not.toMatch(/--detail-gutter:\s*18px;/)
     // The footer uses the stepped gutter; feedback inherits the scroller's inset.
     expect(rule('saveFooter')).toMatch(/padding:\s*20px var\(--detail-gutter\);/)
@@ -2015,7 +2015,7 @@ describe('Mock detail metrics shared with the task list', () => {
     // The mock's `.automation-detail .detail-titlebar` narrows the strip's gap
     // at this width and closes the actions' group gap, while the strip above
     // the breakpoint keeps its 20px.
-    const narrow = /@media \(max-width: 400px\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
+    const narrow = /@container schedule \(max-width: 400px\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
     expect(rule('detailTabsBar')).toMatch(/gap:\s*20px;/)
     expect(narrow).toMatch(/\.detailTabsBar\s*\{[^}]*gap:\s*16px;/)
     expect(narrow).toMatch(/\.detailActions\s*\{[^}]*gap:\s*0;/)

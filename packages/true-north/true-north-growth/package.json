@@ -15,6 +15,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./recurrence": {
+      "types": "./lib/types/recurrence/parser.d.ts",
+      "default": "./lib/types/recurrence/parser.js"
+    },
     "./types": {
       "types": "./lib/types/types.d.ts",
       "default": "./lib/types/types.js"

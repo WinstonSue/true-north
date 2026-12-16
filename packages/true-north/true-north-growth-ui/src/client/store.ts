@@ -64,6 +64,7 @@ type GrowthStoreMutations = {
     locked: boolean,
     now: number,
     id: G.GrowthCommandId,
+    run?: boolean,
   ) => void
   pauseTimer: (state: GrowthUiState, now: number) => void
   resumeTimer: (state: GrowthUiState, now: number) => void
@@ -152,20 +153,29 @@ export function createGrowthUiStore(focusDurationSeconds: number): GrowthUiStore
       invalid: (d, error: GrowthLocaleKey) => {
         d.error = error
       },
-      startTimer: (d, source: G.GrowthTime['source'], locked: boolean, now: number, id: G.GrowthCommandId) => {
+      startTimer: (d, source: G.GrowthTime['source'], locked: boolean, now: number, id: G.GrowthCommandId, run = false) => {
         if (d.timer) {
           d.timer.visible = true
-          if (!d.timer.request && !d.timer.busy) {
-            d.timer.source = source
-            d.timer.locked = locked
+          if (d.timer.request || d.timer.busy) return
+          const previous = d.timer.source
+          if (d.timer.elapsedMs || d.timer.resumedAt !== null || d.timer.notes) {
+            if (source.kind === 'none') return
+            if (previous.kind !== source.kind || previous.id !== source.id) {
+              d.error = 'focusOccupied'
+              return
+            }
           }
+          if (run && d.timer.resumedAt === null && d.timer.elapsedMs < d.timer.durationSeconds * 1000)
+            d.timer.resumedAt = now
+          d.timer.source = source
+          d.timer.locked = locked
         } else
           d.timer = {
             id,
             durationSeconds: focusDurationSeconds,
             visible: true,
             startAt: now,
-            resumedAt: null,
+            resumedAt: run ? now : null,
             elapsedMs: 0,
             source,
             locked,

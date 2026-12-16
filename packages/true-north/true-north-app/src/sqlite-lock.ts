@@ -50,4 +50,5 @@ export function apply(ctx: Context): void {
   ctx.provide('trueNorthSqliteLock', lock)
 }
 
+/** Cordis plugin that serializes SQLite operations by database path. */
 export default { name, apply }

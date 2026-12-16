@@ -25,7 +25,7 @@ Author event rules and inspect their operations under Automation. Review waiting
 <a id="use-this-package"></a>
 ## Use this package
 
-Automation groups Scheduled tasks, Workflows, Event rules, Operations and Connections. Rule drafts retain their output JSON and follow-up permissions across navigation. An unconfirmed submission freezes its original input; Retry unchanged request resubmits that request before another change.
+Open Automation at the bottom of the sidebar. Scheduled tasks combines AI instructions and workflow schedules with type, status and name filters. Run history lists rule operations, workflow runs and the latest delivery of each AI instruction in time order. Details opens the corresponding record or conversation. Delivery only confirms receipt by the session. Rule drafts survive navigation and unresolved submissions retain their original retry input.
 
 Choose a published workflow, an authorized assistant preset or a CodeNote project action. Rules define allowed derived event types, child rules and notification destinations. Saving a rule does not grant business confirmation authority.
 

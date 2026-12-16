@@ -55,6 +55,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   trueNorthLibrary: 'true-north-library.md',
   trueNorthTravel: 'true-north-travel.md',
   trueNorthAccounts: 'true-north-accounts.md',
+  trueNorthMaintenance: 'true-north-business.md',
   trueNorthBusiness: 'true-north-business.md',
   trueNorthExpense: 'true-north-expense.md',
   trueNorthInventory: 'true-north-inventory.md',
@@ -178,8 +179,9 @@ export const SERVICE_PAGE: Record<string, string> = {
  * or names itself here. Client-face keys (the projection analyzes the host
  * face only) name the package README that owns their surface.
  *
- * Two categories remain, and neither is a projection gap a scanning rule could
- * close. An OPTIONAL key (`key?: X`) is a value the launcher or boot code
+ * Inline object types provided directly through ctx.provide have no service
+ * class to render. Their entries name the owning package reference.
+ * An OPTIONAL key (`key?: X`) is a value the launcher or boot code
  * installs before the tree mounts, which the analyzer skips by rule because no
  * plugin provides it and `inject` cannot reach it. A client-face key belongs to
  * the browser Context, which this host-face program never sees; the browser
@@ -187,6 +189,7 @@ export const SERVICE_PAGE: Record<string, string> = {
  * to a model as `cordis_runtime_inspect what:"client"`).
  */
 export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
+  trueNorthSqliteLock: 'inline per-file serializer provided via ctx.provide — packages/true-north/true-north-app/README.md owns queue lifetime and ordering',
   scheduleUi: 'client-side shared task catalog and timing controls — packages/client/ui-schedule/README.md owns the observable and renderer factory',
   trueNorthPlugins: 'client-side built-in directory — packages/true-north/true-north-ui/README.md owns contributions and return focus',
   sidebarNavigation: 'client-side panel ownership — packages/client/ui-sidebar/README.md owns launcher selection and registration lifetime',
@@ -649,6 +652,16 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   AccountFilter: 'true-north-accounts.md',
   AccountList: 'true-north-accounts.md',
   AccountFilterOptions: 'true-north-accounts.md',
+  BusinessMaintenanceOverview: 'true-north-business.md',
+  BusinessMaintenancePruneResult: 'true-north-business.md',
+  BusinessMaintenanceBackupResult: 'true-north-business.md',
+  BusinessMaintenancePort: 'true-north-business.md',
+  MaintenanceStatus: 'true-north-business.md',
+  ManagedBackupSummary: 'true-north-business.md',
+  PruneRetentionOptions: 'true-north-business.md',
+  PruneRetentionSummary: 'true-north-business.md',
+  TrueNorthBackupManifest: 'true-north-business.md',
+  BackupOptions: 'true-north-business.md',
   BusinessKindId: 'true-north-business.md',
   BusinessProposalId: 'true-north-business.md',
   BusinessCommandId: 'true-north-business.md',

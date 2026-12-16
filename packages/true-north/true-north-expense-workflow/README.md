@@ -31,7 +31,7 @@ Ledger forms, reviewed imports and Workflow commands share booking, update and d
 
 Associations offer the named personal ledger and paged current transactions. Transaction search uses literal description, category, currency or record-identity text and excludes deleted records; selected names are resolved from the current ledger.
 
-The completed-todo expense template is imported as a published definition. Associate it with a Growth todo and complete that todo to open a review containing its completion title and time. Enter amount and currency, then confirm to book once. Saving fields creates no transaction. Later source edits do not change the captured fields. Rolling back the plan deletes its transaction only while the recorded revision still matches and leaves the completed todo intact.
+The completed-todo expense template is imported as a published definition. Associate it with a Growth todo and complete that todo to open a review containing its completion title and time. A review without an explicit currency preselects CNY. Confirm the amount and currency before booking. Saving fields creates no transaction. Later source edits do not change the captured fields. Rolling back the plan deletes its transaction only while the recorded revision still matches and leaves the completed todo intact.
 
 -----
 

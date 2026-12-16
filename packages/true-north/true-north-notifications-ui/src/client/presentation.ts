@@ -6,6 +6,8 @@ export interface NotificationPresentation {
   title: string
   body: string
   source: string
+  /** The source reports a decision or conflict independently of read state. */
+  attention?: boolean
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -34,7 +36,7 @@ export class TrueNorthNotificationPresentation {
   /**
    * Read current localized source text or retain an unavailable source's stored presentation.
    * @param row - Immutable inbox snapshot selected for rendering.
-   * @returns display text only; source keys and navigation remain owned by the record.
+   * @returns source text and optional attention cue; source keys and navigation remain owned by the record.
    */
   describe(row: NotificationRecord): NotificationPresentation {
     return this.sources.get(row.source)?.(row) ?? { title: row.title, body: row.body, source: row.source }

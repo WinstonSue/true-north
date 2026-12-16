@@ -3,20 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/true-north/true-north-expense-agent/README.md
 /:
-  en: 8453f298a96f45fb
-  zh: 45d3bdf92cedc14b
+  en: 9c23c75d8475e41c
+  zh: 70d0ca68940ae4de
 /deepseek-ai-dsh-true-north-expense-agent:
   en: ce31caf566cfe0f9
   zh: 1692a3eede48f904
 /deepseek-ai-dsh-true-north-expense-agent/summary:
-  en: aa50f4ad370e84c7
-  zh: b12b68b96f2b3b9d
+  en: f069329d1835ac46
+  zh: 6119dc4477968be7
 /deepseek-ai-dsh-true-north-expense-agent/table-of-contents:
   en: d152484eb41ac6b4
   zh: 5acc0d3807846b6e
 /deepseek-ai-dsh-true-north-expense-agent/use-this-package:
-  en: 19bf9cd5dfaf3f56
-  zh: 16aded0230cb3ac1
+  en: 81012d1e33de43c3
+  zh: 850a8cdc1429757a
 /deepseek-ai-dsh-true-north-expense-agent/understand-the-implementation:
   en: 4034c6f8a491a326
   zh: 16ef223d7f46eb19

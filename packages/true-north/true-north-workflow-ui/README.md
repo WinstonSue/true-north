@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 Author business workflows in step and canvas views. Publish immutable versions, associate resources and review commands before applying them. Inspect execution history, resolve conflicts and explicitly compensate changes.
 
+Scheduled runs, automation history and workflow details use the same localized status label. Waiting for a decision, a conflict and an unknown outcome all call for attention. A failed step is marked separately.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)
@@ -25,9 +27,9 @@ Author business workflows in step and canvas views. Publish immutable versions, 
 <a id="use-this-package"></a>
 ## Use this package
 
-Open Automation in the sidebar and select Workflows. Publish a workflow starting with Time trigger, then choose Create schedule. Select an immutable published version and a recurrence; newer publications do not update that selection. Scheduled tasks retains draft fields across view changes. Run now creates a separate, retryable occurrence. Run history opens the existing confirmation, conflict and compensation workspace. Pause or delete stops future triggers while admitted runs remain available.
+Open Automation at the bottom of the sidebar and select Workflows. Publish a workflow starting with Time trigger and choose Create schedule, or choose Workflow under New task in Scheduled tasks. The dialog defaults to the latest eligible version and pins it on save. Closing retains the draft. Run now creates a separate, retryable occurrence. Pausing or deleting stops future triggers and keeps admitted runs available.
 
-The True North bundle mounts this native Client plugin. Use Workflows to create a draft, choose a registered event and add actions or paired confirmations. Save incomplete drafts; publication checks the complete graph. Associations select the latest or a pinned published version for future resource events.
+The True North bundle mounts this native Client plugin. Use Workflows to create a draft, choose a registered event and add actions or paired confirmations. Opening a review fills missing text fields with their pinned defaults. Save incomplete drafts; publication checks the complete graph. Associations select the latest or a pinned published version for future resource events.
 
 Open an association resource link to reveal its exact current row and focus its Edit action. Disabled associations remain addressable. Navigation retains authored drafts and applies no association change.
 

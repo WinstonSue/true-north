@@ -1,6 +1,7 @@
 /** Fresh personal-ledger schema with soft-delete identities and atomic command receipts. */
 import { EntitySchema } from 'typeorm'
 import type {
+  FundId,
   BillSource,
   BudgetId,
   BudgetPeriod,
@@ -26,6 +27,8 @@ export interface TransactionRow extends RecordRow {
   category: string
   tagsJson: string
   transactionDateTime: Date
+  accountId: FundId | null
+  refundOf: string | null
   importKey: string | null
   source: BillSource | null
 }
@@ -102,6 +105,8 @@ export const transactionSchema = new EntitySchema<TransactionRow>({
     category: { type: 'varchar' },
     tagsJson: { name: 'tags_json', type: 'text' },
     transactionDateTime: { name: 'transaction_datetime', type: 'datetime' },
+    accountId: { name: 'fund_id', type: 'varchar', nullable: true },
+    refundOf: { name: 'refund_of', type: 'text', nullable: true },
     importKey: { name: 'import_key', type: 'varchar', nullable: true },
     source: { type: 'varchar', nullable: true },
   },

@@ -11718,6 +11718,10 @@ importers:
         version: link:../../../vendor/cordis
 
   packages/fs/fs-sandbox:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -17178,6 +17182,9 @@ importers:
       '@deepseek-ai/dsh-workflow-ptc':
         specifier: workspace:*
         version: link:../../workflow/workflow-ptc
+      sqlite3:
+        specifier: 5.1.7
+        version: 5.1.7(bluebird@3.7.2)(supports-color@9.4.0)
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

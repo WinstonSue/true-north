@@ -4,6 +4,7 @@ import { defineStore } from '@deepseek-ai/dsh-client-store'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import {
+  AccentSurface,
   Button,
   DesignSelect,
   IconBranchOutlineRegular,
@@ -11,7 +12,7 @@ import {
   IconRefreshOutlineRegular,
   InlineNotice,
   Input,
-  Modal,
+  Modal, Menu,
   Tag,
   type TagTone,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -21,6 +22,7 @@ import type { TimingDraft, ScheduleUi } from '@deepseek-ai/dsh-client-ui-schedul
 import type { ScheduleEntry, ScheduleExecutionEntry, ScheduleExecutionCreateRequest, ScheduleRequestId, ScheduleInvocationId, ScheduleEditRequest, ScheduleEditResult, ScheduleRunResult } from '@deepseek-ai/dsh-schedule/client'
 import type { WorkflowDefinitionId } from '@deepseek-ai/dsh-true-north-workflow/types'
 import type { WorkflowLocaleKey } from './locales.ts'
+import { PlanStatus } from './PlanStatus.tsx'
 import css from './Workflow.module.css'
 
 interface Draft {
@@ -41,7 +43,7 @@ interface State {
 function scheduleTagTone(status: ScheduleExecutionEntry['status']): TagTone {
   switch (status) {
     case 'active': return 'success'
-    case 'paused': return 'warning'
+    case 'paused': return 'neutral'
     case 'ended': return 'neutral'
   }
 }
@@ -121,6 +123,7 @@ export function WorkflowSchedules(props: Props) {
     `dsh-resource://true-north-workflow-schedule-history/history?id=${encodeURIComponent(draft?.base?.id ?? '')}&before=${encodeURIComponent(historyCursor)}&revision=${catalog.readSettled}`)
   const tasks = catalog.records.filter((row): row is ScheduleExecutionEntry => 'execution' in row && row.execution.kind === 'true-north-workflow')
   const eligible = versions.value?.filter(version => version.graph.start.eventContributionId === 'schedule.due') ?? []
+  const versionChoice = draft?.definitionVersion || Math.max(0, ...eligible.map(item => item.version))
   const open = (task: ScheduleExecutionEntry): void => {
     const payload = task.execution.payload
     if (!payload || typeof payload !== 'object' || Array.isArray(payload) || typeof payload.definitionId !== 'string' || typeof payload.definitionVersion !== 'number') return
@@ -137,7 +140,7 @@ export function WorkflowSchedules(props: Props) {
     if (!draft || !selected || busy) return
     let input = draft.submission
     if (!input) {
-      const execution = { kind: 'true-north-workflow', payload: { definitionId: draft.definitionId, definitionVersion: draft.definitionVersion } }
+      const execution = { kind: 'true-north-workflow', payload: { definitionId: draft.definitionId, definitionVersion: versionChoice } }
       const timing = props.timingFromDraft(draft.timing, true)
       input = draft.base
         ? { id: draft.base.id, action: 'update', expectedUpdatedAt: draft.base.updatedAt, patch: { title: draft.title, timing, execution } }
@@ -188,83 +191,88 @@ export function WorkflowSchedules(props: Props) {
       if (live.current) actions.notice('unknown')
     } finally { if (live.current) setBusy(false) }
   }
-  const runStatus = (reference: string): string => {
+  const runStatus = (reference: string) => {
     const plan = workflow.value?.plans.find(value => `tn://workflow/plans/${value.id}` === reference)
-    return plan ? t(`status.${plan.status}`) : t('scheduleAccepted')
+    return plan ? <PlanStatus status={plan.status} t={t} /> : t('scheduleAccepted')
   }
-  return (
-    <section aria-label={t('workflowSchedules')} className={css.scheduleSection}>
-      <header className={css.scheduleHeading}>
-        <h2>{t('workflowSchedules')}</h2>
+  const { instructions } = props
+  const [kind, setKind] = useState('all')
+  const [creating, setCreating] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const query = instructions?.search.trim().toLocaleLowerCase() ?? ''
+  const matching = tasks.filter(task => kind !== 'ai' && (!instructions || instructions.filter === 'all' || task.status === instructions.filter)
+    && task.title.toLocaleLowerCase().includes(query))
+  const rows = [...(kind === 'workflow' ? [] : instructions?.rows ?? []), ...matching.map(task => ({
+    time: task.scheduledAt, content: (
+      <li key={task.id}><article className={css.row}>
+        <span className={css.rowIcon} aria-hidden="true">
+          <IconBranchOutlineRegular size={16} />
+        </span>
+        <div className={css.rowInfo}>
+          <div className={css.rowTitleLine}>
+            <h3>{task.title}</h3>
+            <Tag tone={scheduleTagTone(task.status)}>{t(task.status === 'active' ? 'scheduleActive' : task.status === 'paused' ? 'schedulePaused' : 'scheduleEnded')}</Tag>
+          </div>
+          <div className={css.meta}>
+            <span>{t('workflowTask')}</span><span>{new Date(task.scheduledAt).toLocaleString()}</span>
+            {task.lastDelivery && (
+              <Button size="sm" variant="ghost" className={css.inlineLinkButton} onClick={() => { if (task.lastDelivery) props.openRun(task.lastDelivery.reference) }}>
+                {runStatus(task.lastDelivery.reference)}
+              </Button>
+            )}
+          </div>
+          {task.problem && (
+            <div className={css.scheduleNotice}>
+              <InlineNotice tone="danger">
+                <span>{t('scheduleDeliveryFailed')}</span>
+                <details className={css.scheduleProblemDetails}>
+                  <summary>{t('scheduleFailureDetails')}</summary>
+                  <p className={css.technical}>{task.problem}</p>
+                </details>
+              </InlineNotice>
+            </div>
+          )}
+        </div>
         <div className={css.actions}>
-          <Button
-            size="sm"
-            variant="outline"
-            className={css.headerAction}
-            icon={<IconRefreshOutlineRegular size={13} />}
-            disabled={busy}
-            onClick={() => { void props.refresh() }}
-          >
-            {t('refreshSchedules')}
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            className={css.headerAction}
-            icon={<IconPlusOutlineRegular size={13} />}
-            disabled={busy}
-            onClick={() => { actions.open('new', workflowScheduleDraft(props.defaultTiming())) }}
-          >
-            {t('createSchedule')}
-          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => { open(task) }}>{t('edit')}</Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => { void run(task) }}>{t(requests[task.id] || task.pending ? 'retry' : 'runNow')}</Button>
+          <Button size="sm" variant="outline" disabled={busy || task.status === 'ended'} onClick={() => { void change(task) }}>{t(task.status === 'active' ? 'pauseSchedule' : 'resumeSchedule')}</Button>
+          <Button size="sm" variant="outline" tone="danger" disabled={busy} onClick={() => { setRemove(task) }}>{t('deleteSchedule')}</Button>
+        </div>
+      </article></li>
+    ),
+  }))].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
+  return (
+    <AccentSurface accent="blue" aria-label={t('scheduledTasks')} className={css.scheduleSection}>
+      <header className={css.scheduleHeading}>
+        <DesignSelect aria-label={t('taskType')} value={kind} onChange={setKind} options={[
+          { value: 'all', label: t('allTasks') }, { value: 'ai', label: t('aiTask') }, { value: 'workflow', label: t('workflowTask') },
+        ]} />
+        {instructions?.controls}
+        <div className={css.actions}>
+          <Button size="sm" variant="ghost" aria-label={t('refreshSchedules')} disabled={busy} onClick={() => { void props.refresh() }}><IconRefreshOutlineRegular size={15} /></Button>
+          <Menu open={creating} onClose={() => { setCreating(false) }} align="end" portal autoFocus
+            anchor={<Button ref={trigger} variant="primary" size="sm" icon={<IconPlusOutlineRegular size={13} />}
+              aria-haspopup="menu" aria-expanded={creating} onClick={() => { setCreating(!creating) }}>{t('newTask')}</Button>}
+            items={[{ id: 'ai', label: t('aiTask') }, { id: 'workflow', label: t('workflowTask') }, { id: 'chat', label: t('chatTask') }]}
+            onSelect={(id) => {
+              setCreating(false)
+              if (id === 'chat') instructions?.chat()
+              else if (id === 'ai') { setKind('all'); instructions?.create(trigger.current) }
+              else { setKind('all'); actions.open('new', workflowScheduleDraft(props.defaultTiming())) }
+            }} />
         </div>
       </header>
-      {notice && <div className={css.scheduleNotice}><InlineNotice tone={notice === 'unknown' ? 'warning' : 'danger'}>{t(notice)}</InlineNotice></div>}
-      {catalog.status === 'error' && <div className={css.scheduleNotice}><InlineNotice tone="danger">{t('loadFailed')}</InlineNotice></div>}
-      {tasks.length > 0 && (
-        <div className={css.list}>
-          {tasks.map(task => (
-            <article key={task.id} className={css.row}>
-              <span className={css.rowIcon} aria-hidden="true">
-                <IconBranchOutlineRegular size={16} />
-              </span>
-              <div className={css.rowInfo}>
-                <div className={css.rowTitleLine}>
-                  <h3>{task.title}</h3>
-                  <Tag tone={scheduleTagTone(task.status)}>{t(task.status === 'active' ? 'scheduleActive' : task.status === 'paused' ? 'schedulePaused' : 'scheduleEnded')}</Tag>
-                </div>
-                <div className={css.meta}>
-                  <span>{new Date(task.scheduledAt).toLocaleString()}</span>
-                  {task.lastDelivery && (
-                    <Button size="sm" variant="ghost" className={css.inlineLinkButton} onClick={() => { if (task.lastDelivery) props.openRun(task.lastDelivery.reference) }}>
-                      {runStatus(task.lastDelivery.reference)}
-                    </Button>
-                  )}
-                </div>
-                {task.problem && (
-                  <div className={css.scheduleNotice}>
-                    <InlineNotice tone="danger">
-                      <span>{t('scheduleDeliveryFailed')}</span>
-                      <details className={css.scheduleProblemDetails}>
-                        <summary>{t('scheduleFailureDetails')}</summary>
-                        <p className={css.technical}>{task.problem}</p>
-                      </details>
-                    </InlineNotice>
-                  </div>
-                )}
-              </div>
-              <div className={css.actions}>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => { open(task) }}>{t('edit')}</Button>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => { void run(task) }}>{t(requests[task.id] || task.pending ? 'retry' : 'runNow')}</Button>
-                <Button size="sm" variant="outline" disabled={busy || task.status === 'ended'} onClick={() => { void change(task) }}>{t(task.status === 'active' ? 'pauseSchedule' : 'resumeSchedule')}</Button>
-                <Button size="sm" variant="outline" tone="danger" disabled={busy} onClick={() => { setRemove(task) }}>{t('deleteSchedule')}</Button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+      <div role="tabpanel" id={instructions?.panelId} aria-labelledby={instructions?.labelId}>
+        {instructions?.feedback}
+        {!draft && notice && <InlineNotice tone="warning">{t(notice)}</InlineNotice>}
+        {catalog.status === 'ready' && !rows.length && <p className={css.noTasks}>{t(query || kind !== 'all' || instructions?.filter !== 'all' ? 'noMatches' : 'noTasks')}</p>}
+        <ul className={css.scheduleRows}>{rows.map(row => row.content)}</ul>
+      </div>
       {draft && selected && (
-        <div className={css.scheduleDraftCard}>
+        <Modal open className={css.scheduleDraftCard as string} title={t(draft.base ? 'edit' : 'createSchedule')} closeLabel={t('close')} onClose={() => { if (!busy) actions.close() }}>
+          {notice && <InlineNotice tone="warning">{t(notice)}</InlineNotice>}
+          {workflow.failure && <InlineNotice tone="danger">{t('loadFailed')}</InlineNotice>}
           <div className={css.form}>
             <label>
               {t('scheduleName')}
@@ -302,9 +310,9 @@ export function WorkflowSchedules(props: Props) {
                 <DesignSelect
                   aria-label={t('scheduleVersion')}
                   disabled={busy || !!draft.submission}
-                  value={String(draft.definitionVersion)}
+                  value={String(versionChoice)}
                   options={[
-                    { value: '0', label: t('chooseVersion') },
+                    ...(!eligible.length ? [{ value: '0', label: t('chooseVersion') }] : []),
                     ...eligible.map(version => ({
                       value: String(version.version),
                       label: t('version', { version: version.version }),
@@ -336,7 +344,7 @@ export function WorkflowSchedules(props: Props) {
                 disabled={
                   busy ||
                   (!draft.submission &&
-                    (!draft.title.trim() || !eligible.some(version => version.version === draft.definitionVersion)))
+                    (!draft.title.trim() || !eligible.some(version => version.version === versionChoice)))
                 }
                 onClick={() => { void submit() }}
               >
@@ -361,7 +369,7 @@ export function WorkflowSchedules(props: Props) {
               </section>
             )}
           </div>
-        </div>
+        </Modal>
       )}
       {remove && (
         <Modal open tone="warning" title={t('deleteSchedule')} closeLabel={t('close')} onClose={() => { if (!busy) setRemove(null) }}>
@@ -374,6 +382,6 @@ export function WorkflowSchedules(props: Props) {
           </div>
         </Modal>
       )}
-    </section>
+    </AccentSurface>
   )
 }

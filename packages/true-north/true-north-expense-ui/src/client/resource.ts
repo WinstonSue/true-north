@@ -3,7 +3,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import type { ExpenseFilters, ExpenseSnapshot } from '@deepseek-ai/dsh-true-north-expense/types'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { FundId, ExpenseFilters, ExpenseSnapshot } from '@deepseek-ai/dsh-true-north-expense/types'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface ResourceProtocolMap { /** Committed, filtered personal ledger. */ 'true-north-expense': ExpenseSnapshot }
@@ -19,7 +20,8 @@ function filters(address: string): ExpenseFilters {
   const currency = query.get('currency')
   const from = query.get('from')
   const to = query.get('to')
-  return { ...(currency ? { currency: currency === 'unknown' ? null : currency } : {}),
+  const fund = query.get('fund')
+  return { ...(fund ? { accountId:fund==='unassigned'?null:brandString<FundId>(fund) }:{}), ...(currency ? { currency: currency === 'unknown' ? null : currency } : {}),
     ...(type === 'income' || type === 'expense' ? { type } : {}),
     ...(period === 'daily' || period === 'weekly' || period === 'monthly' || period === 'yearly' ? { period } : {}),
     ...(from ? { from } : {}), ...(to ? { to } : {}),

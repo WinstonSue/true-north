@@ -4,16 +4,19 @@ import type {
   CurrencyAssignment,
   ExpenseBudget,
   ExpenseCommandId,
+  ExpenseCommand,
   ExpenseTransaction,
   TransactionType,
 } from '@deepseek-ai/dsh-true-north-expense/types'
 
 /** User-selected ledger collection or summary. */
-export type ExpenseView = 'transactions' | 'budgets' | 'overview'
+export type ExpenseView = 'assets' | 'accounts' | 'transactions' | 'budgets' | 'overview' | 'rules'
 /** A draft retains the resource version explicitly reviewed by the user. */
 export type ExpenseEditor =
   | {
     kind: 'transaction'
+    currencyChosen?: boolean
+    accountId?: ExpenseTransaction['accountId']
     commandId: ExpenseCommandId
     entry?: ExpenseTransaction
     type: TransactionType
@@ -37,4 +40,10 @@ export type ExpenseEditor =
   }
   | { kind: 'deleteTransaction'; commandId: ExpenseCommandId; entry: ExpenseTransaction }
   | { kind: 'deleteBudget'; commandId: ExpenseCommandId; entry: ExpenseBudget }
+  | {
+    kind: 'fund'
+    currencies: (string | null)[]
+    commandId: ExpenseCommandId
+    input: Extract<ExpenseCommand, { kind: 'assignFund' }>
+  }
   | { kind: 'currency'; commandId: ExpenseCommandId; input: CurrencyAssignment }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  AccentSurface,
   Button,
   Checkbox,
   DesignSelect,
@@ -172,7 +173,7 @@ export function AccountsPage(props: AccountsPageProps) {
   }
 
   return (
-    <section className={styles.page} aria-label={t('title')}>
+    <AccentSurface className={styles.page} accent="slate" aria-label={t('title')}>
       <PanelHeader
         back={props.renderFactorySlot('trueNorth.plugins.back', { onBack: props.backToPlugins })}
         title={t('title')}
@@ -194,7 +195,7 @@ export function AccountsPage(props: AccountsPageProps) {
       <div className={styles.pageScroll}>
         <div className={styles.pageContent}>
           <div className={styles.filters}>
-            <div className={styles.searchField}>
+            <div className={styles.searchField} data-filtered={!!filters.keyword || undefined}>
               <Input
                 icon={<IconSearchOutlineRegular size={14} />}
                 aria-label={t('search')}
@@ -205,7 +206,7 @@ export function AccountsPage(props: AccountsPageProps) {
                 }}
               />
             </div>
-            <div className={styles.selectField}>
+            <div className={styles.selectField} data-filtered={!!filters.platform || undefined}>
               <DesignSelect
                 aria-label={t('platform')}
                 showSearch
@@ -219,7 +220,7 @@ export function AccountsPage(props: AccountsPageProps) {
                 }}
               />
             </div>
-            <div className={styles.selectField}>
+            <div className={styles.selectField} data-filtered={!!filters.tag || undefined}>
               <DesignSelect
                 aria-label={t('tags')}
                 showSearch
@@ -520,6 +521,6 @@ export function AccountsPage(props: AccountsPageProps) {
           </Button>
         </div>
       </Modal>
-    </section>
+    </AccentSurface>
   )
 }

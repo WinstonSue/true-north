@@ -72,11 +72,96 @@ interface ExpenseRecord {
 }
 ```
 
+### `FundId`
+
+```ts type-equiv
+/** Stable identity of a single-currency money account. */
+type FundId = Branded<'TrueNorthFund'>
+```
+
+### `FundDetails`
+
+```ts type-equiv
+/** Labels and optional provider payment method for matching a statement. */
+interface FundDetails {
+  name: string
+  institution: string
+  kind: 'cash' | 'bank' | 'wallet' | 'deposit' | 'credit' | 'fundAccount' | 'custom'
+  note: string
+  maturity: string
+  method: string
+  position: number
+}
+```
+
+### `Fund`
+
+```ts type-equiv
+/** Opening balance includes all activity through the opening instant. Credit debt is negative and overpayments are positive. */
+interface Fund extends FundDetails {
+  pending?: boolean
+  confirmedAt?: string
+  id: FundId
+  currency: string
+  opening: number
+  since: string
+  archived: boolean
+  balance: number
+  revision: number
+}
+```
+
+### `FundMove`
+
+```ts type-equiv
+/** A transfer has two endpoints. A reconciliation records the signed difference on one. */
+interface FundMove {
+  actual?: number | null
+  correction?: ExpenseCommandId | null
+  id: ExpenseCommandId
+  origin: FundId
+  destination: FundId | null
+  amount: number
+  at: string
+  note: string
+}
+```
+
+### `AssetBook`
+
+```ts type-equiv
+/** Unfiltered account balances and month-end values. */
+interface AssetBook {
+  journal?: ExpenseTransaction[]
+  corrections?: { id: ExpenseCommandId; count: number; at: string }[]
+  funds: Fund[]
+  moves: FundMove[]
+  totals: { currency: string; balance: number; assets?: number; debt?: number }[]
+  currentMonth?: CurrencyTotal[]
+  history: { month: string; currency: string; balance: number }[]
+}
+```
+
+### `AssetCommand`
+
+```ts type-equiv
+/** Reviewed operations independent of income and spending. */
+type AssetCommand =
+  | { kind: 'openFund'; details: FundDetails; currency: string; opening: number; since: string }
+  | { kind: 'editFund'; id: FundId; revision: number; details: FundDetails; archived: boolean }
+  | { kind: 'transfer'; origin: FundId; destination: FundId; amount: number; at: string; note: string }
+  | { kind: 'reconcile'; id: FundId; expectedBalance: number; actual: number; note: string }
+  | { kind: 'undoCorrections'; id: ExpenseCommandId }
+  | { kind: 'undoMove'; id: ExpenseCommandId }
+```
+
 ### `ExpenseTransaction`
 
 ```ts type-equiv
 /** Stored transaction, with unconfirmed currency represented explicitly. */
 interface ExpenseTransaction extends ExpenseRecord {
+  refundOf?: string
+  accountId?: FundId
   id: TransactionId
   type: TransactionType
   amount: number
@@ -94,6 +179,7 @@ interface ExpenseTransaction extends ExpenseRecord {
 ```ts type-equiv
 /** Editable transaction values; omitted date resolves once during command execution. */
 interface TransactionInput {
+  accountId?: FundId | null
   type: TransactionType
   amount: number
   currency?: string | null
@@ -151,6 +237,7 @@ interface CurrencyTotal {
 ```ts type-equiv
 /** Ledger filters use mainland-China calendar days; explicit dates take precedence over a relative period. */
 interface ExpenseFilters {
+  accountId?: FundId | null
   currency?: string | null
   type?: TransactionType
   categories?: string[]
@@ -167,6 +254,12 @@ interface ExpenseFilters {
 ```ts type-equiv
 /** Consistent committed ledger and the limits required by the import form. */
 interface ExpenseSnapshot {
+  rules?: BillRules
+  assets?: AssetBook
+  breakdown?: {
+    months: { month: string; total: CurrencyTotal }[]
+    categories: { category: string; total: CurrencyTotal }[]
+  }
   transactions: ExpenseTransaction[]
   budgets: ExpenseBudget[]
   totals: CurrencyTotal[]
@@ -194,11 +287,96 @@ interface BillImportInput {
 }
 ```
 
+### `BillRuleId`
+
+```ts type-equiv
+/** Persistent identity independent of editable display names. */
+type BillRuleId = Branded<'TrueNorthExpenseBillRuleId'>
+```
+
+### `BillCondition`
+
+```ts type-equiv
+/** Literal alternatives use a vertical bar. Amount ranges include both endpoints. */
+interface BillCondition {
+  field:
+    | 'source'
+    | 'counterparty'
+    | 'product'
+    | 'originalType'
+    | 'direction'
+    | 'method'
+    | 'status'
+    | 'note'
+    | 'currency'
+    | 'amount'
+    | 'detail'
+    | 'description'
+  op: 'equals' | 'contains' | 'excludes' | 'starts' | 'ends' | 'between'
+  value: string
+}
+```
+
+### `BillRule`
+
+```ts type-equiv
+/** Higher priority wins independently for each action field. */
+interface BillRule {
+  id: BillRuleId
+  name: string
+  enabled: boolean
+  priority: number
+  any: boolean
+  conditions: BillCondition[]
+  action: 'income' | 'expense' | 'transfer' | 'review' | 'ignore' | 'refund' | 'assign'
+  category?: string
+  origin?: FundId
+  target?: FundId
+  fromLabel?: string
+  toLabel?: string
+  tag?: string
+  skipClosedRefunds?: boolean
+  refundMerchants?: string
+  transferIfOwned?: string
+  refundMarker?: string
+  acceptedStatus?: string
+}
+```
+
+### `BillRuleSettings`
+
+```ts type-equiv
+/** Only user changes are stored, so untouched defaults can evolve. */
+interface BillRuleSettings {
+  edits: BillRule[]
+  aliases: { currency: string; label: string; fund: FundId }[]
+  currency: string
+  common: string[]
+}
+```
+
+### `BillRules`
+
+```ts type-equiv
+/** Versioned rule settings and factory defaults for review and restoration. */
+interface BillRules extends BillRuleSettings {
+  revision: number
+  defaults: BillRule[]
+}
+```
+
 ### `BillPreviewRequest`
 
 ```ts type-equiv
 /** Unary SDK upload follows the canonical base64 file-request format. */
 interface BillPreviewRequest {
+  temporary?: BillRule
+  trial?: BillRule
+  from?: string
+  to?: string
+  fund?: FundId
+  rule?: BillRuleId
+  history?: 'scan' | 'file'
   source: BillSource
   fileName: string
   data: string
@@ -216,7 +394,38 @@ type BillRowState = 'ready' | 'duplicate' | 'review' | 'invalid'
 
 ```ts type-equiv
 /** Machine-readable reason for a row requiring attention. */
-type BillRowReason = '' | 'invalidValue' | 'missingId' | 'unsuccessful' | 'special' | 'duplicate'
+type BillRowReason =
+  | ''
+  | 'invalidValue'
+  | 'missingId'
+  | 'unsuccessful'
+  | 'special'
+  | 'duplicate'
+  | 'ambiguousAccount'
+  | 'unclearCurrency'
+  | 'externalTransfer'
+  | 'unlinkedRefund'
+  | 'creditReview'
+  | 'repaymentReview'
+  | 'investmentReview'
+  | 'closedPayment'
+  | 'fullyReversed'
+  | 'refundProduct'
+  | 'missingEndpoint'
+  | 'futureEntry'
+  | 'ruleConflict'
+  | 'ruleReview'
+  | 'ignored'
+  | 'missingRuleFund'
+  | 'uncertainStatus'
+  | 'refundMismatch'
+  | 'refundLimit'
+  | 'refundMerchant'
+  | 'missingOrigin'
+  | 'missingTarget'
+  | 'sameAccount'
+  | 'assignmentOnly'
+  | 'priorIncome'
 ```
 
 ### `BillRow`
@@ -224,6 +433,27 @@ type BillRowReason = '' | 'invalidValue' | 'missingId' | 'unsuccessful' | 'speci
 ```ts type-equiv
 /** Server-owned parsed row, exposed as a detached preview value. */
 interface BillRow {
+  matched?: BillRuleId[]
+  skipClosedRefunds?: boolean
+  refundMerchants?: string
+  transferIfOwned?: string
+  note?: string
+  original?: string
+  ignored?: boolean
+  similar?: boolean
+  explicitCurrency?: boolean
+  direction?: string
+  product?: string
+  internal?: boolean
+  originLabel?: string
+  destinationLabel?: string
+  accountId?: FundId
+  destination?: FundId
+  refundOf?: string
+  previous?: ExpenseTransaction
+  linkedRefunds?: ExpenseTransaction[]
+  matchingMove?: ExpenseCommandId
+  method?: string
   rowId: BillRowId
   externalId: string
   importKey: string
@@ -241,6 +471,8 @@ interface BillRow {
 ```ts type-equiv
 /** Ephemeral preview with a declared expiry; committed identities remain durable separately. */
 interface BillPreview {
+  proposed?: Fund[]
+  history?: boolean
   previewId: BillPreviewId
   expiresAt: string
   rows: BillRow[]
@@ -254,7 +486,19 @@ interface BillPreview {
 interface BillSelection {
   previewId: BillPreviewId
   selectedRowIds: BillRowId[]
-  overrides?: Record<string, { type?: TransactionType; category?: string }>
+  createFunds?: FundId[]
+  corrections?: boolean
+  overrides?: Record<
+    string,
+    {
+      type?: TransactionType
+      category?: string
+      accountId?: FundId | null
+      destination?: FundId
+      regular?: boolean
+      link?: boolean
+    }
+  >
 }
 ```
 
@@ -272,12 +516,15 @@ type CurrencyAssignment =
 ```ts type-equiv
 /** Mutations shared by native forms, AI confirmation and the business Workflow. */
 type ExpenseCommand =
+  | AssetCommand
+  | { kind: 'saveRules'; input: BillRuleSettings; expectedRevision: number }
   | { kind: 'createTransaction'; input: TransactionInput }
   | { kind: 'updateTransaction'; id: TransactionId; expectedRevision: number; input: Partial<TransactionInput> }
   | { kind: 'deleteTransaction'; id: TransactionId; expectedRevision: number }
   | { kind: 'createBudget'; input: BudgetInput }
   | { kind: 'updateBudget'; id: BudgetId; expectedRevision: number; input: Partial<BudgetInput> }
   | { kind: 'deleteBudget'; id: BudgetId; expectedRevision: number }
+  | { kind: 'assignFund'; accountId: FundId | null; records: { id: TransactionId; expectedRevision: number }[] }
   | { kind: 'assignCurrency'; input: CurrencyAssignment }
   | { kind: 'importBill'; input: BillSelection }
 ```
@@ -287,6 +534,8 @@ type ExpenseCommand =
 ```ts type-equiv
 /** Rejections guarantee that the business transaction and retry receipt did not commit. */
 type ExpenseRejectionCode =
+  | 'insufficientFunds'
+  | 'archivedFund'
   | 'invalidAmount'
   | 'invalidCurrency'
   | 'invalidType'

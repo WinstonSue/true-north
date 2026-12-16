@@ -59,6 +59,8 @@ type GrowthStatus = 'todo' | 'doing' | 'done' | 'abandoned'
 ```ts type-equiv
 /** Todo reminder overrides; planStart refers to the occurrence's planned start time. */
 interface GrowthTodoReminder {
+  /** Optional lead time for an individual deadline reminder. */
+  beforeEndMinutes?: number
   overdueTimes: string[]
   todayTimes: string[]
 }
@@ -69,6 +71,8 @@ interface GrowthTodoReminder {
 ```ts type-equiv
 /** Task reminders distinguish an active date range from an overdue task. */
 interface GrowthTaskReminder {
+  /** Optional lead time for an individual deadline reminder. */
+  beforeEndMinutes?: number
   overdueTimes: string[]
   currentTimes: string[]
 }
@@ -426,7 +430,7 @@ interface GrowthTodoInput {
 ### `GrowthHabitInput`
 
 ```ts type-equiv
-/** Habit field edits retain an explicit validated recurrence rule. */
+/** Habits have a validated recurrence rule and may link to zero or more active goals. */
 interface GrowthHabitInput {
   name: string
   description?: string

@@ -47,7 +47,9 @@ declare module '@deepseek-ai/cordis' {
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
-    /** Domain-owned glyph for a directory entry with the same main-panel key. */
+    /** Register the sidebar shortcut glyph under the module panel key. */
+    'trueNorth.favorites.icon': { kind: 'keyed'; scope: 'root'; owner: { size: number; active: boolean } }
+    /** Register the directory card glyph under the module panel key. */
     'trueNorth.plugins.icon': { kind: 'keyed'; scope: 'root'; owner: { size: number; active: boolean } }
   }
   interface SlotFactoryMap {
@@ -99,7 +101,14 @@ export class BuiltinPluginRegistry implements TrueNorthPlugins {
     const releaseOwner = this.ctx.sidebarNavigation.registerPanelOwner(entry.panelId, 'plugins' as MainPanelId)
     let releaseIcon: () => void
     try {
-      releaseIcon = this.ctx.slots.register({ name: 'trueNorth.plugins.icon', key: entry.panelId }, icon)
+      const remove = this.ctx.slots.register({ name: 'trueNorth.plugins.icon', key: entry.panelId }, icon)
+      try {
+        const favorite = this.ctx.slots.inject('trueNorth.favorites.icon', () => this.ctx.slots.register({ name: 'trueNorth.favorites.icon', key: entry.panelId }, icon))
+        releaseIcon = () => { favorite(); remove() }
+      } catch (error) {
+        remove()
+        throw error
+      }
     } catch (error) {
       releaseOwner()
       throw error

@@ -18,7 +18,7 @@
  * scrollbar indirection away while it is elsewhere, so a list the user is not
  * pointing at carries no bar.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
@@ -60,7 +60,7 @@ type PanelRowProps =
   & Pick<SidebarSectionOwnerProps, 'wide'>
   & Pick<InjectFace<SidebarRootInjected>, 'useNavigationSelection'>
   & Pick<InjectFace<SidebarRootInjected>, 'selectPanel' | 'trackEntryClick' | 'setPinned'>
-  & { readonly unpinLabel: string; readonly unpinTooltip: string; readonly canUnpin: boolean }
+  & { readonly compact?: boolean; readonly unpinLabel: string; readonly unpinTooltip: string; readonly canUnpin: boolean }
   & PropsRenderFactories
 
 /** Analytics category of an official panel; other panels are never reported. */
@@ -71,16 +71,19 @@ function officialEntry(id: string): 'plugin' | 'cron' | undefined {
 
 /** Each panel row subscribes only to its own selection state. */
 function PanelRow({
-  id, label, wide, unpinLabel, unpinTooltip, canUnpin, useNavigationSelection, selectPanel, setPinned, trackEntryClick, renderFactorySlot,
+  id, label, wide, compact, unpinLabel, unpinTooltip, canUnpin, useNavigationSelection,
+  selectPanel, setPinned, trackEntryClick, renderFactorySlot,
 }: PanelRowProps) {
+  const iconId = useId()
   const active = useNavigationSelection(panelId => panelId === id)
   return (
-    <div className={clsx(css.panelEntry, wide && css.panelEntryWide, active && css.panelEntryActive)}>
-      <Tooltip label={label} delayMs={500} disabled={wide}>
+    <div className={clsx(css.panelEntry, wide && !compact && css.panelEntryWide, active && css.panelEntryActive)}>
+      <Tooltip label={label} delayMs={500} disabled={wide && !compact}>
         <button
           type="button"
           className={css.panelRow}
           aria-label={label}
+          aria-describedby={compact ? iconId : undefined}
           aria-current={active ? 'page' : undefined}
           onClick={() => {
             const entry = officialEntry(id)
@@ -88,10 +91,10 @@ function PanelRow({
             selectPanel(id)
           }}
         >
-          <span className={css.panelGlyph} aria-hidden="true">
+          <span className={css.panelGlyph} id={compact ? iconId : undefined} aria-hidden="true">
             {renderFactorySlot('sidebar.panel.icon', { id, size: wide ? 16 : 18, active })}
           </span>
-          {wide && (
+          {wide && !compact && (
             <span className={clsx(css.panelTitle, css.wide)}>
               {label}
             </span>
@@ -172,7 +175,9 @@ export function SidebarRoot({
   const unpinned = useEntryPins(ids => ids)
   const activePanelId = useNavigationSelection(panelId => panelId)
   const hasBrandActions = useBrandActions(registered => registered)
-  const hasEntryActions = useEntryActions(registered => registered)
+  const mode = useEntryActions(registered => registered)
+  const personal = mode === 'directory'
+  const hasEntryActions = mode === true
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
@@ -316,7 +321,7 @@ export function SidebarRoot({
       aria-label={drawer ? t('navigation.label') : undefined}
       tabIndex={drawer ? -1 : undefined}
       className={clsx(
-        css.root, !wide && css.collapsed, !wide && animateRail.current && css.railIn,
+        css.root, personal && css.personal, !wide && css.collapsed, !wide && animateRail.current && css.railIn,
         !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars,
       )}
       style={wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined}
@@ -360,7 +365,7 @@ export function SidebarRoot({
               </span>
             </span>
           )
-          return darwinDesktop || !canStartSession
+          return personal || darwinDesktop || !canStartSession
             ? <span className={clsx(css.brand, css.wide)}>{identity}</span>
             : (
               <button
@@ -383,7 +388,7 @@ export function SidebarRoot({
       {!wide && hasBrandActions && <div className={css.brandActions}>{renderSlot('sidebar.brand.actions', {})}</div>}
 
       {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}
-      {canStartSession && (
+      {canStartSession && !personal && (
         <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
           <button
             type="button"
@@ -411,7 +416,9 @@ export function SidebarRoot({
           className={css.scrollArea}
           data-sidebar-scrollport={wide ? '' : undefined}
         >
-          {panels.length > 0 && (
+          {personal ? <nav className={css.panelList} aria-label={t('panels.label')}>
+            {renderSlot('sidebar.directory', { wide })}
+          </nav> : panels.length > 0 && (
             <nav className={css.panelList} aria-label={t('panels.label')}>
               {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
                 <PanelRow
@@ -450,6 +457,7 @@ export function SidebarRoot({
           )}
           <div className={css.regionArea}>
             {renderSlot('sidebar.workspaces', {
+              ...(personal ? { personal, newSession: canStartSession ? openNewSession : undefined } : {}),
               wide,
               expandSidebar: () => { if (collapsed) toggleSidebar() },
             }, { hookContext: sectionHookContext })}
@@ -463,13 +471,18 @@ export function SidebarRoot({
       )}
 
       {/* Footer actions stack above Settings in both sidebar widths. */}
-      <div className={css.footArea}>
+      <div className={clsx(css.footArea, personal && css.utilities)}>
         <div className={css.footerActions}>
           {renderSlot('sidebar.footer.action', { wide })}
         </div>
         <div className={css.settingsArea}>
           {renderSlot('sidebar.settings', { wide })}
         </div>
+        {personal && panels.filter(({ id }) => id !== FIXED_PANEL_ID).reverse().map(({ id, label }) => (
+          <PanelRow key={id} id={id} label={label} wide={wide} compact canUnpin={false}
+            unpinLabel="" unpinTooltip="" setPinned={setPinned} useNavigationSelection={useNavigationSelection}
+            selectPanel={selectPanel} trackEntryClick={trackEntryClick} renderFactorySlot={renderFactorySlot} />
+        ))}
       </div>
     </div>
   )

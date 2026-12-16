@@ -1,6 +1,6 @@
 /** Locale-owned inbox controls and delivery-independent read feedback. */
 export const en = {
-  growth: 'Growth', expense: 'Expenses',
+  growth: 'Growth', expense: 'Assets',
   title: 'Inbox', description: 'Reminders and monthly statements from your apps.', unreadCount: '{count} unread',
   empty: 'Your inbox is empty.', loading: 'Loading notifications', unavailable: 'The inbox could not be loaded. Retry to reconnect.',
   retry: 'Retry', markRead: 'Mark read', markAllRead: 'Mark all read', read: 'Read', unread: 'Unread', ignore: 'Ignore',
@@ -12,7 +12,7 @@ export const en = {
 export type NotificationLocaleKey = keyof typeof en
 /** Chinese inbox controls use the same typed key set. */
 export const zh: Record<NotificationLocaleKey, string> = {
-  growth: '成长', expense: '记账',
+  growth: '成长', expense: '资产',
   title: '收件箱', description: '查看各应用的提醒与月度账单', unreadCount: '{count} 条未读',
   empty: '收件箱暂无通知', loading: '正在加载通知', unavailable: '收件箱加载失败，请重试连接',
   retry: '重试', markRead: '标为已读', markAllRead: '全部已读', read: '已读', unread: '未读', ignore: '忽略',

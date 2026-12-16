@@ -9,7 +9,7 @@ import type {} from '@deepseek-ai/dsh-true-north-growth'
 import type { GrowthCommand, GrowthCommandId } from '@deepseek-ai/dsh-true-north-growth/types'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
 import { openTrueNorthPlugin } from './true-north-support.ts'
-import { connectFreshWorkspace, newEnglishPage, REPO_ROOT } from './support.ts'
+import { newEnglishPage, REPO_ROOT } from './support.ts'
 
 const EXPECTED = fileURLToPath(new URL('./expected/true-north-growth-canvas', import.meta.url))
 const ROOT_TITLE = 'A long personal goal that retains its original mind map engine and complete goal hierarchy'
@@ -17,6 +17,7 @@ const CHILD_TITLE = 'A child result whose reviewed domain record survives foldin
 
 it('keeps goal records through native folding, dark theme and a constrained canvas', async () => {
   const scaffold = await launchWebScaffold({
+    firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
     agentPresets: { default: 'personal' },
@@ -34,10 +35,27 @@ it('keeps goal records through native folding, dark theme and a constrained canv
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
   await page.goto(scaffold.authenticatedUrl)
-  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Growth')
   const growth = page.getByRole('region', { name: 'Growth', exact: true })
   await growth.getByRole('button', { name: 'Goals', exact: true }).click()
+  await page.setViewportSize({ width: 1920, height: 960 })
+  const goal = growth.getByRole('button', { name: ROOT_TITLE, exact: true })
+  await goal.click()
+  const inspector = growth.getByRole('region', { name: 'Associated record', exact: true })
+  await inspector.waitFor()
+  for (const width of [1920, 1440, 1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(async () => {
+      const [title, detail] = await Promise.all([goal.boundingBox(), inspector.boundingBox()])
+      if (!title || !detail || detail.x + detail.width > width) return false
+      return width >= 1280 ? detail.x >= title.x + title.width : detail.y > title.y
+    }).toBe(true)
+    if (artifacts) await page.screenshot({ path: join(artifacts, `goal-${width}.png`), animations: 'disabled' })
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await growth.getByRole('button', { name: 'Close', exact: true }).click()
+  await inspector.waitFor({ state: 'hidden' })
   await growth.getByRole('button', { name: 'Mind map', exact: true }).click()
   const canvas = growth.getByRole('application', { name: 'Frame canvas', exact: true })
   const rootCell = canvas.locator('[data-cell-kind="mind-root"]')
@@ -69,6 +87,7 @@ it('keeps goal records through native folding, dark theme and a constrained canv
 
 it('acts on a selected task hierarchy from the calendar and marks the exact habit check-in missed', async () => {
   const scaffold = await launchWebScaffold({
+    firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
     agentPresets: { default: 'personal' },
@@ -94,6 +113,9 @@ it('acts on a selected task hierarchy from the calendar and marks the exact habi
   const second = await execute('organizer-second-child', {
     kind: 'createTask', input: { name: 'Buy paint', parentId },
   })
+  const errand = await execute('organizer-todo', {
+    kind: 'createTodo', input: { name: 'Collect the paint', planDate: '2099-12-31' },
+  })
   const habit = await execute('organizer-habit', {
     kind: 'createHabit',
     input: { name: 'Tidy the entryway', goalIds: [goalId],
@@ -106,12 +128,44 @@ it('acts on a selected task hierarchy from the calendar and marks the exact habi
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl)
-  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Growth')
   const plugin = page.getByRole('region', { name: 'Growth', exact: true })
   await plugin.getByRole('button', { name: 'Tasks', exact: true }).click()
+  await plugin.getByRole('heading', { name: 'House projects', exact: true }).waitFor()
+  await plugin.getByText('0 of 3 tasks done', { exact: true }).waitFor()
+  await plugin.getByRole('button', { name: 'Todos', exact: true }).click()
+  await plugin.getByRole('region', { name: 'Later', exact: true })
+    .getByRole('checkbox', { name: 'Complete Collect the paint' }).click()
+  await expect.poll(async () => (await growth.snapshot()).todos.find(row => row.id === errand)?.status).toBe('done')
+  await plugin.getByRole('button', { name: 'Tasks', exact: true }).click()
   await plugin.getByRole('button', { name: 'Task calendar', exact: true }).click()
   const calendar = plugin.getByRole('region', { name: 'Task calendar', exact: true })
+  const today = calendar.locator('button[aria-current="date"]')
+  await today.click()
+  const other = calendar.locator('td:not([data-today]) button[aria-pressed]').first()
+  await other.hover()
+  const dayFill = (button: HTMLElement | SVGElement) => getComputedStyle(button.closest('td')!).backgroundColor
+  const selectedFill = await today.evaluate(dayFill)
+  expect(selectedFill).not.toBe('rgba(0, 0, 0, 0)')
+  expect(await other.evaluate(dayFill)).toBe(selectedFill)
+  await today.hover()
+  const highlights = await today.evaluate((button) => {
+    const numeral = button.querySelector('span')!
+    const style = getComputedStyle(numeral)
+    return {
+      container: getComputedStyle(button).backgroundColor,
+      fill: style.backgroundColor,
+      text: style.color,
+      radius: parseFloat(style.borderTopLeftRadius),
+      height: numeral.getBoundingClientRect().height,
+    }
+  })
+  expect(highlights.container).toBe('rgba(0, 0, 0, 0)')
+  expect(highlights.fill).toBe('rgb(8, 120, 91)')
+  expect(highlights.text).toBe('rgb(255, 255, 255)')
+  expect(highlights.radius).toBeGreaterThan(0)
+  expect(highlights.radius).toBeLessThan(highlights.height / 2)
   await calendar.getByRole('button', { name: 'Check the samples', exact: true }).click()
   const detail = plugin.getByRole('region', { name: 'Associated record', exact: true })
   await expect.poll(() => detail.getByRole('heading', { name: 'Check the samples' }).evaluate(node =>

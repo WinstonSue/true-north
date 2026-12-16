@@ -1,8 +1,10 @@
 /** Renderer-owned ledger navigation, drafts and exact bill-import retries. */
+import { reviewChoices } from './review.ts'
 import { defineStore, type EngineStoreHandle, type PropsStore } from '@deepseek-ai/dsh-client-store'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import type {
   BillPreview,
+  BillPreviewRequest,
   BillRowId,
   BillSource,
   ExpenseCommand,
@@ -10,7 +12,7 @@ import type {
   ExpenseCommandResult,
   ExpenseOutput,
   ExpenseSnapshot,
-  TransactionType,
+  BillSelection,
 } from '@deepseek-ai/dsh-true-north-expense/types'
 import type { TrueNorthEntityTarget } from '@deepseek-ai/dsh-true-north-ui/client/navigation'
 import type { ExpenseEditor, ExpenseView } from './model.ts'
@@ -20,13 +22,13 @@ interface Request {
   command: ExpenseCommand
   id: ExpenseCommandId
 }
-/** Statement preview and human review selections survive panel changes; raw file bytes are not retained. */
+/** Statement preview and human review selections survive panel changes; the input is released on discard or success. */
 export interface BillReview {
   commandId: ExpenseCommandId
   source: BillSource
-  bundle: { fileName: string; source: BillSource; value: BillPreview } | undefined
+  bundle: { fileName: string; source: BillSource; input?: BillPreviewRequest; value: BillPreview } | undefined
   selected: BillRowId[]
-  overrides: Record<string, { type?: TransactionType; category?: string }>
+  overrides: NonNullable<BillSelection['overrides']>
   page: number
   busy: boolean
   pending: Request | undefined
@@ -34,6 +36,7 @@ export interface BillReview {
 }
 /** Active filter criteria owned by the Expense ledger store. */
 export interface ExpenseFilter {
+  fund?: string
   currency: string
   type: string
   category: string
@@ -61,34 +64,37 @@ interface State {
 }
 /** Draft and committed-submission feedback shared by both ledger editor entry points. */
 export type ExpenseEditorState = Pick<State, 'editor' | 'busy' | 'pending' | 'error'>
-type ExpenseStore = EngineStoreHandle<State, {
-  view: (draft: State, view: ExpenseView) => void
-  filter: (draft: State, filter: State['filter']) => void
-  page: (draft: State, page: number) => void
-  pageSize: (draft: State, pageSize: number) => void
-  select: (draft: State, id: string, selected: boolean) => void
-  reload: (draft: State) => void
-  locate: (draft: State, target: { collection: 'transactions' | 'budgets'; id: string; index: number }) => void
-  open: (draft: State, editor: ExpenseEditor) => void
-  edit: (draft: State, editor: ExpenseEditor) => void
-  close: (draft: State) => void
-  invalid: (draft: State, error: ExpenseLocaleKey) => void
-  begin: (draft: State, request: Request) => void
-  uncertain: (draft: State, id: ExpenseCommandId) => void
-  settled: (draft: State, id: ExpenseCommandId, result: ExpenseCommandResult) => void
-  openImport: (draft: State, id: ExpenseCommandId) => void
-  closeImport: (draft: State) => void
-  billSource: (draft: State, source: BillSource) => void
-  billSelect: (draft: State, selected: BillRowId[]) => void
-  billOverrides: (draft: State, overrides: BillReview['overrides']) => void
-  billPage: (draft: State, page: number) => void
-  billBusy: (draft: State, busy: boolean) => void
-  billError: (draft: State, error: ExpenseLocaleKey | undefined) => void
-  billBundle: (draft: State, bundle: NonNullable<BillReview['bundle']>) => void
-  billBegin: (draft: State, request: Request) => void
-  billUncertain: (draft: State, id: ExpenseCommandId) => void
-  billSettled: (draft: State, id: ExpenseCommandId, result: ExpenseCommandResult) => void
-}>
+type ExpenseStore = EngineStoreHandle<
+  State,
+  {
+    view: (draft: State, view: ExpenseView) => void
+    filter: (draft: State, filter: State['filter']) => void
+    page: (draft: State, page: number) => void
+    pageSize: (draft: State, pageSize: number) => void
+    select: (draft: State, id: string, selected: boolean) => void
+    reload: (draft: State) => void
+    locate: (draft: State, target: { collection: 'transactions' | 'budgets'; id: string; index: number }) => void
+    open: (draft: State, editor: ExpenseEditor) => void
+    edit: (draft: State, editor: ExpenseEditor) => void
+    close: (draft: State) => void
+    invalid: (draft: State, error: ExpenseLocaleKey) => void
+    begin: (draft: State, request: Request) => void
+    uncertain: (draft: State, id: ExpenseCommandId) => void
+    settled: (draft: State, id: ExpenseCommandId, result: ExpenseCommandResult) => void
+    openImport: (draft: State, id: ExpenseCommandId) => void
+    closeImport: (draft: State) => void
+    resetBillPreview: (draft: State, source: BillSource) => void
+    billSelect: (draft: State, selected: BillRowId[]) => void
+    billOverrides: (draft: State, overrides: BillReview['overrides']) => void
+    billPage: (draft: State, page: number) => void
+    billBusy: (draft: State, busy: boolean) => void
+    billError: (draft: State, error: ExpenseLocaleKey | undefined) => void
+    billBundle: (draft: State, bundle: NonNullable<BillReview['bundle']>, preserve?: boolean) => void
+    billBegin: (draft: State, request: Request) => void
+    billUncertain: (draft: State, id: ExpenseCommandId) => void
+    billSettled: (draft: State, id: ExpenseCommandId, result: ExpenseCommandResult) => void
+  }
+>
 function emptyFilter(): State['filter'] {
   return { currency: '', type: '', category: '', tags: '', from: '', to: '', period: '', query: '' }
 }
@@ -129,7 +135,7 @@ export function expenseLocation(
 export function createExpenseStore(): ExpenseStore {
   return defineStore({
     init: (): State => ({
-      view: 'transactions',
+      view: 'assets',
       filter: emptyFilter(),
       page: 1,
       pageSize: 50,
@@ -247,8 +253,15 @@ export function createExpenseStore(): ExpenseStore {
       closeImport: (d) => {
         if (d.importer && !d.importer.busy && !d.importer.pending) d.importer = undefined
       },
-      billSource: (d, source: BillSource) => {
-        if (d.importer && !d.importer.busy && !d.importer.pending) d.importer.source = source
+      resetBillPreview: (d, source: BillSource) => {
+        if (!d.importer || d.importer.busy || d.importer.pending) return
+        const review = d.importer
+        review.source = source
+        review.bundle = undefined
+        review.selected = []
+        review.overrides = {}
+        review.page = 1
+        review.error = undefined
       },
       billSelect: (d, selected: BillRowId[]) => {
         if (d.importer && !d.importer.busy && !d.importer.pending) d.importer.selected = selected
@@ -265,12 +278,13 @@ export function createExpenseStore(): ExpenseStore {
       billError: (d, error: ExpenseLocaleKey | undefined) => {
         if (d.importer) d.importer.error = error
       },
-      billBundle: (d, bundle: NonNullable<BillReview['bundle']>) => {
+      billBundle: (d, bundle: NonNullable<BillReview['bundle']>, preserve?: boolean) => {
         if (!d.importer || d.importer.pending) return
+        Object.assign(d.importer, reviewChoices(preserve ? d.importer : undefined, bundle.value))
         d.importer.bundle = bundle
-        d.importer.page = 1
-        d.importer.overrides = {}
-        d.importer.selected = bundle.value.rows.filter(row => row.state === 'ready').map(row => row.rowId)
+        d.importer.source = bundle.source
+        d.importer.error = undefined
+        if (!preserve) d.importer.page = 1
       },
       billBegin: (d, request: Request) => {
         if (!d.importer || d.importer.busy || (d.importer.pending && d.importer.pending.id !== request.id)) return
@@ -311,7 +325,7 @@ export function createExpenseStore(): ExpenseStore {
 export type BillReviewActions = Pick<
   PropsStore<ExpenseStore>['actions'],
   | 'closeImport'
-  | 'billSource'
+  | 'resetBillPreview'
   | 'billSelect'
   | 'billOverrides'
   | 'billPage'

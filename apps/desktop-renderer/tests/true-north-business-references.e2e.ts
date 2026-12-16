@@ -10,7 +10,7 @@ import type { TravelCommandId } from '@deepseek-ai/dsh-true-north-travel/types'
 import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, REPO_ROOT } from './support.ts'
+import { newEnglishPage, REPO_ROOT } from './support.ts'
 
 const provider = 'true-north-references-test'
 const label = 'Soccer [practice] with family'
@@ -35,6 +35,7 @@ class ReferenceAdapter extends LlmAdapter {
 
 it('keeps the selected record identity in the draft and persisted user message', async () => {
   const scaffold = await launchWebScaffold({
+    firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
     agentPresets: { default: 'personal' },
@@ -74,7 +75,7 @@ it('keeps the selected record identity in the draft and persisted user message',
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl)
-  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   const composer = page.locator('[data-composer-input]').first()
   await composer.pressSequentially('@Matchpool')
   await page.getByRole('option', { name: 'Matchpool task', exact: true }).waitFor()

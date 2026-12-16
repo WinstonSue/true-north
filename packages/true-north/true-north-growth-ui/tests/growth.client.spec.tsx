@@ -18,6 +18,7 @@ import { GrowthTimerOverlay } from '../src/client/Timer.tsx'
 import { createGrowthUiStore } from '../src/client/store.ts'
 import { DecompositionReview, type DecompositionActions } from '../src/client/Decomposition.tsx'
 import { RecurrenceEditor } from '../src/client/RecurrenceEditor.tsx'
+import { CreationSuggestionEditor } from '../src/client/CreationSuggestionEditor.tsx'
 import { TodoSuggestionEditor, DecompositionSuggestionEditor } from '../src/client/SuggestionEditor.tsx'
 import type { GrowthConfirmationReceipts } from '../src/client/confirmation-resource.ts'
 import { parseGrowthRepeatRule } from '../../true-north-growth/src/repeat.ts'
@@ -485,6 +486,42 @@ it('shows selected-goal associations and prepares context-preserving manual task
   expect(f.dispatch).not.toHaveBeenCalled()
 })
 
+it('keeps repeat management under Todos and returns to the selected todo view', () => {
+  const f = mountPage()
+  const tabs = within(screen.getByRole('navigation', { name: en.views }))
+  expect(tabs.queryByRole('button', { name: en.repeats })).toBeNull()
+  const views = within(screen.getByRole('navigation', { name: en.todoViews }))
+  fireEvent.click(views.getByRole('button', { name: en.manageRepeats }))
+  expect(f.store.getSnapshot().target.collection).toBe('repeats')
+  expect(tabs.getByRole('button', { name: en.todos, pressed: true })).toBeDefined()
+  expect(views.getByRole('button', { name: en.manageRepeats, pressed: true })).toBeDefined()
+  fireEvent.click(views.getByRole('button', { name: en.calendar }))
+  expect(f.store.getSnapshot().target.collection).toBe('todos')
+  expect(screen.getByRole('region', { name: en.todoCalendar })).toBeDefined()
+})
+
+it('uses the selected todo date and draft when enabling repeats', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-05-10T12:00:00Z'))
+  const f = mountPage()
+  fireEvent.click(screen.getByRole('button', { name: en.calendar }))
+  fireEvent.click(screen.getByRole('button', { name: t('addTodoOnDay', { date: '2027-05-01' }) }))
+  const dialog = within(screen.getByRole('dialog', { name: en.add }))
+  fireEvent.change(dialog.getByLabelText(en.name), { target: { value: 'Rent' } })
+  const toggle = dialog.getByRole('checkbox', { name: en.repeatTodo })
+  fireEvent.click(toggle)
+  expect(f.store.getSnapshot().editor?.rule.repeatStartDate).toBe('2027-05-01')
+  fireEvent.click(toggle)
+  expect(f.store.getSnapshot().editor?.collection).toBe('todos')
+  fireEvent.click(toggle)
+  fireEvent.click(dialog.getByRole('button', { name: en.save }))
+  await waitFor(() => {
+    expect(f.dispatch.mock.calls[0]?.[0]).toMatchObject({
+      command: { kind: 'createRepeat', input: { name: 'Rent', rule: { repeatStartDate: '2027-05-01' } } },
+    })
+  })
+})
+
 it('creates a manually reviewed todo from a selected real task without completing the task', async () => {
   const snapshot = data()
   snapshot.tasks.push(organizerTask('Parent task', new Date().toLocaleDateString('en-CA')))
@@ -520,6 +557,12 @@ it('prepares AI creation through the split dropdown action without executing a d
   const items = await screen.findAllByText(en.createWithAi)
   fireEvent.click(items.at(-1)!)
   expect(f.props.prepareCreation).toHaveBeenLastCalledWith('task')
+  for (const [tab, kind] of [[en.goals, 'goal'], [en.habits, 'habit']] as const) {
+    fireEvent.click(screen.getByRole('button', { name: tab }))
+    fireEvent.click(screen.getByRole('button', { name: en.createOptions }))
+    fireEvent.click((await screen.findAllByText(en.createWithAi)).at(-1)!)
+    expect(f.props.prepareCreation).toHaveBeenLastCalledWith(kind)
+  }
   expect(f.dispatch).not.toHaveBeenCalled()
 })
 
@@ -574,7 +617,7 @@ it.each(['planned', 'now', 'custom'] as const)(
       planEndTime: '10:00',
     }))
     const f = mountPage(snapshot)
-    fireEvent.click(screen.getByRole('button', { name: en.complete }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Complete Review outline' }))
     const dialog = screen.getByRole('dialog', { name: en.confirmAction }),
       choices = within(dialog).getByRole('group', { name: en.completionTime })
     expect(within(choices).getByRole<HTMLInputElement>('radio', { name: en.completedOnTime }).checked).toBe(true)
@@ -686,6 +729,50 @@ it('switches tasks within the selected hierarchy and reviews status and focus fr
   })
 })
 
+it('groups nested work by goal and starts focus directly without a todo', async () => {
+  const snapshot = data()
+  const parent = organizerTask('Write', '2026-11-14', { status: 'done' })
+  const task = organizerTask('Proofread', '2026-11-14', { goalId: null, parentId: parent.id })
+  snapshot.tasks.push(parent, task)
+  for (const row of snapshot.tasks) snapshot.times.push({
+    ...common, id: row.id, startAt: row.startAt!, endAt: row.endAt!, durationSeconds: 1800,
+    notes: '', source: { kind: 'task', id: row.id },
+  })
+  const f = mountPage(snapshot)
+  f.dispatch.mockResolvedValue(true)
+  fireEvent.click(screen.getByRole('button', { name: en.tasks }))
+  expect(screen.getByRole('heading', { name: 'Write a book' })).toBeDefined()
+  expect(screen.getByText('Logged 1h 0m')).toBeDefined()
+  expect(screen.getByText('Logged 0h 30m')).toBeDefined()
+  expect(screen.getByText('1 of 2 tasks done')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: en.resumeTask }))
+  await waitFor(() =>{  expect(f.store.getSnapshot().timer?.resumedAt).toEqual(expect.any(Number)) })
+  expect(f.store.getSnapshot().timer?.source).toEqual({ kind: 'task', id: task.id })
+  act(() =>{  f.store.actions.startTimer({ kind: 'task', id: parent.id }, true, Date.now(), 'other' as G.GrowthCommandId) })
+  expect(f.store.getSnapshot().timer?.source).toEqual({ kind: 'task', id: task.id })
+  expect(f.store.getSnapshot().error).toBe('focusOccupied')
+  expect(f.dispatch.mock.calls.map(([r]) => r.command)).toEqual([
+    { kind: 'transition', action: 'start', collection: 'tasks', id: task.id, expectedRevision: task.revision },
+  ])
+})
+
+it('separates upcoming days and checks off a future todo with its reviewed revision', () => {
+  const snapshot = data()
+  const next = new Date()
+  next.setDate(next.getDate() + 1)
+  const tomorrow = next.toLocaleDateString('en-CA')
+  next.setDate(next.getDate() + 1)
+  snapshot.todos.push({ ...snapshot.todos[0]!, id: 'later' as G.GrowthId, name: 'Later item', planDate: next.toLocaleDateString('en-CA') })
+  snapshot.todos[0]!.planDate = tomorrow
+  const f = mountPage(snapshot)
+  const group = screen.getByRole('region', { name: en.tomorrow })
+  expect(within(screen.getByRole('region', { name: en.later })).getByText('Later item')).toBeDefined()
+  fireEvent.click(within(group).getByRole('checkbox', { name: 'Complete Review outline' }))
+  expect(f.dispatch.mock.calls[0]?.[0].command).toEqual({
+    kind: 'transition', collection: 'todos', id: 'todo', expectedRevision: 1, action: 'complete',
+  })
+})
+
 it('changes task day sections without carrying today-only overdue work into another selected day', () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-14T12:00:00Z'))
@@ -701,6 +788,7 @@ it('changes task day sections without carrying today-only overdue work into anot
   )
   mountPage(snapshot)
   fireEvent.click(screen.getByRole('button', { name: en.tasks }))
+  fireEvent.click(screen.getByRole('button', { name: en.taskToday }))
   expect(screen.getByRole('region', { name: en.overdue })).toBeDefined()
   expect(screen.getByRole('region', { name: en.taskScheduled })).toBeDefined()
   expect(screen.getByRole('region', { name: en.done })).toBeDefined()
@@ -727,6 +815,8 @@ it('combines all-task start-date, direct-goal, priorities, status and keyword fi
   const f = mountPage(snapshot)
   fireEvent.click(screen.getByRole('button', { name: en.tasks }))
   fireEvent.click(screen.getByRole('button', { name: en.taskAll }))
+  const oldTask = screen.getByRole('button', { name: 'Old task' }).closest('article')!
+  expect(within(oldTask).getByText(en.overdue)).toBeDefined()
   pickDate(screen.getByLabelText(en.taskStartFrom), day)
   pickDate(screen.getByLabelText(en.taskStartTo), day)
   pickOption(screen.getByRole('combobox', { name: en.goal }), 'Write a book')
@@ -860,7 +950,7 @@ it('clears the reviewed future association while editing a repeating template', 
     pinnedVersion: null,
   })
   const f = mountPage(snapshot, workflows)
-  fireEvent.click(screen.getByRole('button', { name: en.repeats }))
+  fireEvent.click(screen.getByRole('button', { name: en.manageRepeats }))
   fireEvent.click(screen.getByRole('button', { name: en.edit }))
   const dialog = screen.getByRole('dialog', { name: en.edit })
   pickOption(within(dialog).getByRole('combobox', { name: en.workflowOnCompletion }), en.workflowNone)
@@ -889,7 +979,7 @@ it('deletes a repeating template after retaining the exact future-association CA
     pinnedVersion: null,
   })
   const f = mountPage(snapshot, workflows)
-  fireEvent.click(screen.getByRole('button', { name: en.repeats }))
+  fireEvent.click(screen.getByRole('button', { name: en.manageRepeats }))
   fireEvent.click(screen.getByRole('button', { name: en.remove }))
   const dialog = screen.getByRole('dialog', { name: en.confirmAction })
   expect(within(dialog).getByText(en.workflowRepeatDelete, { exact: false })).toBeDefined()
@@ -1065,7 +1155,7 @@ it('reviews only the affected fixed plan versions before a user chooses to keep 
   })
 })
 
-function todoEditor(
+function suggestionEditor(
   workflows: W.WorkflowSnapshot,
   proposal: BusinessProposal,
   confirmation?: GrowthConfirmationReceipts,
@@ -1107,7 +1197,9 @@ function todoEditor(
       key === 'trueNorthExpense.workflowTodoCompleteExpense' ? 'Review an expense' : fallback,
   }
   return {
-    ...render(decomposition ? <DecompositionSuggestionEditor {...props} /> : <TodoSuggestionEditor {...props} />),
+    ...render(proposal.kind === 'growth.create-goal' || proposal.kind === 'growth.create-habit'
+      ? <CreationSuggestionEditor {...props} />
+      : decomposition ? <DecompositionSuggestionEditor {...props} /> : <TodoSuggestionEditor {...props} />),
     props,
     onChange,
     reviewPending,
@@ -1129,7 +1221,7 @@ it('shows the original expense template as a localized unsaved suggestion choice
   definition.sourceTemplateKey = 'expense.todoCompleteExpenseConfirm' as W.WorkflowContributionId
   definition.title = 'trueNorthExpense.workflowTodoCompleteExpense'
   workflows.catalog.templates[definition.sourceTemplateKey] = { nameKey: definition.title, graph: definition.graph }
-  const f = todoEditor(workflows, todoProposal())
+  const f = suggestionEditor(workflows, todoProposal())
   await waitFor(() => {
     expect(f.onChange).toHaveBeenCalledWith(
       expect.objectContaining({ workflow: { definitionId: definition.id, expectedRevision: null } }),
@@ -1162,7 +1254,7 @@ it.each(['conflict', 'notFound'] as const)(
       commandId: 'original-domain-command' as never,
       input: { ...draft.input, workflow: { definitionId: definition.id, expectedRevision: null } },
     }
-    const f = todoEditor(workflows, proposal, {
+    const f = suggestionEditor(workflows, proposal, {
       domain: {
         status: 'applied',
         resource: { uri: 'tn://growth/todos/saved', revision: 1 },
@@ -1196,7 +1288,7 @@ it('does not offer another association write when both receipts already committe
     commandId: 'original' as never,
     input: { ...draft.input, workflow: { definitionId: definition.id, expectedRevision: null } },
   }
-  todoEditor(workflows, proposal, {
+  suggestionEditor(workflows, proposal, {
     domain: {
       status: 'applied',
       resource: { uri: 'tn://growth/todos/saved', revision: 1 },
@@ -1238,7 +1330,7 @@ it('keeps todo edits behind confirmation and retries an unchanged frozen request
 it('offers todo deletion and selected completion only in the all view', async () => {
   const f = mountPage()
   expect(screen.queryByRole('button', { name: en.remove })).toBeNull()
-  expect(screen.queryByRole('checkbox')).toBeNull()
+  expect(screen.queryByRole('checkbox', { name: 'Select Review outline' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: en.all }))
   expect(screen.getByRole('button', { name: en.remove })).toBeDefined()
   fireEvent.click(screen.getByRole('checkbox', { name: 'Select Review outline' }))
@@ -1307,7 +1399,7 @@ function review(confirm: DecompositionActions['confirm'] = vi.fn(), prefill = vi
 it('reviews a decomposed todo in its original individual proposal before saving a workflow choice', () => {
   const workflows = workflowSnapshot(),
     definition = published(workflows)
-  const f = todoEditor(workflows, proposal(2), undefined, true)
+  const f = suggestionEditor(workflows, proposal(2), undefined, true)
   expect(f.onChange).not.toHaveBeenCalled()
   expect(screen.getAllByRole('textbox', { name: en.name })).toHaveLength(1)
   pickOption(screen.getByRole('combobox', { name: en.workflowOnCompletion }), definition.title)
@@ -1825,4 +1917,28 @@ it('prepares native decomposition from a goal page without dispatching a busines
   fireEvent.click(screen.getByRole('button', { name: en.askDecompose }))
   expect(f.prepareDecomposition).toHaveBeenCalledWith('goal', 'goal', 'Write a book')
   expect(f.dispatch).not.toHaveBeenCalled()
+})
+
+it('reviews a standalone goal without losing the planned date or goal type on rename', () => {
+  const input = {
+    title: 'Read', description: '', importance: 3, difficulty: 2, parentId: null, goalType: 'vision',
+    startAt: '2027-01-01T08:00:23+08:00', endAt: null,
+  }
+  const f = suggestionEditor(workflowSnapshot(), {
+    ...todoProposal(), kind: 'growth.create-goal' as BusinessProposal['kind'], input,
+  })
+  fireEvent.change(screen.getByLabelText(en.name), { target: { value: 'Read 30 books' } })
+  expect(f.onChange).toHaveBeenCalledWith({ ...input, title: 'Read 30 books' })
+})
+
+it('keeps the AI check-in schedule and reminder when editing an independent habit', () => {
+  const input = {
+    title: 'Jog', description: '', importance: 3, difficulty: 2, goalIds: [], tags: [], reminderTimes: ['19:30'],
+    rule: { repeatStartDate: '2027-01-04', repeatMode: 'weekly', repeatConfig: { weekdays: [1, 3, 5] }, repeatEndMode: 'forever' },
+  }
+  const f = suggestionEditor(workflowSnapshot(), {
+    ...todoProposal(), kind: 'growth.create-habit' as BusinessProposal['kind'], input,
+  })
+  fireEvent.click(screen.getByRole('checkbox', { name: t('weekdayNumber', { day: 3 }) }))
+  expect(f.onChange).toHaveBeenCalledWith({ ...input, rule: { ...input.rule, repeatConfig: { weekdays: [1, 5] } } })
 })

@@ -7,11 +7,12 @@ import type { WorkflowText } from './types.ts'
  * Present pending confirmation or conflict attention without changing the stored notification.
  * @param row - Workflow's durable inbox record, retaining its authored plan title and node key.
  * @param t - Current Workflow dictionary.
- * @returns locale-owned source text; navigation and read actions still use the original row.
+ * @returns localized attention text and its visual cue; navigation and read actions still use the original row.
  */
 export function workflowNotificationPresentation(row: NotificationRecord, t: WorkflowText): NotificationPresentation {
   const conflict = row.target?.kind === 'entity' && row.target.uri.startsWith('tn://workflow/tickets/')
   return {
+    attention: true,
     title: `${t(conflict ? 'notificationConflict' : 'notificationPending')} · ${row.title}`,
     body: t('notificationStep', { step: row.body }),
     source: t('notificationSource'),

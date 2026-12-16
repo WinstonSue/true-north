@@ -32,6 +32,24 @@
 /personal-ledger/types/expenserecord:
   en: 332cae503ceb7153
   zh: 332cae503ceb7153
+/personal-ledger/types/fundid:
+  en: 76e9c69b15457ceb
+  zh: 76e9c69b15457ceb
+/personal-ledger/types/funddetails:
+  en: fdd94ef5cdfdeb94
+  zh: fdd94ef5cdfdeb94
+/personal-ledger/types/fund:
+  en: 5935ae5ec27730f8
+  zh: 5935ae5ec27730f8
+/personal-ledger/types/fundmove:
+  en: 6cbe71be7bb40661
+  zh: 6cbe71be7bb40661
+/personal-ledger/types/assetbook:
+  en: 6d430835b346a9bc
+  zh: 6d430835b346a9bc
+/personal-ledger/types/assetcommand:
+  en: 019a557e0529a6d0
+  zh: 019a557e0529a6d0
 /personal-ledger/types/expensetransaction:
   en: c30ceff5ad788b12
   zh: c30ceff5ad788b12
@@ -59,6 +77,21 @@
 /personal-ledger/types/billimportinput:
   en: 5585949535793873
   zh: 5585949535793873
+/personal-ledger/types/billruleid:
+  en: bed3be027260dc56
+  zh: bed3be027260dc56
+/personal-ledger/types/billcondition:
+  en: 96c850f12b3f7460
+  zh: 96c850f12b3f7460
+/personal-ledger/types/billrule:
+  en: 2fc75a6d97fbd7b7
+  zh: 2fc75a6d97fbd7b7
+/personal-ledger/types/billrulesettings:
+  en: 21cd6a6a4cfbc39c
+  zh: 21cd6a6a4cfbc39c
+/personal-ledger/types/billrules:
+  en: 1bd855de9a5e78b0
+  zh: 1bd855de9a5e78b0
 /personal-ledger/types/billpreviewrequest:
   en: c60ea1e0b8fc4da7
   zh: c60ea1e0b8fc4da7

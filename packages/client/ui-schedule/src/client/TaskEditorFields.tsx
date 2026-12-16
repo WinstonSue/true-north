@@ -161,7 +161,7 @@ export function TaskEditorFields({ draft, onChange, projects, disabled, held, or
         onChange={(value) => { change({ target: value as TaskEditorDraft['target'],
           sessionId: value === 'session' ? currentSessionId : draft.sessionId,
           cwd: value === 'session' ? '' : draft.target === 'session' ? projects.defaultCwd : draft.cwd }) }} />
-      {draft.target !== 'session' && <RuleSelectRow label={t('host.project')} value={draft.cwd} disabled={disabled}
+      {draft.target !== 'session' && (!document.documentElement.hasAttribute('data-personal-navigation') || !projects.items.some(item => item.value === draft.cwd)) && <RuleSelectRow label={t('host.project')} value={draft.cwd} disabled={disabled}
         current={projects.items.find(choice => choice.value === draft.cwd)?.label ?? (draft.cwd || t('host.ungrouped'))}
         listClassName={css.workspaceMenu} items={workspaceItems.length === 0 ? [{ id: '', label: t('host.ungrouped'), disabled: true }]
           : workspaceItems} onChange={(cwd) => { change({ cwd }) }} />}

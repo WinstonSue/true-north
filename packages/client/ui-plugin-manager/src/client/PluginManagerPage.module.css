@@ -7,7 +7,7 @@
    for a focused field under 16px and leaves the page pannable afterwards. */
 
 .page {
-  --plugin-page-inset: clamp(24px, 4vw, 48px);
+  --plugin-page-inset: clamp(20px, 2vw, 24px);
   /* Every head row's top inset; the collapsed page bar narrows it. */
   --plugin-page-top-inset: 28px;
   --bundle-progress-size: 14px;
@@ -38,7 +38,6 @@
 .page > * {
   flex: none;
   width: 100%;
-  max-width: 960px;
 }
 
 .pageBody > .pageBar {
@@ -57,10 +56,9 @@
 .pageBar > .pageHead {
   align-self: center;
   width: 100%;
-  max-width: 960px;
 }
 
-/* Spans the page's full width, so its scrollbar sits at the page edge, and re-centres the column inside. */
+/* The scrollbar stays at the page edge while the content aligns with the header. */
 .page > .pageBody {
   flex: 1;
   min-height: 0;
@@ -87,7 +85,6 @@
 .pageBody > * {
   flex: none;
   width: 100%;
-  max-width: 960px;
 }
 
 /* Endpoint copies never enter the scroll layout or the accessibility tree. */
@@ -366,12 +363,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.cards {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  align-items: start;
+  gap: 2px 32px;
 }
 
 .card {

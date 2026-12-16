@@ -97,7 +97,22 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     /** Application-owned common navigation for task and related feature pages. */
     'schedule.manager.header': { kind: 'list'; scope: 'root'; owner: { active: 'tasks' | 'workflows' } }
     /** Code-owned editors and lists for registered-execution tasks. */
-    'schedule.manager.executions': { kind: 'list'; scope: 'root'; owner: Record<string, never> }
+    'schedule.manager.executions': {
+      kind: 'list'
+      scope: 'root'
+      owner: {
+        instructions?: {
+          rows: { time: string; content: import('react').ReactNode }[]
+          controls: import('react').ReactNode
+          feedback: import('react').ReactNode
+          search: string
+          filter: string
+          panelId: string
+          labelId: string
+          create: (trigger: HTMLButtonElement | null) => void
+          chat: () => void
+        }
+      } }
   }
   interface LocaleNamespaceMap {
     /** Active Schedule catalog copy. */

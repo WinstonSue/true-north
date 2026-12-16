@@ -18,8 +18,12 @@
 }
 
 .textarea:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--dsw-alias-action, var(--dsw-alias-state-business-primary));
   outline: none;
+}
+
+[data-dsw-accent] .textarea:focus {
+  box-shadow: 0 0 0 var(--dsw-focus-ring-width) color-mix(in srgb, var(--dsw-focus-ring-color) 16%, transparent);
 }
 
 .textarea::placeholder {

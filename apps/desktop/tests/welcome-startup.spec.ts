@@ -1,7 +1,7 @@
 vi.mock('../src/web-document.ts', () => ({
   authenticateWebHost: async () => 'test-cookie', serveWebDocument: vi.fn(), forwardWebRequest: vi.fn(), removeLegacyHostCookies: async () => {},
 }))
-/** Welcome startup uses the Host before transitioning to the workspace. */
+/** Desktop starts in the workspace and handles later account transitions separately. */
 
 import { afterEach, expect, it, vi } from 'vitest'
 import type { BrowserWindowConstructorOptions } from 'electron'
@@ -133,9 +133,11 @@ vi.mock('../src/host-process.ts', () => ({
 vi.mock('../src/welcome-backend.ts', () => ({
   connectDesktopWelcome: () => ({
     analyticsEnabled: async () => false,
-    readLocalePreference: async () => state.preference,
-    read: async () => {
+    readAppearance: async () => {
       await state.beforeRead()
+      return { localePreference: state.preference, themePreference: state.themePreference }
+    },
+    read: async () => {
       return { loggedIn: false, hasApiKey: state.hasApiKey, writable: true,
         localePreference: state.preference, themePreference: state.themePreference }
     },
@@ -185,7 +187,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it.each([false, true])('starts welcome onboarding without carrying update focus into login or skip (Windows update=%s)', async (updated) => {
+it.each([false, true])('opens the workspace without a key and reserves Welcome for later sign-out (Windows update=%s)', async (updated) => {
   vi.resetModules()
   vi.clearAllMocks()
   state.preference = 'zh'
@@ -207,12 +209,7 @@ it.each([false, true])('starts welcome onboarding without carrying update focus 
   vi.stubEnv('DSH_DESKTOP_MANDATORY_UPDATE_CONFIG', undefined)
   vi.stubEnv('DSH_DESKTOP_UPDATE_JOURNAL_DIR', undefined)
   const reading = Promise.withResolvers<undefined>()
-  const loading = Promise.withResolvers<undefined>()
   state.beforeRead.mockReturnValueOnce(reading.promise)
-  state.beforeWelcome.mockImplementationOnce(async () => {
-    expect(state.nativeTheme.themeSource).toBe(state.themePreference)
-    await loading.promise
-  })
   const activate = () => {
     state.appListeners.get('second-instance')!()
     state.appListeners.get('open-url')!({ preventDefault: vi.fn() }, 'dsh://open')
@@ -222,19 +219,25 @@ it.each([false, true])('starts welcome onboarding without carrying update focus 
   try {
     activate()
     expect(state.showWorkspace).not.toHaveBeenCalled()
-    reading.resolve(undefined)
-    await vi.waitFor(() => { expect(state.beforeWelcome).toHaveBeenCalledOnce() })
-    activate()
-    expect(state.showWorkspace).not.toHaveBeenCalled()
   } finally {
     reading.resolve(undefined)
-    loading.resolve(undefined)
   }
-  await vi.waitFor(() => { expect(state.operations).toBeDefined() })
+  await vi.waitFor(() => { expect(state.showWorkspace).toHaveBeenCalledOnce() })
   expect(state.startHost).toHaveBeenCalledOnce()
+  expect(state.nativeTheme.themeSource).toBe(state.themePreference)
   expect(state.loadWorkspace).toHaveBeenCalledExactlyOnceWith('dsh-app://app/')
-  expect(state.showWorkspace).not.toHaveBeenCalled()
+  expect(state.beforeWelcome).not.toHaveBeenCalled()
+  expect(state.operations).toBeUndefined()
+  expect(state.moveTopWorkspace).toHaveBeenCalledTimes(updated ? 1 : 0)
+  expect(state.focusWorkspace).toHaveBeenCalledTimes(updated ? 1 : 0)
   state.loadWorkspace.mockClear()
+  state.showWorkspace.mockClear()
+  state.moveTopWorkspace.mockClear()
+  state.focusWorkspace.mockClear()
+  const links = { usageUrl: '', topUpUrl: '' }
+  state.accountListener!({ status: 'credential-stored', attempt: null, links })
+  state.accountListener!({ status: 'signed-out', attempt: null, links })
+  await vi.waitFor(() => { expect(state.beforeWelcome).toHaveBeenCalledOnce() })
   expect(state.welcomeLocale).toMatchObject({ id: 'zh-CN' })
   expect(await state.operations!.takeNotice()).toBeUndefined()
   expect(state.dialogLocale!().id).toBe('zh-CN')

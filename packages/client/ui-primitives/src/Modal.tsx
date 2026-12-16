@@ -3,6 +3,7 @@ import type { KeyboardEventHandler, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
+import { useAccent } from './AccentSurface.tsx'
 import { useModalLayer } from './useModalLayer.ts'
 import css from './Modal.module.css'
 
@@ -51,6 +52,7 @@ export function Modal({
   open, onClose, title, closeLabel, description, children, footer, className, contentClassName,
   onKeyDownCapture, headless = false, backdropBlur = true, shortcutModal, tone,
 }: ModalProps) {
+  const accent = useAccent()
   const dialog = useRef<HTMLDivElement>(null)
   useModalLayer(dialog, open, onClose)
 
@@ -61,6 +63,7 @@ export function Modal({
       <div className={css.mask} data-native-overlay="true" style={backdropBlur ? undefined : { backdropFilter: 'none' }} aria-hidden="true" onClick={onClose} />
       <div
         ref={dialog}
+        data-dsw-accent={accent}
         data-native-overlay="true"
         tabIndex={-1}
         data-shortcut-modal={shortcutModal}

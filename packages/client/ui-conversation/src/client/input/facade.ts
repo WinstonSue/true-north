@@ -169,6 +169,7 @@ export class SessionInputShell implements SessionInput {
   private rev = 0
   private readonly unregister: () => void
   private noticeSeq = 0
+  private insertedPrompt: { group: string; text: string; start: number } | undefined
   private lastPublishedDraft: DraftSnapshot | undefined
   private draftSnapshotCache: { revision: number; value: DraftSnapshot } | undefined
   private attachmentIds: readonly DraftAttachmentId[] = []
@@ -207,6 +208,14 @@ export class SessionInputShell implements SessionInput {
     // with content so a snapshot-built span (apply.ts) stays CAS-valid across
     // caret motion and subscribers do not re-render per caret move.
     if (projectionContentChanged(prev, this.projection)) {
+      const prompt = this.insertedPrompt
+      if (prompt && !this.projection.detectText.startsWith(prompt.text, prompt.start)) {
+        // An edit before the prompt shifts the whole unchanged suffix.
+        const suffix = prev.detectText.slice(prompt.start)
+        this.insertedPrompt = this.projection.detectText.endsWith(suffix)
+          ? { ...prompt, start: this.projection.detectText.length - suffix.length }
+          : undefined
+      }
       this.rev += 1
       this.dispatchRun(({ type: 'draft-changed', command: this.projection.command }))
     }
@@ -227,6 +236,7 @@ export class SessionInputShell implements SessionInput {
    * @param text - plain text or the complete semantic document.
    */
   setDraft(text: DraftInput): void {
+    this.insertedPrompt = undefined
     const draft = resolveDraftInput(text)
     this.cancelCommandRestore()
     if (draft.references.length === 0 && (draft.quotes?.length ?? 0) === 0) this.draftEditor.setDraft(draft.text)
@@ -318,6 +328,22 @@ export class SessionInputShell implements SessionInput {
       return 'applied'
     }
     if (options.prompt === undefined) return 'preserved'
+    if (typeof whenDraftExists === 'object') {
+      const group = whenDraftExists.replacePrompt
+      const text = DraftEditorRuntime.cleanPrompt(options.prompt)
+      if (!text) return 'preserved'
+      const previous = this.insertedPrompt
+      if (previous?.group === group) {
+        if (previous.text === text) return 'applied'
+        const start = previous.start
+        if (!this.draftEditor.replaceText({ start, end: start + previous.text.length }, text)) return 'preserved'
+        this.insertedPrompt = { group, text, start }
+      } else {
+        this.draftEditor.appendDraft(text)
+        this.insertedPrompt = { group, text, start: this.projection.detectText.length - text.length }
+      }
+      return 'applied'
+    }
     if (this.snapshot.draft === '' && this.attachmentIds.length === 0) {
       this.setDraft(options.prompt)
       return 'applied'

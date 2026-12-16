@@ -5,6 +5,7 @@ import type { ContentBlock, GenerateOptions, ImageAttachmentAccessResolver, Mess
 import type { ImageAttachmentRef, RequestImageAttachment } from '@deepseek-ai/dsh-attachment'
 import type { DeepSeekConnectionOptions as Connection } from './types.ts'
 import type { DeepSeekFileId } from './file-id.ts'
+import { messagesApiRoot } from './messages-api.ts'
 import { readReplay } from './replay.ts'
 import type { WireBlock, WireInput, WireMessage, WireRequest } from './wire-types.ts'
 
@@ -149,10 +150,13 @@ export function serialize(
     throw new LlmError(`DeepSeek Messages does not support reasoning effort ${effort}`, 'UNSUPPORTED_REASONING_EFFORT')
   }
   const system = [options.system, historySystem].filter(Boolean).join('\n\n')
+  // Command Code accepts Anthropic adaptive thinking and provider-qualified model ids.
+  const commandCode = messagesApiRoot(connection.baseURL) === 'https://api.commandcode.ai/provider/v1'
   return {
-    model: options.model, stream: true, messages,
+    model: commandCode && options.model === 'deepseek-flash' ? 'deepseek/deepseek-v4.1-flash' : options.model,
+    stream: true, messages,
     max_tokens: options.maxTokens ?? model?.maxTokens ?? connection.maxTokens,
-    thinking: { type: effort === 'off' ? 'disabled' : 'enabled' },
+    thinking: { type: effort === 'off' ? 'disabled' : commandCode ? 'adaptive' : 'enabled' },
     ...effort === 'off' ? {} : { output_config: { effort: effort as 'low' | 'high' | 'max' } },
     ...system.length === 0 ? {} : { system },
     ...options.temperature === undefined ? {} : { temperature: options.temperature },

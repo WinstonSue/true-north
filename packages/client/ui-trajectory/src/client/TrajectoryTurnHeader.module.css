@@ -1,5 +1,5 @@
 /* Sticky turn bar: full-bleed ghost-active fill across the panel; title +
- * metric labels sit in a centered 880 content lane (4×71 + 3×12 = 320). */
+ * metric labels sit in the same content area as the turn body (4×71 + 3×12 = 320). */
 
 .root {
   position: sticky;
@@ -17,10 +17,8 @@
   justify-content: space-between;
   box-sizing: border-box;
   width: 100%;
-  max-width: 880px;
   height: 100%;
-  margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 var(--dsh-page-gutter);
 }
 
 .title {

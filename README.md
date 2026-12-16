@@ -10,6 +10,15 @@ It is built on an **everything-is-a-plugin** architecture and powered by [Cordis
 
 Upstream documentation: [DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/).
 
+## Main branch update · 2026-12-16
+
+- Open the desktop workspace directly. Use local features without signing in and configure a model when you need AI.
+- Group tasks by goal, review focus time and set reminders before deadlines. Review suggested changes before applying them.
+- Track account balances by currency, reconcile transfers and review bill imports. Filter monthly totals and spending categories by account, currency and date.
+- Manage schedules, workflows and run history in Automation. Review pending items in the inbox and manage local backups in Settings.
+
+**Before upgrading**, close the old app and back up its data directory. This edition uses a separate `TrueNorthDSH` directory and leaves legacy data in place without importing it. Older builds cannot open upgraded ledgers or workflow databases. Keep the original backup for rollback. See the [upgrade guide](docs/upgrade-guide/v0.2.2-rc.2/true-north-distribution/guide.md).
+
 ## Developer preview
 
 DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
@@ -31,6 +40,7 @@ pnpm dev
 
 ## Support and upstream
 
+- See the [True North product roadmap](docs/product-roadmap.md) for work under consideration.
 - Report True North product issues or suggestions in [WinstonSue/true-north](https://github.com/WinstonSue/true-north/issues).
 - Upstream runtime documentation: [DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/).
 

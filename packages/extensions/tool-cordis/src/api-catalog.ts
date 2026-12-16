@@ -4346,7 +4346,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote async delete(id: AccountId): Promise<boolean>',
-        description: 'Soft-delete one local entry.',
+        description: 'Soft-delete one local entry and wipe its stored recovery hint.',
         parameters: [{ name: 'id', description: 'Local entry identity.' }],
         returns: 'whether an active entry was removed.',
       },
@@ -4630,6 +4630,30 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Dismiss only an uncommitted draft; an uncertain command must be reconciled first.',
         parameters: [{ name: 'agent', description: 'Native lookup of the displayed Session\'s live root.' }, { name: 'ref', description: 'Exact displayed suggestion revision.' }],
         returns: 'the dismissal or a conflict retaining the current suggestion.',
+      },
+      {
+        signature: 'registerMaintenance(port: BusinessMaintenancePort): () => void',
+        description: 'Register the host storage maintenance port exposed to the Settings UI.',
+        parameters: [{ name: 'port', description: 'Lifecycle-owned retention and local backup provider.' }],
+        returns: 'disposer detaching the port on plugin unload.',
+      },
+      {
+        signature: '@Remote async maintenanceOverview(): Promise<BusinessMaintenanceOverview>',
+        description: 'Read the current storage maintenance status and recent verified local backups.',
+        parameters: [],
+        returns: 'maintenance availability, last run metadata, and backup summaries.',
+      },
+      {
+        signature: '@Remote pruneStorage(): Promise<BusinessMaintenancePruneResult>',
+        description: 'Trigger one bounded history-retention pass over local True North SQLite stores.',
+        parameters: [],
+        returns: 'per-table deletion counts or an explicit unavailable reason.',
+      },
+      {
+        signature: '@Remote createLocalBackup(): Promise<BusinessMaintenanceBackupResult>',
+        description: 'Create and SHA-256-verify a timestamped local backup inside the product\'s managed backups folder.',
+        parameters: [],
+        returns: 'verified backup summary or an explicit unavailable reason.',
       },
     ],
   },
@@ -4954,6 +4978,43 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Stream committed views without owning a second metadata cache.',
         parameters: [{ name: 'query', description: 'The same explicit filters as the unary snapshot.' }, { name: 'signal', description: 'Remote observer lifetime.' }],
         returns: 'a baseline and complete views after committed mutations.',
+      },
+    ],
+  },
+  {
+    key: 'trueNorthMaintenance',
+    summary: 'Cordis service that schedules bounded history pruning and coordinates online SQLite backups against Context.trueNorthSqliteLock.',
+    description: 'Cordis service that schedules bounded history pruning and coordinates online SQLite backups against Context.trueNorthSqliteLock.',
+    methods: [
+      {
+        signature: 'status(): MaintenanceStatus',
+        description: 'Read the most recent retention summary, timestamp, and error diagnostic.',
+        parameters: [],
+        returns: 'snapshot of the latest maintenance status.',
+      },
+      {
+        signature: 'pruneNow(overrides?: PruneRetentionOptions): Promise<PruneRetentionSummary>',
+        description: 'Execute one bounded retention pass immediately under the shared SQLite write lock.',
+        parameters: [{ name: 'overrides', description: 'Optional per-call overrides for retention caps or WAL checkpointing.' }],
+        returns: 'per-table deletion counts and total rows pruned.',
+      },
+      {
+        signature: 'createBackup(destinationDir: string, options?: BackupOptions): Promise<TrueNorthBackupManifest>',
+        description: 'Create a consistent online backup under the shared SQLite locks for accounts and business stores.',
+        parameters: [{ name: 'destinationDir', description: 'Absolute path to a fresh backup output directory.' }, { name: 'options', description: 'Optional flags controlling account key and documents inclusion.' }],
+        returns: 'written backup manifest with SHA-256 digests.',
+      },
+      {
+        signature: 'createManagedBackup(options?: BackupOptions): Promise<ManagedBackupSummary>',
+        description: 'Create and SHA-256-verify a timestamped backup inside `<dataDir>/backups/` without accepting arbitrary paths.',
+        parameters: [{ name: 'options', description: 'Optional flags controlling account key and documents inclusion.' }],
+        returns: 'verified summary of the newly created local backup.',
+      },
+      {
+        signature: 'async listManagedBackups(limit: number = 20): Promise<ManagedBackupSummary[]>',
+        description: 'List verified manifest summaries of local backups stored under `<dataDir>/backups/`.',
+        parameters: [{ name: 'limit', description: 'Maximum recent backups to return. Defaults to `20`.' }],
+        returns: 'newest-first managed backup summaries.',
       },
     ],
   },
@@ -7014,6 +7075,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AssembledSection {\n    name: string;\n    text: string;\n    interpolate?: boolean;\n}',
   },
   {
+    name: 'AssetBook',
+    declaration: 'export interface AssetBook {\n    journal?: ExpenseTransaction[];\n    corrections?: {\n        id: ExpenseCommandId;\n        count: number;\n        at: string;\n    }[];\n    funds: Fund[];\n    moves: FundMove[];\n    totals: {\n        currency: string;\n        balance: number;\n        assets?: number;\n        debt?: number;\n    }[];\n    currentMonth?: CurrencyTotal[];\n    history: {\n        month: string;\n        currency: string;\n        balance: number;\n    }[];\n}',
+  },
+  {
+    name: 'AssetCommand',
+    declaration: 'export type AssetCommand = {\n    kind: \'openFund\';\n    details: FundDetails;\n    currency: string;\n    opening: number;\n    since: string;\n} | {\n    kind: \'editFund\';\n    id: FundId;\n    revision: number;\n    details: FundDetails;\n    archived: boolean;\n} | {\n    kind: \'transfer\';\n    origin: FundId;\n    destination: FundId;\n    amount: number;\n    at: string;\n    note: string;\n} | {\n    kind: \'reconcile\';\n    id: FundId;\n    expectedBalance: number;\n    actual: number;\n    note: string;\n} | {\n    kind: \'undoCorrections\';\n    id: ExpenseCommandId;\n} | {\n    kind: \'undoMove\';\n    id: ExpenseCommandId;\n};',
+  },
+  {
     name: 'AssistantMessage',
     declaration: 'export interface AssistantMessage extends MessageBase {\n    readonly role: \'assistant\';\n    readonly source: ModelMessageSource;\n}',
   },
@@ -7198,6 +7267,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export class BackendRegistry {\n    register(name: string, backend: StorageBackend): () => void;\n    get(name: string): StorageBackend;\n    names(): string[];\n}',
   },
   {
+    name: 'BackupFileEntry',
+    declaration: 'export interface BackupFileEntry {\n    readonly path: string;\n    readonly kind: \'sqlite\' | \'document\' | \'key\';\n    readonly bytes: number;\n    readonly sha256: string;\n}',
+  },
+  {
+    name: 'BackupOptions',
+    declaration: 'export interface BackupOptions {\n    readonly includeAccountKey?: boolean;\n    readonly includeDocuments?: boolean;\n}',
+  },
+  {
     name: 'BashEnvContributor',
     declaration: 'export interface BashEnvContributor {\n    name: string;\n    variables: Readonly<Record<DshEnvironmentKey, BashEnvVariable>>;\n    resolve(execution: ToolExecution): Readonly<Partial<Record<DshEnvironmentKey, string>>>;\n}',
   },
@@ -7210,8 +7287,12 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface BashEnvVariableInfo extends BashEnvVariable {\n    contributor: string;\n    key: DshEnvironmentKey;\n}',
   },
   {
+    name: 'BillCondition',
+    declaration: 'export interface BillCondition {\n    field: \'source\' | \'counterparty\' | \'product\' | \'originalType\' | \'direction\' | \'method\' | \'status\' | \'note\' | \'currency\' | \'amount\' | \'detail\' | \'description\';\n    op: \'equals\' | \'contains\' | \'excludes\' | \'starts\' | \'ends\' | \'between\';\n    value: string;\n}',
+  },
+  {
     name: 'BillPreview',
-    declaration: 'export interface BillPreview {\n    previewId: BillPreviewId;\n    expiresAt: string;\n    rows: BillRow[];\n}',
+    declaration: 'export interface BillPreview {\n    proposed?: Fund[];\n    history?: boolean;\n    previewId: BillPreviewId;\n    expiresAt: string;\n    rows: BillRow[];\n}',
   },
   {
     name: 'BillPreviewId',
@@ -7219,11 +7300,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BillPreviewRequest',
-    declaration: 'export interface BillPreviewRequest {\n    source: BillSource;\n    fileName: string;\n    data: string;\n}',
+    declaration: 'export interface BillPreviewRequest {\n    temporary?: BillRule;\n    trial?: BillRule;\n    from?: string;\n    to?: string;\n    fund?: FundId;\n    rule?: BillRuleId;\n    history?: \'scan\' | \'file\';\n    source: BillSource;\n    fileName: string;\n    data: string;\n}',
   },
   {
     name: 'BillRow',
-    declaration: 'export interface BillRow {\n    rowId: BillRowId;\n    externalId: string;\n    importKey: string;\n    state: BillRowState;\n    reason: BillRowReason;\n    transaction: TransactionInput;\n    counterparty: string;\n    originalType: string;\n    status: string;\n}',
+    declaration: 'export interface BillRow {\n    matched?: BillRuleId[];\n    skipClosedRefunds?: boolean;\n    refundMerchants?: string;\n    transferIfOwned?: string;\n    note?: string;\n    original?: string;\n    ignored?: boolean;\n    similar?: boolean;\n    explicitCurrency?: boolean;\n    direction?: string;\n    product?: string;\n    internal?: boolean;\n    originLabel?: string;\n    destinationLabel?: string;\n    accountId?: FundId;\n    destination?: FundId;\n    refundOf?: string;\n    previous?: ExpenseTransaction;\n    linkedRefunds?: ExpenseTransaction[];\n    matchingMove?: ExpenseCommandId;\n    method?: string;\n    rowId: BillRowId;\n    externalId: string;\n    importKey: string;\n    state: BillRowState;\n    reason: BillRowReason;\n    transaction: TransactionInput;\n    counterparty: string;\n    originalType: string;\n    status: string;\n}',
   },
   {
     name: 'BillRowId',
@@ -7231,15 +7312,31 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BillRowReason',
-    declaration: 'export type BillRowReason = \'\' | \'invalidValue\' | \'missingId\' | \'unsuccessful\' | \'special\' | \'duplicate\';',
+    declaration: 'export type BillRowReason = \'\' | \'invalidValue\' | \'missingId\' | \'unsuccessful\' | \'special\' | \'duplicate\' | \'ambiguousAccount\' | \'unclearCurrency\' | \'externalTransfer\' | \'unlinkedRefund\' | \'creditReview\' | \'repaymentReview\' | \'investmentReview\' | \'closedPayment\' | \'fullyReversed\' | \'refundProduct\' | \'missingEndpoint\' | \'futureEntry\' | \'ruleConflict\' | \'ruleReview\' | \'ignored\' | \'missingRuleFund\' | \'uncertainStatus\' | \'refundMismatch\' | \'refundLimit\' | \'refundMerchant\' | \'missingOrigin\' | \'missingTarget\' | \'sameAccount\' | \'assignmentOnly\' | \'priorIncome\';',
   },
   {
     name: 'BillRowState',
     declaration: 'export type BillRowState = \'ready\' | \'duplicate\' | \'review\' | \'invalid\';',
   },
   {
+    name: 'BillRule',
+    declaration: 'export interface BillRule {\n    id: BillRuleId;\n    name: string;\n    enabled: boolean;\n    priority: number;\n    any: boolean;\n    conditions: BillCondition[];\n    action: \'income\' | \'expense\' | \'transfer\' | \'review\' | \'ignore\' | \'refund\' | \'assign\';\n    category?: string;\n    origin?: FundId;\n    target?: FundId;\n    fromLabel?: string;\n    toLabel?: string;\n    tag?: string;\n    skipClosedRefunds?: boolean;\n    refundMerchants?: string;\n    transferIfOwned?: string;\n    refundMarker?: string;\n    acceptedStatus?: string;\n}',
+  },
+  {
+    name: 'BillRuleId',
+    declaration: 'export type BillRuleId = Branded<\'TrueNorthExpenseBillRuleId\'>;',
+  },
+  {
+    name: 'BillRules',
+    declaration: 'export interface BillRules extends BillRuleSettings {\n    revision: number;\n    defaults: BillRule[];\n}',
+  },
+  {
+    name: 'BillRuleSettings',
+    declaration: 'export interface BillRuleSettings {\n    edits: BillRule[];\n    aliases: {\n        currency: string;\n        label: string;\n        fund: FundId;\n    }[];\n    currency: string;\n    common: string[];\n}',
+  },
+  {
     name: 'BillSelection',
-    declaration: 'export interface BillSelection {\n    previewId: BillPreviewId;\n    selectedRowIds: BillRowId[];\n    overrides?: Record<string, {\n        type?: TransactionType;\n        category?: string;\n    }>;\n}',
+    declaration: 'export interface BillSelection {\n    previewId: BillPreviewId;\n    selectedRowIds: BillRowId[];\n    createFunds?: FundId[];\n    corrections?: boolean;\n    overrides?: Record<string, {\n        type?: TransactionType;\n        category?: string;\n        accountId?: FundId | null;\n        destination?: FundId;\n        regular?: boolean;\n        link?: boolean;\n    }>;\n}',
   },
   {
     name: 'BillSource',
@@ -7310,6 +7407,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type BusinessActionResult = {\n    status: \'updated\' | \'conflict\' | \'unconfirmed\';\n    proposal: BusinessProposal;\n} | {\n    status: \'unavailable\';\n    reason: \'missing\' | \'kind-unavailable\' | \'closed\' | \'read-only\' | \'access-denied\';\n};',
   },
   {
+    name: 'BusinessBackupSummary',
+    declaration: 'export interface BusinessBackupSummary {\n    name: string;\n    createdAt: string;\n    databases: string[];\n    fileCount: number;\n    totalBytes: number;\n}',
+  },
+  {
     name: 'BusinessCommandId',
     declaration: 'export type BusinessCommandId = Branded<\'TrueNorthBusinessCommandId\'>;',
   },
@@ -7332,6 +7433,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'BusinessKindId',
     declaration: 'export type BusinessKindId = Branded<\'TrueNorthBusinessKindId\'>;',
+  },
+  {
+    name: 'BusinessMaintenanceBackupResult',
+    declaration: 'export type BusinessMaintenanceBackupResult = {\n    status: \'ok\';\n    backup: BusinessBackupSummary;\n} | {\n    status: \'unavailable\';\n    reason: \'not-configured\' | \'closed\' | \'access-denied\';\n};',
+  },
+  {
+    name: 'BusinessMaintenanceOverview',
+    declaration: 'export interface BusinessMaintenanceOverview {\n    available: boolean;\n    lastRunAt: string | null;\n    lastError: string | null;\n    lastDeleted: number | null;\n    backups: BusinessBackupSummary[];\n}',
+  },
+  {
+    name: 'BusinessMaintenancePort',
+    declaration: 'export interface BusinessMaintenancePort {\n    status(): {\n        readonly lastSummary: {\n            readonly scannedDatabases: readonly string[];\n            readonly deletedByTable: Readonly<Record<string, number>>;\n            readonly totalDeleted: number;\n        } | null;\n        readonly lastRunAt: string | null;\n        readonly lastError: string | null;\n    };\n    pruneNow(): Promise<{\n        readonly scannedDatabases: readonly string[];\n        readonly deletedByTable: Readonly<Record<string, number>>;\n        readonly totalDeleted: number;\n    }>;\n    createManagedBackup(): Promise<{\n        readonly name: string;\n        readonly createdAt: string;\n        readonly databases: readonly string[];\n        readonly fileCount: number;\n        readonly totalBytes: number;\n    }>;\n    listManagedBackups(limit?: number): Promise<{\n        readonly name: string;\n        readonly createdAt: string;\n        readonly databases: readonly string[];\n        readonly fileCount: number;\n        readonly totalBytes: number;\n    }[]>;\n}',
+  },
+  {
+    name: 'BusinessMaintenancePruneResult',
+    declaration: 'export type BusinessMaintenancePruneResult = {\n    status: \'ok\';\n    totalDeleted: number;\n    scannedDatabases: string[];\n    deletedByTable: Record<string, number>;\n} | {\n    status: \'unavailable\';\n    reason: \'not-configured\' | \'closed\' | \'access-denied\';\n};',
   },
   {
     name: 'BusinessProposal',
@@ -8071,7 +8188,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ExpenseCommand',
-    declaration: 'export type ExpenseCommand = {\n    kind: \'createTransaction\';\n    input: TransactionInput;\n} | {\n    kind: \'updateTransaction\';\n    id: TransactionId;\n    expectedRevision: number;\n    input: Partial<TransactionInput>;\n} | {\n    kind: \'deleteTransaction\';\n    id: TransactionId;\n    expectedRevision: number;\n} | {\n    kind: \'createBudget\';\n    input: BudgetInput;\n} | {\n    kind: \'updateBudget\';\n    id: BudgetId;\n    expectedRevision: number;\n    input: Partial<BudgetInput>;\n} | {\n    kind: \'deleteBudget\';\n    id: BudgetId;\n    expectedRevision: number;\n} | {\n    kind: \'assignCurrency\';\n    input: CurrencyAssignment;\n} | {\n    kind: \'importBill\';\n    input: BillSelection;\n};',
+    declaration: 'export type ExpenseCommand = AssetCommand | {\n    kind: \'saveRules\';\n    input: BillRuleSettings;\n    expectedRevision: number;\n} | {\n    kind: \'createTransaction\';\n    input: TransactionInput;\n} | {\n    kind: \'updateTransaction\';\n    id: TransactionId;\n    expectedRevision: number;\n    input: Partial<TransactionInput>;\n} | {\n    kind: \'deleteTransaction\';\n    id: TransactionId;\n    expectedRevision: number;\n} | {\n    kind: \'createBudget\';\n    input: BudgetInput;\n} | {\n    kind: \'updateBudget\';\n    id: BudgetId;\n    expectedRevision: number;\n    input: Partial<BudgetInput>;\n} | {\n    kind: \'deleteBudget\';\n    id: BudgetId;\n    expectedRevision: number;\n} | {\n    kind: \'assignFund\';\n    accountId: FundId | null;\n    records: {\n        id: TransactionId;\n        expectedRevision: number;\n    }[];\n} | {\n    kind: \'assignCurrency\';\n    input: CurrencyAssignment;\n} | {\n    kind: \'importBill\';\n    input: BillSelection;\n};',
   },
   {
     name: 'ExpenseCommandId',
@@ -8095,7 +8212,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ExpenseFilters',
-    declaration: 'export interface ExpenseFilters {\n    currency?: string | null;\n    type?: TransactionType;\n    categories?: string[];\n    tags?: string[];\n    from?: string;\n    to?: string;\n    period?: \'all\' | \'daily\' | \'weekly\' | \'monthly\' | \'yearly\';\n    query?: string;\n}',
+    declaration: 'export interface ExpenseFilters {\n    accountId?: FundId | null;\n    currency?: string | null;\n    type?: TransactionType;\n    categories?: string[];\n    tags?: string[];\n    from?: string;\n    to?: string;\n    period?: \'all\' | \'daily\' | \'weekly\' | \'monthly\' | \'yearly\';\n    query?: string;\n}',
   },
   {
     name: 'ExpenseOutput',
@@ -8111,15 +8228,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ExpenseRejectionCode',
-    declaration: 'export type ExpenseRejectionCode = \'invalidAmount\' | \'invalidCurrency\' | \'invalidType\' | \'categoryRequired\' | \'invalidDate\' | \'invalidBudgetDates\' | \'invalidSelection\' | \'previewExpired\' | \'reviewRequired\' | \'invalidImportRow\' | \'categoryMismatch\' | \'idempotencyCollision\';',
+    declaration: 'export type ExpenseRejectionCode = \'insufficientFunds\' | \'archivedFund\' | \'invalidAmount\' | \'invalidCurrency\' | \'invalidType\' | \'categoryRequired\' | \'invalidDate\' | \'invalidBudgetDates\' | \'invalidSelection\' | \'previewExpired\' | \'reviewRequired\' | \'invalidImportRow\' | \'categoryMismatch\' | \'idempotencyCollision\';',
   },
   {
     name: 'ExpenseSnapshot',
-    declaration: 'export interface ExpenseSnapshot {\n    transactions: ExpenseTransaction[];\n    budgets: ExpenseBudget[];\n    totals: CurrencyTotal[];\n    statementMonth: string;\n    limits: {\n        maxImportFileBytes: number;\n        maxImportRows: number;\n        maxCurrencyAssignmentRecords: number;\n    };\n    options: {\n        currencies: (string | null)[];\n        categories: {\n            id: string;\n            type: TransactionType;\n        }[];\n        tags: string[];\n    };\n}',
+    declaration: 'export interface ExpenseSnapshot {\n    rules?: BillRules;\n    assets?: AssetBook;\n    breakdown?: {\n        months: {\n            month: string;\n            total: CurrencyTotal;\n        }[];\n        categories: {\n            category: string;\n            total: CurrencyTotal;\n        }[];\n    };\n    transactions: ExpenseTransaction[];\n    budgets: ExpenseBudget[];\n    totals: CurrencyTotal[];\n    statementMonth: string;\n    limits: {\n        maxImportFileBytes: number;\n        maxImportRows: number;\n        maxCurrencyAssignmentRecords: number;\n    };\n    options: {\n        currencies: (string | null)[];\n        categories: {\n            id: string;\n            type: TransactionType;\n        }[];\n        tags: string[];\n    };\n}',
   },
   {
     name: 'ExpenseTransaction',
-    declaration: 'export interface ExpenseTransaction extends ExpenseRecord {\n    id: TransactionId;\n    type: TransactionType;\n    amount: number;\n    currency: string | null;\n    description: string;\n    category: string;\n    tags: string[];\n    transactionDateTime: string;\n    source: BillSource | null;\n}',
+    declaration: 'export interface ExpenseTransaction extends ExpenseRecord {\n    refundOf?: string;\n    accountId?: FundId;\n    id: TransactionId;\n    type: TransactionType;\n    amount: number;\n    currency: string | null;\n    description: string;\n    category: string;\n    tags: string[];\n    transactionDateTime: string;\n    source: BillSource | null;\n}',
   },
   {
     name: 'ExpenseTransactionPage',
@@ -8466,6 +8583,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface FsWriteOutcome {\n    operation: \'create\' | \'update\';\n    version: FsVersion;\n    before: string | null;\n    after: string;\n}',
   },
   {
+    name: 'Fund',
+    declaration: 'export interface Fund extends FundDetails {\n    pending?: boolean;\n    confirmedAt?: string;\n    id: FundId;\n    currency: string;\n    opening: number;\n    since: string;\n    archived: boolean;\n    balance: number;\n    revision: number;\n}',
+  },
+  {
+    name: 'FundDetails',
+    declaration: 'export interface FundDetails {\n    name: string;\n    institution: string;\n    kind: \'cash\' | \'bank\' | \'wallet\' | \'deposit\' | \'credit\' | \'fundAccount\' | \'custom\';\n    note: string;\n    maturity: string;\n    method: string;\n    position: number;\n}',
+  },
+  {
+    name: 'FundId',
+    declaration: 'export type FundId = Branded<\'TrueNorthFund\'>;',
+  },
+  {
+    name: 'FundMove',
+    declaration: 'export interface FundMove {\n    actual?: number | null;\n    correction?: ExpenseCommandId | null;\n    id: ExpenseCommandId;\n    origin: FundId;\n    destination: FundId | null;\n    amount: number;\n    at: string;\n    note: string;\n}',
+  },
+  {
     name: 'GenerateOptions',
     declaration: 'export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {\n    provider: string;\n    model: string;\n    reasoningEffort?: ReasoningEffortId;\n    messages: RequestMessage[];\n    system?: string;\n    tools?: ToolSchema[];\n    toolHistory?: ToolHistory;\n    temperature?: number;\n    maxTokens?: number;\n    stop?: string[];\n    signal?: AbortSignal;\n    sessionId?: Branded<\'SessionId\'>;\n    purpose?: Purpose;\n}',
   },
@@ -8635,7 +8768,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'GrowthTaskReminder',
-    declaration: 'export interface GrowthTaskReminder {\n    overdueTimes: string[];\n    currentTimes: string[];\n}',
+    declaration: 'export interface GrowthTaskReminder {\n    beforeEndMinutes?: number;\n    overdueTimes: string[];\n    currentTimes: string[];\n}',
   },
   {
     name: 'GrowthTime',
@@ -8655,7 +8788,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'GrowthTodoReminder',
-    declaration: 'export interface GrowthTodoReminder {\n    overdueTimes: string[];\n    todayTimes: string[];\n}',
+    declaration: 'export interface GrowthTodoReminder {\n    beforeEndMinutes?: number;\n    overdueTimes: string[];\n    todayTimes: string[];\n}',
   },
   {
     name: 'GrowthTodoSource',
@@ -9292,6 +9425,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'LspRange',
     declaration: 'export interface LspRange {\n    readonly start: LspPosition;\n    readonly end: LspPosition;\n}',
+  },
+  {
+    name: 'MaintenanceStatus',
+    declaration: 'export interface MaintenanceStatus {\n    readonly lastSummary: PruneRetentionSummary | null;\n    readonly lastRunAt: string | null;\n    readonly lastError: string | null;\n}',
+  },
+  {
+    name: 'ManagedBackupSummary',
+    declaration: 'export interface ManagedBackupSummary {\n    readonly name: string;\n    readonly createdAt: string;\n    readonly databases: readonly string[];\n    readonly fileCount: number;\n    readonly totalBytes: number;\n}',
   },
   {
     name: 'ManagementError',
@@ -10076,6 +10217,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PruneResult',
     declaration: 'export interface PruneResult {\n    readonly pruned: readonly PrunedEntry[];\n    readonly charsRemoved: number;\n}',
+  },
+  {
+    name: 'PruneRetentionOptions',
+    declaration: 'export interface PruneRetentionOptions {\n    readonly maxReceiptsPerTable?: number;\n    readonly maxTerminalDeliveryJobs?: number;\n    readonly maxDeliveredGrowthNotifications?: number;\n    readonly checkpoint?: boolean;\n}',
+  },
+  {
+    name: 'PruneRetentionSummary',
+    declaration: 'export interface PruneRetentionSummary {\n    readonly scannedDatabases: readonly string[];\n    readonly deletedByTable: Readonly<Record<string, number>>;\n    readonly totalDeleted: number;\n}',
   },
   {
     name: 'PtcBindingErrorClass',
@@ -12059,7 +12208,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TransactionInput',
-    declaration: 'export interface TransactionInput {\n    type: TransactionType;\n    amount: number;\n    currency?: string | null;\n    description: string;\n    category: string;\n    tags?: string[];\n    transactionDateTime?: string;\n}',
+    declaration: 'export interface TransactionInput {\n    accountId?: FundId | null;\n    type: TransactionType;\n    amount: number;\n    currency?: string | null;\n    description: string;\n    category: string;\n    tags?: string[];\n    transactionDateTime?: string;\n}',
   },
   {
     name: 'TransactionType',
@@ -12164,6 +12313,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TripUpdate',
     declaration: 'export type TripUpdate = Partial<Pick<TravelTrip, \'title\' | \'currency\' | \'status\' | \'notes\'>>;',
+  },
+  {
+    name: 'TrueNorthBackupManifest',
+    declaration: 'export interface TrueNorthBackupManifest {\n    readonly version: 1;\n    readonly createdAt: string;\n    readonly databases: readonly string[];\n    readonly files: readonly BackupFileEntry[];\n}',
   },
   {
     name: 'TurnBoundaryProjection',

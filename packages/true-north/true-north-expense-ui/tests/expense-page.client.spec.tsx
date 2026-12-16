@@ -147,13 +147,17 @@ it('shows budget periods and exact usage while reserving the exceeded state for 
   expect(screen.getAllByText(en.yearly)).toHaveLength(2)
   expect(screen.getByText(`150.0% used · ${en.budgetExceeded}`)).toBeTruthy()
   expect(cards[2]?.getAttribute('aria-label')).toBe('150.0% used')
+  act(() => { store.actions.view('budgets') })
+  const warning = screen.getByText(en.budgetExceeded)
+  expect(warning.getAttribute('data-tone')).toBe('danger')
+  expect(warning.closest('article')?.getAttribute('data-expense-budget')).toBe('budget-2')
 })
 
-it('imports only selected row identities and explicit special-entry classifications with an exact retry', async () => {
+function billFixture(): BillPreview {
   const previewId = 'preview' as BillPreviewId
-  const value: BillPreview = {
+  return {
     previewId,
-    expiresAt: '2026-11-13T01:00:00Z',
+    expiresAt: new Date(Date.now()+1800000).toISOString(),
     rows: [
       {
         rowId: 'ready' as BillRowId,
@@ -193,6 +197,38 @@ it('imports only selected row identities and explicit special-entry classificati
       },
     ],
   }
+}
+
+it('keeps previous rows on a failed re-preview and clears the warning on file change', async () => {
+  const execute = vi.fn<ExpenseActions['execute']>()
+  const preview = vi.fn<ExpenseActions['preview']>()
+    .mockResolvedValueOnce({ ok: true, value: billFixture() })
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('expense/import', 'No details', { reason: 'empty' }) })
+  mount(execute, preview)
+  fireEvent.click(screen.getByRole('button', { name: en.importBills }))
+  const file = new File(['bill'], 'statement.csv')
+  Object.defineProperty(file, 'arrayBuffer', { value: async () => new Uint8Array([1]).buffer })
+  const input = screen.getByLabelText(en.chooseFile)
+  fireEvent.change(input, { target: { files: [file] } })
+  const button = screen.getByRole('button', { name: en.previewBill })
+  fireEvent.click(button)
+  await screen.findByText('Lunch')
+  fireEvent.click(screen.getByRole('button',{ name:en.reviewAgain }))
+  await screen.findByText(en.importEmpty)
+  expect(screen.getByText('Lunch')).toBeTruthy()
+  fireEvent.keyDown(document,{ key:'Escape' })
+  fireEvent.click(screen.getByRole('button',{ name:en.backLedger }))
+  fireEvent.click(screen.getByRole('button',{ name:en.keepReview }))
+  expect(screen.getByText('Lunch')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button',{ name:en.changeFile }))
+  fireEvent.change(screen.getByLabelText(en.chooseFile), { target: { files: [new File(['new'], 'new.csv')] } })
+  expect(screen.queryByText(en.importEmpty)).toBeNull()
+  expect(execute).not.toHaveBeenCalled()
+})
+
+it('imports only selected row identities and explicit special-entry classifications with an exact retry', async () => {
+  const value = billFixture()
+  const { previewId } = value
   const execute = vi
     .fn<ExpenseActions['execute']>()
     .mockResolvedValueOnce({ ok: false, error: new RemoteError('expense/storage', 'temporary failure', {}) })
@@ -212,17 +248,19 @@ it('imports only selected row identities and explicit special-entry classificati
   Object.defineProperty(file, 'arrayBuffer', { value: async () => new Uint8Array([1, 2, 3]).buffer })
   fireEvent.change(screen.getByLabelText(en.chooseFile), { target: { files: [file] } })
   fireEvent.click(screen.getByRole('button', { name: en.previewBill }))
-  await screen.findByText('Lunch · CNY 12.30')
+  await screen.findByText('Lunch')
   expect(execute).not.toHaveBeenCalled()
   expect(preview).toHaveBeenCalledWith({ source: 'alipay', fileName: 'statement.csv', data: 'AQID' })
-  const refund = screen.getByText('Refund · CNY 5.00').closest('article')
+  const refund = screen.getByText('Refund').closest('article')
   if (!refund) throw new Error('Refund row must be present')
   expect(within(refund).getByRole<HTMLInputElement>('checkbox').checked).toBe(false)
-  const typeField = within(refund).getByRole('combobox', { name: en.type })
+  fireEvent.click(within(refund).getByRole('button'))
+  const detail = document.querySelector<HTMLElement>('[data-bill-detail]')!
+  const typeField = within(detail).getByRole('combobox', { name: en.type })
   expect(typeField.closest('.sue-select, .ant-select')?.textContent?.trim()).toBe(en.chooseClassification)
   fireEvent.mouseDown(typeField)
   fireEvent.click(Array.from(document.querySelectorAll<HTMLElement>('[class*="-select-item-option"]')).filter(item => item.getAttribute('title') === en.income).at(-1)!)
-  const categoryField = within(refund).getByRole('combobox', { name: en.category })
+  const categoryField = within(detail).getByRole('combobox', { name: en.category })
   fireEvent.mouseDown(categoryField)
   fireEvent.click(Array.from(document.querySelectorAll<HTMLElement>('[class*="-select-item-option"]')).filter(item => item.getAttribute('title') === en['category.other_income']).at(-1)!)
   fireEvent.click(within(refund).getByRole('checkbox'))
@@ -233,7 +271,7 @@ it('imports only selected row identities and explicit special-entry classificati
   first.unmount()
   mount(execute, preview, store)
   expect(store.getSnapshot().importer?.pending).toEqual(request)
-  expect(screen.getByText('Lunch · CNY 12.30')).toBeDefined()
+  expect(screen.getByText('Lunch')).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: en.retry }))
   await waitFor(() => {
     expect(store.getSnapshot().importResult).toEqual({ imported: 2, skipped: 0 })

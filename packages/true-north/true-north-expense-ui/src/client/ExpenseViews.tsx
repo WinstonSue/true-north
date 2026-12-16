@@ -61,8 +61,11 @@ export function ExpenseTransactionsView({
           <div className={css.details}>
             <h2>{row.description || categoryLabel(row.category, t)}</h2>
             <div className={css.meta}>
-              <Tag tone={row.type === 'income' ? 'success' : 'neutral'}>{t(row.type)}</Tag>
+              <Tag tone={!row.refundOf && row.type === 'income' ? 'success' : 'neutral'}>{t(row.refundOf ? 'refund' : row.type)}</Tag>
               <span>{categoryLabel(row.category, t)}</span>
+              {!!data.assets?.funds.length && (
+                <span>{data.assets.funds.find(f => f.id === row.accountId)?.name ?? t('unassigned')}</span>
+              )}
               <time dateTime={row.transactionDateTime}>{new Date(row.transactionDateTime).toLocaleString(locale)}</time>
               {row.tags.map(tag => (
                 <Tag key={tag} tone="neutral">
@@ -72,13 +75,14 @@ export function ExpenseTransactionsView({
               {!row.currency && <Tag tone="warning">{t('currencyUnknown')}</Tag>}
             </div>
           </div>
-          <span className={css.amount} data-type={row.type}>
+          <span className={css.amount} data-type={row.refundOf ? 'refund' : row.type}>
             {amount(row.amount, row.currency)}
           </span>
           <div className={css.actions}>
             <Button
               size="sm"
               variant="outline"
+              disabled={!!row.refundOf}
               onClick={() => {
                 open(transactionEditor(row))
               }}
@@ -131,7 +135,7 @@ export function ExpenseBudgetsView({
     return <EmptyState icon={<IconFlatListOutlineRegular size={22} />} title={t('emptyBudgets')} />
   }
   return (
-    <div className={css.rows}>
+    <div className={css.budgetGrid}>
       {data.budgets.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(row => (
         <article
           className={css.row}
@@ -152,11 +156,11 @@ export function ExpenseBudgetsView({
           <div className={css.details}>
             <div className={css.rowTitleLine}>
               <h2>{categoryLabel(row.category, t)}</h2>
+              {row.spent > row.amount && <Tag tone="danger">{t('budgetExceeded')}</Tag>}
               {!row.currency && <Tag tone="warning">{t('currencyUnknown')}</Tag>}
             </div>
             <p>
-              {t(row.period)} ·{' '}
-              {t('budgetWindow', { start: row.startDate, end: row.endDate ?? t('automaticEnd') })}
+              {t(row.period)} · {t('budgetWindow', { start: row.startDate, end: row.endDate ?? t('automaticEnd') })}
             </p>
             <p className={css.numericText}>
               {t('spent')}: {amount(row.spent, row.currency)} / {amount(row.amount, row.currency)}
@@ -195,6 +199,7 @@ export function ExpenseBudgetsView({
  * @returns overview cards view.
  */
 export function ExpenseOverviewView({
+  locale,
   data,
   filter,
   amount,
@@ -205,6 +210,7 @@ export function ExpenseOverviewView({
   filter: ExpenseFilter
   amount: (value: number, currency: string | null) => string
   changeFilter: (filter: ExpenseFilter) => void
+  locale: string
 }) {
   return (
     <>
@@ -214,9 +220,9 @@ export function ExpenseOverviewView({
             <h2>{group.currency ?? t('currencyUnknown')}</h2>
             <dl>
               <dt>{t('income')}</dt>
-              <dd className={css.incomeValue}>{amount(group.income, group.currency)}</dd>
+              <dd className={group.income ? css.incomeValue : undefined}>{amount(group.income, group.currency)}</dd>
               <dt>{t('expense')}</dt>
-              <dd>{amount(group.expense, group.currency)}</dd>
+              <dd className={group.expense ? css.expenseValue : undefined}>{amount(group.expense, group.currency)}</dd>
               <dt>{t('net')}</dt>
               <dd className={css.netValue}>{amount(group.net, group.currency)}</dd>
             </dl>
@@ -247,6 +253,66 @@ export function ExpenseOverviewView({
       {!data.totals.length && !data.budgets.length && (
         <EmptyState icon={<IconFlatListOutlineRegular size={22} />} title={t('emptyOverview')} />
       )}
+      {data.totals.map(({ currency, expense }) => {
+        const months = data.breakdown?.months.filter(row => row.total.currency === currency) ?? []
+        const categories = data.breakdown?.categories.filter(row => row.total.currency === currency) ?? []
+        if (!months.length && !categories.length) return null
+        const unit = currency ?? t('currencyUnknown')
+        const formatter = currency && new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code' })
+        const figure = (value: number) => formatter
+          ? formatter.formatToParts(value).filter(part => part.type !== 'currency' && part.type !== 'literal').map(part => part.value).join('')
+          : value.toFixed(2)
+        return (
+          <div className={css.breakdown} key={unit}>
+            {months.length > 0 && (
+              <section>
+                <h3>{t('trend')} <span>{unit}</span></h3>
+                <div className={css.tableScroll}>
+                  <table aria-label={`${t('trend')} · ${unit}`}>
+                    <thead>
+                      <tr><th>{t('month')}</th><th>{t('income')}</th><th>{t('expense')}</th><th>{t('net')}</th></tr>
+                    </thead>
+                    <tbody>
+                      {months.map(({ month, total }) => (
+                        <tr key={month}>
+                          <th scope="row">{month}</th>
+                          <td className={total.income ? css.incomeValue : undefined}>{figure(total.income)}</td>
+                          <td className={total.expense ? css.expenseValue : undefined}>{figure(total.expense)}</td>
+                          <td className={css.netValue}>{figure(total.net)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+            {categories.length > 0 && (
+              <section>
+                <h3>{t('distribution')} <span>{unit}</span></h3>
+                <div className={css.tableScroll}>
+                  <table aria-label={`${t('distribution')} · ${unit}`}>
+                    <thead>
+                      <tr><th>{t('category')}</th><th className={css.share}>{t('share')}</th><th>{t('expense')}</th></tr>
+                    </thead>
+                    <tbody>
+                      {categories.map(({ category, total }) => (
+                        <tr key={category}>
+                          <th scope="row">{categoryLabel(category, t)}</th>
+                          <td>
+                            <progress className={css.progress} aria-label={categoryLabel(category, t)}
+                              value={total.expense} max={expense} />
+                          </td>
+                          <td className={total.expense ? css.expenseValue : undefined}>{figure(total.expense)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+          </div>
+        )
+      })}
       <div className={css.statementRow}>
         <span className={css.help}>{t('statementMonth', { month: data.statementMonth })}</span>
         <Button

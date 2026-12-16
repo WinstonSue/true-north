@@ -1,11 +1,13 @@
 /** Native organizer views derive lists, boards and progress directly from committed domain records. */
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AccentSurface,
   Button,
   Checkbox,
   DesignSelect,
   EmptyState,
+  IconAlarmClockOutlineRegular,
   IconGoalOutlineRegular,
   IconPlusOutlineRegular,
   IconSearchOutlineRegular,
@@ -32,6 +34,7 @@ import { growthAssociation, pendingTodoWorkspaces } from './workflow.ts'
 import type { GrowthRequest } from './store.ts'
 import type { GrowthLocaleKey } from './locales.ts'
 import { TaskCalendar } from './TaskCalendar.tsx'
+import { taskWork } from './task-work.ts'
 import { TaskAgenda } from './TaskAgenda.tsx'
 import { TodoAgenda, TodoCalendar } from './TodoCalendar.tsx'
 import { CollectionFilters } from './CollectionFilters.tsx'
@@ -75,13 +78,15 @@ export function GrowthPage(props: Props) {
     editor = props.useStore(state => state.editor),
     busy = props.useStore(state => state.busy),
     request = props.useStore(state => state.request),
+    focus = props.useStore(state => state.timer),
     error = props.useStore(state => state.error)
   const section = target.collection
+  const activeTab = section === 'repeats' ? 'todos' : section
   const isSettings = section === 'settings'
   const collection: G.GrowthCollection = isSettings ? 'todos' : section
   const [view, setView] = useState<'list' | 'board' | 'mindMap' | 'overview'>('list'),
     [todoView, setTodoView] = useState<'today' | 'calendar' | 'all'>('today'),
-    [taskView, setTaskView] = useState<'today' | 'calendar' | 'all'>('today'),
+    [taskView, setTaskView] = useState<'byGoal' | 'today' | 'calendar' | 'all'>('byGoal'),
     [taskFilters, setTaskFilters] = useState(emptyTaskFilters),
     [goalFilters, setGoalFilters] = useState(emptyGoalFilters),
     [todoFilters, setTodoFilters] = useState(emptyTodoFilters),
@@ -112,6 +117,12 @@ export function GrowthPage(props: Props) {
       setView('list')
     }
   }, [target.request, target.reveal, target.id])
+  const navigate = (next: typeof section) => {
+    actions.openTarget(next)
+    setSelected([])
+    setQuery('')
+    setStatus('')
+  }
   const resource = props.useResource<'true-north-growth'>(`dsh-resource://true-north-growth/snapshot?retry=${retry}`),
     data = resource.value
   const workflows = props.useResource<'true-north-workflow'>(
@@ -132,12 +143,17 @@ export function GrowthPage(props: Props) {
   const today = new Date().toLocaleDateString('en-CA'),
     needle = query.trim().toLocaleLowerCase()
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const taskRecords = (data?.tasks ?? []).filter(
+  const taskRecords = useMemo(() => (data?.tasks ?? []).filter(
     task =>
-      (!status || task.status === status) &&
+      (status ? task.status === status : taskView !== 'byGoal' || task.status === 'doing' || task.status === 'todo') &&
       (!needle || `${task.name} ${task.description}`.toLocaleLowerCase().includes(needle)) &&
       (taskView !== 'all' || matchesTaskFilters(task, taskFilters, timeZone)),
-  )
+  ), [data, status, needle, taskView, taskFilters, timeZone])
+  const work = useMemo(() => data && collection === 'tasks' && taskView === 'byGoal'
+    ? taskWork(data, taskRecords) : undefined, [data, collection, taskView, taskRecords])
+  const duration = (seconds: number) => t('focusLength', {
+    hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60,
+  })
   const todoRecords = (data?.todos ?? []).filter(
     row =>
       (!status || row.status === status) &&
@@ -186,7 +202,7 @@ export function GrowthPage(props: Props) {
       addTodoDay(date)
       return
     }
-    if (!row && collection === 'tasks' && taskView !== 'all') {
+    if (!row && collection === 'tasks' && (taskView === 'today' || taskView === 'calendar')) {
       addTaskDay(date)
       return
     }
@@ -216,13 +232,14 @@ export function GrowthPage(props: Props) {
   const canTimer = (row: Record) =>
     collection === 'tasks' ||
     (collection === 'todos' && 'planDate' in row && row.status === 'todo' && row.planStartTime !== row.planEndTime)
-  const timer = (row: Record) => {
+  const timer = (row: Record, run = false) => {
     if (collection === 'tasks' || collection === 'todos')
       actions.startTimer(
         { kind: collection === 'tasks' ? 'task' : 'todo', id: row.id },
         true,
         Date.now(),
         brandString<G.GrowthCommandId>(randomUUID()),
+        run,
       )
   }
   const prepare = async (next: GrowthRequest): Promise<boolean> => {
@@ -271,7 +288,12 @@ export function GrowthPage(props: Props) {
         const association = growthAssociation(workflowData, 'repeats', next.command.id)
         if (association?.enabled) next.workflow = { definitionId: null, expectedRevision: association.revision }
       }
-      return await prepare(next)
+      const applied = await prepare(next)
+      if (applied && candidate.kind === 'transition' && candidate.collection === 'tasks' &&
+          focus?.source.kind === 'task' && focus.source.id === candidate.id &&
+          (candidate.action === 'pause' || candidate.action === 'complete' || candidate.action === 'abandon'))
+        actions.pauseTimer(Date.now())
+      return applied
     } catch (_error) {
       actions.invalid('invalidInput')
       return false
@@ -288,7 +310,7 @@ export function GrowthPage(props: Props) {
   const renderTimer = (row: Record) => canTimer(row) && (
     <Button
       size="sm"
-      variant="outline"
+      variant="soft"
       onClick={() => {
         timer(row)
       }}
@@ -308,6 +330,8 @@ export function GrowthPage(props: Props) {
     </Button>
   )
   const renderTransitions = (row: Record, cycle?: HabitOccurrence) => transitions(collection, row)
+    .filter(action => !(collection === 'todos' && todoView === 'today' && action === 'complete'))
+    .filter(action => !(work && action === 'start'))
     .filter(action => !(
       collection === 'todos' &&
       'planDate' in row &&
@@ -317,7 +341,7 @@ export function GrowthPage(props: Props) {
     .map(action => (
       <Button
         size="sm"
-        variant="outline"
+        variant={action === 'start' && collection !== 'tasks' ? 'soft' : 'outline'}
         key={action}
         disabled={cycle !== undefined && cycle.status !== 'todo' && (action === 'complete' || action === 'miss')}
         onClick={() => {
@@ -339,7 +363,33 @@ export function GrowthPage(props: Props) {
       {t('planDate' in row && row.source.kind === 'repeat' && row.status === 'todo' ? 'deleteRepeatOccurrence' : 'remove')}
     </Button>
   )
+  const executeTask = async (task: G.GrowthTask) => {
+    if (request || busy || preparing) return
+    if (focus && (focus.request || focus.busy || ((focus.elapsedMs || focus.resumedAt !== null || focus.notes) &&
+        (focus.source.kind !== 'task' || focus.source.id !== task.id)))) {
+      actions.invalid('focusOccupied')
+      return
+    }
+    if (task.status === 'todo' && !(await submit({
+      kind: 'transition', collection: 'tasks', id: task.id, expectedRevision: task.revision, action: 'start',
+    }))) return
+    timer(task, true)
+  }
   const renderRow = (row: Record) => {
+    const listedTask = 'estimateSeconds' in row ? row : undefined
+    const task = work ? listedTask : undefined
+    const todo = collection === 'todos' && todoView === 'today' && 'planDate' in row ? row : undefined
+    const taskRule = task?.reminder ?? data?.reminderSettings.settings.task
+    const todoRule = todo?.reminder ?? data?.reminderSettings.settings.todo
+    const notify = task && taskRule
+      ? (task.startAt && taskRule.currentTimes.length) || (task.endAt && (taskRule.overdueTimes.length || taskRule.beforeEndMinutes))
+      : todo && todoRule && (todoRule.todayTimes.length || todoRule.overdueTimes.length || todoRule.beforeEndMinutes)
+    const active = task?.status === 'todo' || task?.status === 'doing'
+    const running = listedTask && focus?.source.kind === 'task' && focus.source.id === listedTask.id && focus.resumedAt !== null
+    const pastDeadline = listedTask?.endAt && (listedTask.status === 'todo' || listedTask.status === 'doing') &&
+      Date.parse(listedTask.endAt) < Date.now()
+    const quick = todo?.status === 'todo'
+    const overdue = quick && new Date(todo.planDate + 'T' + todo.planEndTime).getTime() < Date.now()
     const cycle =
       collection === 'habits' && 'status' in row && row.status === 'active' && data
         ? habitOccurrence(data, row.id)
@@ -355,6 +405,13 @@ export function GrowthPage(props: Props) {
             }}
           />
         )}
+        {quick && (
+          <Checkbox className={css.quickDone} label={t('quickDone', { name: todo.name })} checked={false} disabled={busy || preparing || !!request}
+            onChange={() => {
+              if (overdue) open(todo, 'complete')
+              else void submit({ kind: 'transition', collection: 'todos', id: todo.id, expectedRevision: todo.revision, action: 'complete' })
+            }} />
+        )}
         <div className={css.rowText}>
           <button
             type="button"
@@ -366,7 +423,20 @@ export function GrowthPage(props: Props) {
             {'name' in row ? row.name : row.notes || t('focusRecord')}
           </button>
           <div className={css.rowMeta}>
-            {'status' in row && (
+            {task && (
+              <>
+                <span data-running={running || undefined}>{t('focusSpent', { time: duration(work?.seconds.get(task.id) ?? 0) })}</span>
+                {task.estimateSeconds !== null && <span>{t('focusEstimate', { time: duration(task.estimateSeconds) })}</span>}
+                {task.endAt && <span>{t('deadlineLabel', { date: localInput(task.endAt).slice(0, 10) })}</span>}
+              </>
+            )}
+            {pastDeadline && taskView !== 'today' && <span className={css.overdue}>{t('overdue')}</span>}
+            {running && !task && <span data-running>{t('timerRunning')}</span>}
+            {!!notify && (active || quick) && <span className={css.reminderMark} role="img" aria-label={t('reminderOn')} title={t('reminderOn')}>
+              <IconAlarmClockOutlineRegular size={14} />
+              {todo && t('reminderOn')}
+            </span>}
+            {'status' in row && !quick && (
               <Tag tone={growthStatusTone(row.status)}>{t(row.status === 'todo' ? 'todoStatus' : row.status)}</Tag>
             )}
             {'planDate' in row && (
@@ -375,7 +445,7 @@ export function GrowthPage(props: Props) {
                 {row.planEndTime !== row.planStartTime ? `–${row.planEndTime}` : ''}
               </span>
             )}
-            {'importance' in row && row.importance !== null && (
+            {!task && !todo && 'importance' in row && row.importance !== null && (
               <span>
                 {t('importance')} {row.importance}
               </span>
@@ -422,7 +492,11 @@ export function GrowthPage(props: Props) {
             {t('edit')}
           </Button>
           {renderDecomposition(row)}
-          {renderTimer(row)}
+          {active ? (
+            <Button size="sm" variant="soft" disabled={busy || preparing || !!request || running} onClick={() => { void executeTask(task) }}>
+              {t(running ? 'timerRunning' : task.status === 'doing' || work?.seconds.get(task.id) ? 'resumeTask' : 'beginTask')}
+            </Button>
+          ) : !task && renderTimer(row)}
           {renderTransitions(row, cycle)}
           {(collection !== 'todos' || todoView === 'all') && renderDelete(row)}
         </div>
@@ -455,9 +529,11 @@ export function GrowthPage(props: Props) {
       (collection === 'tasks' && (taskView === 'calendar' || (taskView === 'all' && view === 'board'))) ||
       (collection === 'todos' && todoView === 'calendar'))
   const isDelete = !review && editor?.action === 'delete'
+  const creation = { goals: 'goal', tasks: 'task', todos: 'todo', habits: 'habit', times: null, repeats: null } as const
+  const creationKind = creation[collection]
   const addLabel = t('addItem', { item: t(collection) })
   return (
-    <section className={css.page} aria-label={t('title')}>
+    <AccentSurface className={css.page} accent="pine" aria-label={t('title')}>
       <PanelHeader
         back={props.renderFactorySlot('trueNorth.plugins.back', { onBack: props.backToPlugins })}
         title={t('title')}
@@ -473,7 +549,7 @@ export function GrowthPage(props: Props) {
             >
               {t('startTimer')}
             </Button>
-            {!isSettings && (collection === 'tasks' || collection === 'todos' ? (
+            {!isSettings && (creationKind ? (
               <SplitButton
                 label={addLabel}
                 icon={<IconPlusOutlineRegular size={13} />}
@@ -493,7 +569,7 @@ export function GrowthPage(props: Props) {
                     key: 'ai',
                     label: t('createWithAi'),
                     onSelect: () => {
-                      props.prepareCreation(collection === 'tasks' ? 'task' : 'todo')
+                      props.prepareCreation(creationKind)
                     },
                   },
                 ]}
@@ -515,17 +591,14 @@ export function GrowthPage(props: Props) {
         )}
         tabs={(
           <nav className={css.viewTabs} aria-label={t('views')}>
-            {(['goals', 'tasks', 'todos', 'habits', 'repeats', 'times', 'settings'] as const).map(kind => (
+            {(['goals', 'tasks', 'todos', 'habits', 'times', 'settings'] as const).map(kind => (
               <button
                 key={kind}
                 type="button"
                 className={css.viewTab}
-                aria-pressed={section === kind}
+                aria-pressed={activeTab === kind}
                 onClick={() => {
-                  actions.openTarget(kind)
-                  setSelected([])
-                  setQuery('')
-                  setStatus('')
+                  navigate(kind)
                 }}
               >
                 {t(kind)}
@@ -535,7 +608,7 @@ export function GrowthPage(props: Props) {
         )}
       />
       <div className={css.pageScroll}>
-        <div className={wideView ? `${css.pageContent} ${css.pageContentWide}` : css.pageContent}>
+        <div className={css.pageContent}>
           {isSettings ? (
             <>
               {resource.status === 'failed' && (
@@ -630,7 +703,7 @@ export function GrowthPage(props: Props) {
                   <div className={css.toolbarViews}>
                     {collection === 'tasks' && (
                       <nav className={css.viewGroup} aria-label={t('taskViews')}>
-                        {(['today', 'calendar', 'all'] as const).map(mode => (
+                        {(['byGoal', 'today', 'calendar', 'all'] as const).map(mode => (
                           <Pill
                             key={mode}
                             active={taskView === mode}
@@ -639,26 +712,38 @@ export function GrowthPage(props: Props) {
                               setTaskView(mode)
                             }}
                           >
-                            {t(mode === 'today' ? 'taskToday' : mode === 'calendar' ? 'taskCalendar' : 'taskAll')}
+                            {t(mode === 'byGoal' ? 'byGoal' : mode === 'today' ? 'taskToday' : mode === 'calendar' ? 'taskCalendar' : 'taskAll')}
                           </Pill>
                         ))}
                       </nav>
                     )}
-                    {collection === 'todos' && (
-                      <div className={css.viewGroup}>
-                        {(['today', 'calendar', 'all'] as const).map(mode => (
-                          <Pill
-                            key={mode}
-                            active={todoView === mode}
-                            aria-pressed={todoView === mode}
-                            onClick={() => {
-                              setTodoView(mode)
-                            }}
-                          >
-                            {t(mode)}
-                          </Pill>
-                        ))}
-                      </div>
+                    {activeTab === 'todos' && (
+                      <nav className={css.viewGroup} aria-label={t('todoViews')}>
+                        {(['today', 'calendar', 'all', 'manageRepeats'] as const).map((mode) => {
+                          const active = (section === 'repeats' ? 'manageRepeats' : todoView) === mode
+                          return (
+                            <Pill
+                              key={mode}
+                              active={active}
+                              aria-pressed={active}
+                              onClick={() => {
+                                if (mode === 'today') {
+                                  setDate(today)
+                                  setMonth(today.slice(0, 7))
+                                }
+                                if (active) return
+                                if (mode === 'manageRepeats') navigate('repeats')
+                                else {
+                                  if (section === 'repeats') navigate('todos')
+                                  setTodoView(mode)
+                                }
+                              }}
+                            >
+                              {t(mode === 'today' ? 'scheduleView' : mode)}
+                            </Pill>
+                          )
+                        })}
+                      </nav>
                     )}
                     {(collection === 'goals' || (collection === 'tasks' && taskView === 'all')) && (
                       <div className={css.viewGroup}>
@@ -760,198 +845,214 @@ export function GrowthPage(props: Props) {
                   </InlineNotice>
                 </div>
               )}
-              <div className={css.content}>
-                {!data && resource.status !== 'failed' ? (
-                  <ListSkeleton label={t('loading')} />
-                ) : data && collection === 'tasks' && taskView !== 'all' ? (
-                  taskView === 'today' ? (
-                    <TaskAgenda
-                      tasks={taskRecords}
-                      day={date}
-                      month={month}
-                      today={today}
+              <div className={css.layout} data-wide={wideView || undefined}>
+                <div className={css.content}>
+                  {!data && resource.status !== 'failed' ? (
+                    <ListSkeleton label={t('loading')} />
+                  ) : work ? (
+                    work.sections.length ? work.sections.map(group => (
+                      <section key={group.goal?.id ?? 'missing'} className={css.goalWork}>
+                        <header className={css.workHeading}>
+                          <h2>{group.goal?.name ?? t('goal')}</h2>
+                          <span className={css.taskProgress}>{t('taskProgress', { done: group.done, total: group.total })}</span>
+                          <span>{t('focusSpent', { time: duration(group.seconds) })}</span>
+                        </header>
+                        {group.tasks.map(renderRow)}
+                      </section>
+                    )) : <EmptyState title={t('empty')} />
+                  ) : data && collection === 'tasks' && taskView !== 'all' ? (
+                    taskView === 'today' ? (
+                      <TaskAgenda
+                        tasks={taskRecords}
+                        day={date}
+                        month={month}
+                        today={today}
+                        timeZone={timeZone}
+                        select={(day) => {
+                          setDate(day)
+                          setMonth(day.slice(0, 7))
+                        }}
+                        changeMonth={setMonth}
+                        open={(task) => {
+                          actions.selectRecord('tasks', task.id)
+                        }}
+                        add={addTaskDay}
+                        renderTask={renderRow}
+                        t={t}
+                      />
+                    ) : (
+                      <TaskCalendar
+                        tasks={taskRecords}
+                        day={date}
+                        month={month}
+                        today={today}
+                        timeZone={timeZone}
+                        select={(day) => {
+                          setDate(day)
+                          setMonth(day.slice(0, 7))
+                        }}
+                        changeMonth={setMonth}
+                        open={(task) => {
+                          actions.selectRecord('tasks', task.id)
+                          setCalendarSelection(value => value + 1)
+                        }}
+                        add={addTaskDay}
+                        t={t}
+                      />
+                    )
+                  ) : data && collection === 'todos' && todoView !== 'all' ? (
+                    todoView === 'today' ? (
+                      <TodoAgenda
+                        todos={todoRecords}
+                        day={date}
+                        month={month}
+                        today={today}
+                        timeZone={timeZone}
+                        select={(day) => {
+                          setDate(day)
+                          setMonth(day.slice(0, 7))
+                        }}
+                        changeMonth={setMonth}
+                        open={(todo) => {
+                          actions.selectRecord('todos', todo.id)
+                        }}
+                        add={addTodoDay}
+                        renderTodo={renderRow}
+                        t={t}
+                      />
+                    ) : (
+                      <TodoCalendar
+                        todos={todoRecords}
+                        day={date}
+                        month={month}
+                        today={today}
+                        timeZone={timeZone}
+                        select={(day) => {
+                          setDate(day)
+                          setMonth(day.slice(0, 7))
+                        }}
+                        changeMonth={setMonth}
+                        open={(todo) => {
+                          actions.selectRecord('todos', todo.id)
+                        }}
+                        add={addTodoDay}
+                        t={t}
+                      />
+                    )
+                  ) : data && collection === 'goals' && view === 'mindMap' ? (
+                    data.goals.length ? (
+                      <MindMap
+                        goals={data.goals}
+                        selectedId={target.id}
+                        t={t}
+                        onSelect={(id) => {
+                          actions.selectRecord('goals', id)
+                        }}
+                        onEdit={(row) => {
+                          open(row)
+                        }}
+                        onAdd={addChild}
+                        onAddSibling={(goal) => {
+                          actions.edit({
+                            ...editGrowth('goals'),
+                            parent: goal.parentId ? `goal/${goal.parentId}` : '',
+                            goalType: goal.type,
+                            importance: String(goal.importance),
+                            difficulty: String(goal.difficulty),
+                          })
+                        }}
+                        onCopy={(goal) => {
+                          actions.edit({
+                            ...editGrowth('goals', goal),
+                            record: null,
+                            name: t('copiedGoalName', { name: goal.name }),
+                            startAt: '',
+                            endAt: '',
+                          })
+                        }}
+                        onDelete={(row) => {
+                          open(row, 'delete')
+                        }}
+                      />
+                    ) : (
+                      <EmptyState icon={<IconGoalOutlineRegular size={22} />} title={t('empty')} />
+                    )
+                  ) : data && collection === 'goals' && view === 'overview' ? (
+                    <GoalOverview
+                      data={data}
+                      goal={selectedGoal}
                       timeZone={timeZone}
-                      select={(day) => {
-                        setDate(day)
-                        setMonth(day.slice(0, 7))
-                      }}
-                      changeMonth={setMonth}
-                      open={(task) => {
-                        actions.selectRecord('tasks', task.id)
-                      }}
-                      add={addTaskDay}
-                      renderTask={renderRow}
-                      t={t}
-                    />
-                  ) : (
-                    <TaskCalendar
-                      tasks={taskRecords}
-                      day={date}
-                      month={month}
-                      today={today}
-                      timeZone={timeZone}
-                      select={(day) => {
-                        setDate(day)
-                        setMonth(day.slice(0, 7))
-                      }}
-                      changeMonth={setMonth}
-                      open={(task) => {
-                        actions.selectRecord('tasks', task.id)
-                        setCalendarSelection(value => value + 1)
-                      }}
-                      add={addTaskDay}
-                      t={t}
-                    />
-                  )
-                ) : data && collection === 'todos' && todoView !== 'all' ? (
-                  todoView === 'today' ? (
-                    <TodoAgenda
-                      todos={todoRecords}
-                      day={date}
-                      month={month}
-                      today={today}
-                      timeZone={timeZone}
-                      select={(day) => {
-                        setDate(day)
-                        setMonth(day.slice(0, 7))
-                      }}
-                      changeMonth={setMonth}
-                      open={(todo) => {
-                        actions.selectRecord('todos', todo.id)
-                      }}
-                      add={addTodoDay}
-                      renderTodo={renderRow}
-                      t={t}
-                    />
-                  ) : (
-                    <TodoCalendar
-                      todos={todoRecords}
-                      day={date}
-                      month={month}
-                      today={today}
-                      timeZone={timeZone}
-                      select={(day) => {
-                        setDate(day)
-                        setMonth(day.slice(0, 7))
-                      }}
-                      changeMonth={setMonth}
-                      open={(todo) => {
-                        actions.selectRecord('todos', todo.id)
-                      }}
-                      add={addTodoDay}
-                      t={t}
-                    />
-                  )
-                ) : data && collection === 'goals' && view === 'mindMap' ? (
-                  data.goals.length ? (
-                    <MindMap
-                      goals={data.goals}
-                      selectedId={target.id}
-                      t={t}
-                      onSelect={(id) => {
+                      select={(id) => {
                         actions.selectRecord('goals', id)
                       }}
-                      onEdit={(row) => {
-                        open(row)
+                      edit={(goal) => {
+                        open(goal)
                       }}
-                      onAdd={addChild}
-                      onAddSibling={(goal) => {
+                      decompose={(goal) => {
+                        props.prepareDecomposition('goal', goal.id, goal.name)
+                      }}
+                      addTask={(goal) => {
                         actions.edit({
-                          ...editGrowth('goals'),
-                          parent: goal.parentId ? `goal/${goal.parentId}` : '',
-                          goalType: goal.type,
+                          ...editGrowth('tasks'),
+                          parent: `goal/${goal.id}`,
+                          startAt: localInput(goal.startAt),
+                          endAt: localInput(goal.endAt),
                           importance: String(goal.importance),
                           difficulty: String(goal.difficulty),
                         })
                       }}
-                      onCopy={(goal) => {
-                        actions.edit({
-                          ...editGrowth('goals', goal),
-                          record: null,
-                          name: t('copiedGoalName', { name: goal.name }),
-                          startAt: '',
-                          endAt: '',
-                        })
-                      }}
-                      onDelete={(row) => {
-                        open(row, 'delete')
-                      }}
+                      addChild={addChild}
+                      t={t}
                     />
+                  ) : data && (collection === 'goals' || collection === 'tasks') && view === 'board' ? (
+                    <div className={css.board}>
+                      {(['todo', 'doing', 'done', 'abandoned'] as const).map((columnStatus) => {
+                        const items = records.filter(row => 'status' in row && row.status === columnStatus)
+                        return (
+                          <section className={css.column} key={columnStatus}>
+                            <div className={css.columnHeader}>
+                              <span className={css.columnDot} data-status={columnStatus} aria-hidden="true" />
+                              <h2>{t(columnStatus === 'todo' ? 'todoStatus' : columnStatus)}</h2>
+                              <span className={css.columnCount}>{items.length}</span>
+                            </div>
+                            {items.length > 0 ? items.map(renderRow) : <p className={css.columnEmpty}>{t('boardEmpty')}</p>}
+                          </section>
+                        )
+                      })}
+                    </div>
+                  ) : visible.length ? (
+                    collection === 'goals' ? (
+                      <GoalTree goals={goalRecords} renderGoal={renderRow} t={t} />
+                    ) : (
+                      <div className={css.rows}>{visible.map(renderRow)}</div>
+                    )
                   ) : (
                     <EmptyState icon={<IconGoalOutlineRegular size={22} />} title={t('empty')} />
-                  )
-                ) : data && collection === 'goals' && view === 'overview' ? (
-                  <GoalOverview
-                    data={data}
-                    goal={selectedGoal}
-                    timeZone={timeZone}
-                    select={(id) => {
-                      actions.selectRecord('goals', id)
-                    }}
-                    edit={(goal) => {
-                      open(goal)
-                    }}
-                    decompose={(goal) => {
-                      props.prepareDecomposition('goal', goal.id, goal.name)
-                    }}
-                    addTask={(goal) => {
-                      actions.edit({
-                        ...editGrowth('tasks'),
-                        parent: `goal/${goal.id}`,
-                        startAt: localInput(goal.startAt),
-                        endAt: localInput(goal.endAt),
-                        importance: String(goal.importance),
-                        difficulty: String(goal.difficulty),
-                      })
-                    }}
-                    addChild={addChild}
-                    t={t}
-                  />
-                ) : data && (collection === 'goals' || collection === 'tasks') && view === 'board' ? (
-                  <div className={css.board}>
-                    {(['todo', 'doing', 'done', 'abandoned'] as const).map((columnStatus) => {
-                      const items = records.filter(row => 'status' in row && row.status === columnStatus)
-                      return (
-                        <section className={css.column} key={columnStatus}>
-                          <div className={css.columnHeader}>
-                            <span className={css.columnDot} data-status={columnStatus} aria-hidden="true" />
-                            <h2>{t(columnStatus === 'todo' ? 'todoStatus' : columnStatus)}</h2>
-                            <span className={css.columnCount}>{items.length}</span>
-                          </div>
-                          {items.length > 0 ? items.map(renderRow) : <p className={css.columnEmpty}>{t('boardEmpty')}</p>}
-                        </section>
-                      )
-                    })}
-                  </div>
-                ) : visible.length ? (
-                  collection === 'goals' ? (
-                    <GoalTree goals={goalRecords} renderGoal={renderRow} t={t} />
-                  ) : (
-                    <div className={css.rows}>{visible.map(renderRow)}</div>
-                  )
-                ) : (
-                  <EmptyState icon={<IconGoalOutlineRegular size={22} />} title={t('empty')} />
-                )}
+                  )}
+                </div>
                 {data && selectedRecord && (
-                  <GrowthDetailPanel
-                    data={data}
-                    collection={collection}
-                    view={view}
-                    selectedRecord={selectedRecord}
-                    selectedTask={selectedTask}
-                    timeZone={timeZone}
-                    workflowData={workflowData}
-                    workflow={props.workflow}
-                    taskHeading={taskHeading}
-                    actions={actions}
-                    open={open}
-                    addChild={addChild}
-                    renderDecomposition={renderDecomposition}
-                    renderTransitions={renderTransitions}
-                    renderTimer={renderTimer}
-                    renderDelete={renderDelete}
-                    t={t}
-                  />
+                  <div className={css.inspector}>
+                    <Button size="sm" variant="outline" onClick={() =>{  actions.openTarget(collection) }}>{t('close')}</Button>
+                    <GrowthDetailPanel
+                      data={data}
+                      collection={collection}
+                      view={view}
+                      selectedRecord={selectedRecord}
+                      selectedTask={selectedTask}
+                      timeZone={timeZone}
+                      workflowData={workflowData}
+                      workflow={props.workflow}
+                      taskHeading={taskHeading}
+                      actions={actions}
+                      open={open}
+                      addChild={addChild}
+                      renderDecomposition={renderDecomposition}
+                      renderTransitions={renderTransitions}
+                      renderTimer={renderTimer}
+                      renderDelete={renderDelete}
+                      t={t}
+                    />
+                  </div>
                 )}
               </div>
             </>
@@ -982,6 +1083,6 @@ export function GrowthPage(props: Props) {
         batchRun={batchRun}
         t={t}
       />
-    </section>
+    </AccentSurface>
   )
 }

@@ -14,9 +14,9 @@ it('distinguishes exact pending and conflict destinations in the active locale w
   }
   const original = structuredClone(row)
   expect(workflowNotificationPresentation(row, makeTranslate(en))).toEqual({
-    title: `${en.notificationPending} · ${row.title}`, body: 'Step: review', source: en.notificationSource,
+    attention: true, title: `${en.notificationPending} · ${row.title}`, body: 'Step: review', source: en.notificationSource,
   })
   expect(workflowNotificationPresentation({ ...row, target: { kind: 'entity', uri: 'tn://workflow/tickets/two' } }, makeTranslate(zh)))
-    .toEqual({ title: `${zh.notificationConflict} · ${row.title}`, body: '步骤：review', source: zh.notificationSource })
+    .toEqual({ attention: true, title: `${zh.notificationConflict} · ${row.title}`, body: '步骤：review', source: zh.notificationSource })
   expect(row).toEqual(original)
 })

@@ -25,7 +25,7 @@ Read reminders and monthly statements in a shared native inbox. Open their desti
 <a id="use-this-package"></a>
 ## Use this package
 
-The True North Client composition mounts this package after the notifications Remote, resources, native layout and product navigation services. The sidebar shows the live global unread count. The inbox reads bounded pages, localizes the Growth and Expense source names, and keeps loading and failed reads visible.
+The True North Client composition mounts this package after the notifications Remote, resources, native layout and product navigation services. The bell at the bottom of the sidebar shows the live unread count up to 99 and displays 99+ above that. Its accessible description retains the full count. The inbox reads bounded pages, localizes the Growth and Assets source names, and keeps loading and failed reads visible.
 
 Read, all-read and ignore actions retain one exact retry identity in the renderer-owned root store after an unknown response. The retry control resends that operation; navigation never confirms a domain mutation or implicitly changes read state. Ignore explains its persistent suppression before submission.
 

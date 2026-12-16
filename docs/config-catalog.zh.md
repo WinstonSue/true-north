@@ -1723,12 +1723,15 @@ export interface Config {
 
 ```ts config-catalog
 /**
- * Plugin config: the local backend's knobs verbatim (`cwd` resolution default
- * and `diffBasisMaxBytes` overwrite-presentation bound). The sandbox default
+ * The local backend's settings (`cwd` resolution default
+ * and `diffBasisMaxBytes` overwrite-presentation bound) plus protected paths. The sandbox default
  * (mode + `workspace-write` fallback root) is NOT here — `ctx.sandboxPolicy`
  * resolves each calling session for every enforcing capability.
  */
-export type Config = LocalConfig
+export interface Config extends LocalConfig {
+  /** Absolute paths (files or directories) denied to reads and watches under every sandbox mode. */
+  deniedReadPaths?: string[]
+}
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-fs-sandbox -->
 
@@ -3071,6 +3074,8 @@ export interface Config {
   runnerFailureSignatures?: string[]
   /** Positive timeout for each functional probe; zero would mean unbounded to Node. */
   probeTimeoutMs?: number
+  /** Host file or directory paths denied to reads inside Seatbelt and bwrap sandboxes. */
+  deniedReadPaths?: string[]
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-sandbox-local -->
@@ -4695,7 +4700,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-true-north-accounts`
 
-- `source`: [`packages/true-north/true-north-accounts/src/index.ts:15`](../packages/true-north/true-north-accounts/src/index.ts)
+- `source`: [`packages/true-north/true-north-accounts/src/index.ts:60`](../packages/true-north/true-north-accounts/src/index.ts)
 
 ```ts config-catalog
 /** Required product-owned SQLite location. */
@@ -4712,7 +4717,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-true-north-automation`
 
 - `inject`: `sessionProjections`
-- `source`: [`packages/true-north/true-north-automation/src/index.ts:26`](../packages/true-north/true-north-automation/src/index.ts)
+- `source`: [`packages/true-north/true-north-automation/src/index.ts:28`](../packages/true-north/true-north-automation/src/index.ts)
 
 ```ts config-catalog
 /**
@@ -4752,7 +4757,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-true-north-codenote`
 
-- `source`: [`packages/true-north/true-north-codenote/src/index.ts:13`](../packages/true-north/true-north-codenote/src/index.ts)
+- `source`: [`packages/true-north/true-north-codenote/src/index.ts:14`](../packages/true-north/true-north-codenote/src/index.ts)
 
 ```ts config-catalog
 /** Connection discovery never implies availability of the project-operation protocol. */
@@ -4771,7 +4776,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-true-north-expense`
 
-- `source`: [`packages/true-north/true-north-expense/src/index.ts:56`](../packages/true-north/true-north-expense/src/index.ts)
+- `source`: [`packages/true-north/true-north-expense/src/index.ts:63`](../packages/true-north/true-north-expense/src/index.ts)
 
 ```ts config-catalog
 /** Fresh database and bounded statement-review settings. */
@@ -4991,7 +4996,7 @@ export interface RelayConfig {
 
 ## `@deepseek-ai/dsh-true-north-library`
 
-- `source`: [`packages/true-north/true-north-library/src/index.ts:34`](../packages/true-north/true-north-library/src/index.ts)
+- `source`: [`packages/true-north/true-north-library/src/index.ts:42`](../packages/true-north/true-north-library/src/index.ts)
 
 ```ts config-catalog
 /** Fresh storage locations and complete-document and atomic-selection limits. */

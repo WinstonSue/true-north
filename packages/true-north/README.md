@@ -11,6 +11,10 @@ English | [中文](README.zh.md)
 
 True North provides personal-affairs pages inside the native DSH application. This group separates product composition, business persistence and browser presentation; each package documents its own data and interaction rules.
 
+Plugin pages adapt to the available panel width. Growth lists show selected records alongside the list, and Assets shows accounts beside account activity when space permits. Narrow panels stack these sections. Library keeps its folder navigation and limits the line length of text previews.
+
+Accents highlight actions and selections. Blue signals activity or unread items, green completion, amber decisions or conflicts, and red failures, overdue work or overspending.
+
 ## Table of Contents
 
 - [Packages](#packages)

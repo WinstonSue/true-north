@@ -17,6 +17,8 @@ import { WorkflowSchedules, createWorkflowScheduleStore, workflowScheduleDraft, 
 export type {} from './resource.ts'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { WorkflowPlanStatus } from '@deepseek-ai/dsh-true-north-workflow/types'
+import { PlanStatus } from './PlanStatus.tsx'
 import { WorkflowIcon, WorkflowPage } from './Page.tsx'
 import { createWorkflowStore, workflowAssociationLocation } from './store.ts'
 import { WorkflowAssociationController } from './association-controller.ts'
@@ -41,6 +43,8 @@ import {
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
+    /** Run status for the combined automation history. */
+    'trueNorth.workflow.planStatus': { kind: 'single'; scope: 'root'; owner: { status: WorkflowPlanStatus } }
     /** Navigation shared by the workflow page and its retained editor. */
     'trueNorth.workflow.header': { kind: 'list'; scope: 'root'; owner: { active: 'tasks' | 'workflows' } }
   }
@@ -121,6 +125,9 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.resources.register(workflowSourceProvider(ctx)), 'workflow: suggestion sources')
   ctx.effect(() => ctx.resources.register(workflowVersionsProvider(ctx)), 'workflow: published versions')
   ctx.effect(() => ctx.resources.register(workflowScheduleHistoryProvider(ctx)), 'workflow: execution history')
+  ctx.slots.inject('trueNorth.workflow.planStatus', () => ctx.slots.register({
+    name: 'trueNorth.workflow.planStatus', locale: 'trueNorthWorkflow',
+  }, PlanStatus))
   const scheduleStore = createWorkflowScheduleStore()
   ctx.slots.inject('schedule.manager.executions', () => ctx.slots.register({
     name: 'schedule.manager.executions', id: 'true-north-workflow-tasks', locale: 'trueNorthWorkflow', store: scheduleStore,

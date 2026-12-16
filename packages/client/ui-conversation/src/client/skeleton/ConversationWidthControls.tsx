@@ -24,7 +24,7 @@ function readWidthPreference(): number | null {
 function resolveContentWidth(columnWidth: number, preference: number | null): number {
   const max = Math.max(CONTENT_MIN, columnWidth - CONTENT_EDGE_BUDGET)
   if (preference !== null) return Math.min(Math.max(preference, CONTENT_MIN), max)
-  return Math.max(680, Math.min(columnWidth * 0.64, 920))
+  return Math.max(680, Math.min(columnWidth * 0.78, 1120))
 }
 
 /** Convert a wheel event's vertical delta to scrollport pixels. */
@@ -138,6 +138,7 @@ export function ConversationWidthControls({ container, phase }: ConversationWidt
     const target = container.parentElement ?? container
     const column = container.offsetWidth
     target.style.setProperty('--dsh-conversation-column-width', `${column}px`)
+    target.style.setProperty('--dsh-chat-auto-width', `${resolveContentWidth(column, null)}px`)
     const preference = readWidthPreference()
     if (preference === null) target.style.removeProperty('--dsh-chat-user-width')
     else target.style.setProperty('--dsh-chat-user-width', `${resolveContentWidth(column, preference)}px`)

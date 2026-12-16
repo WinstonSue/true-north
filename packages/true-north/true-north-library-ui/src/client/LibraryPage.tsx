@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import {
+  AccentSurface,
   Button,
   Checkbox,
   EmptyState,
@@ -312,7 +313,7 @@ export function LibraryPage(props: Props) {
                 : 'deleteTitle'
   const isDelete = editor?.kind === 'delete' || editor?.kind === 'deleteFolder'
   return (
-    <section className={css.page}>
+    <AccentSurface className={css.page} accent="blue">
       <PanelHeader
         back={props.renderFactorySlot('trueNorth.plugins.back', { onBack: props.backToPlugins })}
         title={t('title')}
@@ -550,7 +551,7 @@ export function LibraryPage(props: Props) {
                         />
                       </h2>
                       <div className={css.metadata}>
-                        <Tag tone={item.kind === 'bookmark' ? 'info' : item.kind === 'video' ? 'warning' : 'neutral'}>
+                        <Tag tone="neutral">
                           {t(kindLabels[item.kind])}
                         </Tag>
                         <span>{item.savedAt.slice(0, 10)}</span>
@@ -566,7 +567,7 @@ export function LibraryPage(props: Props) {
                     </div>
                     <div className={css.actions}>
                       {item.url && (
-                        <Button size="sm" variant="outline" onClick={() => {
+                        <Button size="sm" variant="soft" onClick={() => {
                           if (item.url && !props.openBrowser(item.url)) actions.notice('browserUnavailable')
                         }}>
                           {t('openUrl')}
@@ -702,6 +703,6 @@ export function LibraryPage(props: Props) {
           />
         </Modal>
       )}
-    </section>
+    </AccentSurface>
   )
 }

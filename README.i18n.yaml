@@ -5,15 +5,18 @@
 /true-north:
   en: a6c4835d6c4c7611
   zh: 38344122b6b9c5c1
+/true-north/main-branch-update-2026-12-16:
+  en: 95e68dbc6a1f907f
+  zh: b9635f406a466fb5
 /true-north/developer-preview:
   en: 4ef4d8a71ac143f0
   zh: 1bfc3149ba8e5543
 /true-north/run:
   en: d3604e573ffd0f30
   zh: c28da79866f6416c
-/true-north/community-and-support:
-  en: 20acf6451fdc869b
-  zh: d06246dd019ecef7
+/true-north/support-and-upstream:
+  en: d69bb9a6cb650d4b
+  zh: 37698149c263bffe
 /true-north/contributing:
   en: cabc2d3e9f8898bd
   zh: 83b6d238bae29ce3

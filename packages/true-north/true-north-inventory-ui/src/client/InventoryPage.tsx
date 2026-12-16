@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import {
+  AccentSurface,
   Button,
   Checkbox,
   DesignSelect,
@@ -91,7 +92,7 @@ export function InventoryPage(props: Props) {
     actions.open(value, brandString<InventoryCommandId>(randomUUID()))
   }
   return (
-    <section ref={container} className={styles.page} aria-label={t('title')}>
+    <AccentSurface ref={container} className={styles.page} accent="violet" aria-label={t('title')}>
       <PanelHeader
         back={props.renderFactorySlot('trueNorth.plugins.back', { onBack: props.backToPlugins })}
         title={t('title')}
@@ -229,7 +230,7 @@ export function InventoryPage(props: Props) {
                           {item.archived && <Tag tone="neutral">{t('archived')}</Tag>}
                         </div>
                         <p className={styles.numericText}>
-                          {t('total')} {item.totalQuantity} {item.unit}
+                          <span data-low-stock={item.lowStock || undefined}>{t('total')} {item.totalQuantity} {item.unit}</span>
                           {item.minStock !== null && (
                             <>
                               {' '}
@@ -245,7 +246,7 @@ export function InventoryPage(props: Props) {
                           {item.restockQuantity > 0 && (
                             <>
                               {' '}
-                              · {t('restock')} {item.restockQuantity}
+                              · <span data-low-stock={item.lowStock || undefined}>{t('restock')} {item.restockQuantity}</span>
                             </>
                           )}
                         </p>
@@ -264,7 +265,7 @@ export function InventoryPage(props: Props) {
                       <div className={styles.actions}>
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant="soft"
                           disabled={item.archived}
                           onClick={() => {
                             open(movementEditor(item, data))
@@ -399,6 +400,6 @@ export function InventoryPage(props: Props) {
         </div>
       </div>
       <InventoryEditorDialog {...{ actions, useStore: props.useStore, t, data, execute: props.execute }} />
-    </section>
+    </AccentSurface>
   )
 }

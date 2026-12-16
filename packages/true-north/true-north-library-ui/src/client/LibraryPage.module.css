@@ -1,4 +1,6 @@
 .page {
+  container-name: library;
+  container-type: inline-size;
   --dsh-list-bleed: 12px;
 
   display: flex;
@@ -72,8 +74,8 @@
 }
 
 .folders button[aria-current='page'] {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-accent-fill);
+  color: var(--dsw-alias-accent);
   font-weight: 500;
 }
 
@@ -101,13 +103,13 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  padding: 20px clamp(24px, 3vw, 36px) 48px;
+  padding: 20px var(--dsh-page-gutter) 48px;
   --dsh-scrollbar-width: 9px;
   --dsh-scrollbar-thumb-border: 2px;
 }
 
 .contentInner {
-  max-width: 840px;
+  container-type: inline-size;
 }
 
 .filters {
@@ -162,8 +164,8 @@
 }
 
 .viewTab[aria-pressed='true'] {
-  color: var(--dsw-alias-label-primary);
-  font-weight: 500;
+  color: var(--dsw-alias-accent);
+  font-weight: 600;
 }
 
 .viewTab[aria-pressed='true']::after {
@@ -174,11 +176,11 @@
   height: 2px;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-accent);
 }
 
 @media (hover: hover) {
-  .viewTab:hover {
+  .viewTab:hover:not([aria-pressed='true']) {
     color: var(--dsw-alias-label-primary);
   }
 }
@@ -236,7 +238,8 @@
 }
 
 .row[aria-current='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--dsw-alias-accent-fill);
+  box-shadow: inset 3px 0 var(--dsw-alias-accent);
 }
 
 .row:focus-visible {
@@ -259,6 +262,7 @@
 }
 
 .itemInfo p {
+  max-width: 80ch;
   margin: 6px 0 0;
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
@@ -373,7 +377,7 @@
   line-height: 1.6;
 }
 
-@media (max-width: 767px) {
+@container library (max-width: 767px) {
   .header,
   .notices,
   .content {
@@ -401,5 +405,22 @@
   .form input,
   .filters input {
     font-size: 16px;
+  }
+}
+
+@container (min-width: 920px) {
+  .itemInfo {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: center;
+  }
+
+  .itemInfo p {
+    grid-column: 1 / -1;
+  }
+
+  .metadata {
+    margin-top: 0;
   }
 }

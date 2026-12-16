@@ -43,7 +43,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap { /** Rules, operation evidence and connection configuration. */ trueNorthAutomation: AutomationLocaleKey }
 }
 
-export const inject = ['slots', 'locale', 'resources', 'remote', 'remote.trueNorthAutomation', 'remote.trueNorthNotificationDelivery', 'layout', 'sidebarNavigation', 'trueNorthNavigation', 'uiWorkspace']
+export const inject = ['slots', 'locale', 'resources', 'remote', 'remote.trueNorthAutomation', 'remote.trueNorthNotificationDelivery', 'layout', 'sidebarNavigation', 'trueNorthNavigation', 'uiWorkspace', 'scheduleUi']
 
 /**
  * Register automation UI while retaining the schedules sidebar launcher and each feature's drafts.
@@ -135,8 +135,16 @@ export function apply(ctx: Context): void {
   }
   ctx.slots.inject('main', function* () {
     yield ctx.slots.register({ name: 'main', key: panelId, locale: 'trueNorthAutomation', store,
-      children: { 'trueNorth.automation.header': { kind: 'list', scope: 'root' }, 'trueNorth.automation.deliveries': { kind: 'single', scope: 'root' } },
-      inject: (): AutomationActions => ({ send, retry: execute, openExecution }),
+      children: {
+        'trueNorth.automation.header': { kind: 'list', scope: 'root' },
+        'trueNorth.automation.deliveries': { kind: 'single', scope: 'root' },
+        'trueNorth.workflow.planStatus': { kind: 'single', scope: 'root' },
+      },
+      inject: (): AutomationActions => ({
+        send, retry: execute, openExecution, hooks: { catalog: ctx.scheduleUi.catalog },
+        openPlan: (id) => { void ctx.trueNorthNavigation.open(`tn://workflow/plans/${id}`) },
+        openConversation: (id) => { ctx.uiWorkspace.openSession(brandString<SessionId>(id)) },
+      }),
     }, AutomationPage)
     yield ctx.slots.inject('trueNorth.automation.deliveries', () => ctx.slots.register({
       name: 'trueNorth.automation.deliveries', locale: 'trueNorthAutomation', inject: () => ({ send, retry: execute }),

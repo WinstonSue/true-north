@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/true-north/true-north-expense/README.md
 /:
-  en: 5e0cd63e0091a86e
-  zh: 3e560d3bc22dbcd3
+  en: d0a53c7be017650d
+  zh: e7e2f040296c1e18
 /deepseek-ai-dsh-true-north-expense:
   en: 292c2cbe43336686
   zh: e55cd461eb723d4b
 /deepseek-ai-dsh-true-north-expense/summary:
-  en: 9bccc78c99313ca8
-  zh: fc4863a40092da69
+  en: b881d5ef8a1ee2eb
+  zh: 6911b1e0fbe4c3f0
 /deepseek-ai-dsh-true-north-expense/table-of-contents:
   en: d152484eb41ac6b4
   zh: 5acc0d3807846b6e
 /deepseek-ai-dsh-true-north-expense/use-this-package:
-  en: fd1979605ee6243b
-  zh: da10df8aee0d1300
+  en: 8097b364f36a0fe8
+  zh: dfc36adc5d523c28
 /deepseek-ai-dsh-true-north-expense/understand-the-implementation:
-  en: aab397954fcba840
-  zh: c30ac1b64a46a879
+  en: faed3496dfbc0597
+  zh: d1cd64502a247dc8
 /deepseek-ai-dsh-true-north-expense/further-exploration:
   en: 3df1caa49efba5e3
   zh: d9ce9ee9a5829fc5
@@ -30,8 +30,8 @@
   en: 4f0eadf94828e66e
   zh: 4f8a6ec170ebbfb6
 /deepseek-ai-dsh-true-north-expense/known-limitations-and-deferred-work:
-  en: 9340b747993bfdde
-  zh: be3a93784d4aa62e
+  en: 440dc6f61ef04f8f
+  zh: ecc61cc2b156765c
 /deepseek-ai-dsh-true-north-expense/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 8ec3e73528ddb1a6

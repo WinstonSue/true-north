@@ -3,9 +3,8 @@
  * `@deepseek-ai/dsh-fs` Service Definition. It extends `LocalFileSystem` so all
  * text-storage mechanics — resolve, stat, read/stream, list, the atomic
  * write and the read-match-write edit critical section — are the local
- * implementation's, verbatim; this package adds only the per-call POLICY fence
- * on all five mutations. Reads pass through untouched: every mode permits
- * reading.
+ * implementation's. Per-call policy controls mutations. Configured paths
+ * block content reads and watches in every mode.
  *
  * The fence is a policy check in TRUSTED code over a MODEL-CONTROLLED path,
  * NOT a kernel boundary — the operations are the seam's own (open, rename),
@@ -26,6 +25,7 @@
  * @module @deepseek-ai/dsh-fs-sandbox
  */
 
+import z from '@deepseek-ai/schemastery'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
 import type { Config as LocalConfig } from '@deepseek-ai/dsh-fs-local'
@@ -37,8 +37,8 @@ import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import { isPathUnder } from './containment.ts'
 
 /**
- * Plugin config: the local backend's knobs verbatim (`cwd` resolution default
- * and `diffBasisMaxBytes` overwrite-presentation bound). The sandbox default
+ * The local backend's settings (`cwd` resolution default
+ * and `diffBasisMaxBytes` overwrite-presentation bound) plus protected paths. The sandbox default
  * (mode + `workspace-write` fallback root) is NOT here — `ctx.sandboxPolicy`
  * resolves each calling session for every enforcing capability.
  */
@@ -55,50 +55,19 @@ export interface Config extends LocalConfig {
  * each session's mode and cwd into a policy for every mutation, while an
  * approved escalation may stamp a strictly wider mode for one call.
  */
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function extendLocalConfig(
-  base: typeof LocalFileSystem.Config,
-): typeof LocalFileSystem.Config & ((input?: Config) => Config) {
-  const fn = (input: Config = {}): Config => {
-    const resolved = base(input)
-    return input.deniedReadPaths === undefined ? resolved : { ...resolved, deniedReadPaths: input.deniedReadPaths }
-  }
-  const extended: typeof LocalFileSystem.Config & ((input?: Config) => Config) = Object.assign(
-    Object.setPrototypeOf(fn, Object.getPrototypeOf(base) as object),
-    base,
-  )
-  Object.defineProperty(extended, '~standard', {
-    value: {
-      ...base['~standard'],
-      validate: (raw: unknown) => {
-        const result = base['~standard'].validate(raw)
-        if ('issues' in result || 'then' in result) return result
-        const denied = isPlainRecord(raw) ? raw.deniedReadPaths : undefined
-        if (denied === undefined) return result
-        if (!Array.isArray(denied) || denied.some(item => typeof item !== 'string' || item.trim().length === 0)) {
-          return { issues: [{ message: 'deniedReadPaths must be an array of non-empty path strings' }] }
-        }
-        return isPlainRecord(result.value) ? { value: { ...result.value, deniedReadPaths: denied } } : result
-      },
-    },
-    configurable: true,
-  })
-  return extended
-}
-
 export class SandboxedFileSystem extends LocalFileSystem {
   static inject = ['sandboxPolicy']
-  static override Config = extendLocalConfig(LocalFileSystem.Config)
+  static override Config: z<Config> = z.intersect([
+    LocalFileSystem.Config,
+    z.object({ deniedReadPaths: z.array(z.string().required().pattern(/\S/u)).extra('default', undefined) }),
+  ])
 
   private readonly defaultMode: SandboxMode
   private readonly deniedReadPaths: readonly string[]
   constructor(ctx: Context, config: Config) {
     super(ctx, config)
     this.defaultMode = ctx.sandboxPolicy.defaultMode
-    const denied = config.deniedReadPaths ?? []
+    const { deniedReadPaths: denied = [] } = config
     if (!Array.isArray(denied) || denied.some(item => typeof item !== 'string' || item.trim().length === 0)) {
       throw new Error('fs-sandbox: deniedReadPaths must be an array of non-empty path strings')
     }

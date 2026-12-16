@@ -157,7 +157,7 @@ Persist local account metadata and serve the corresponding user-facing Remote AP
 @Remote async update(id: AccountId, input: UpdateAccountInput): Promise<AccountSummary>
 
 /**
- * Soft-delete one local entry.
+ * Soft-delete one local entry and wipe its stored recovery hint.
  * @param id - Local entry identity.
  * @returns whether an active entry was removed.
  */

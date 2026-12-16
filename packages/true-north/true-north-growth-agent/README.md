@@ -31,6 +31,8 @@ Mount beside Growth, native tools, Session projections and Business confirmation
 
 A human todo review, including a decomposed todo, may include optional `workflow` fields. The original Business command owns the todo receipt; a separate Workflow request owns the association. An incomplete association keeps the same committing suggestion and frozen domain fields. Re-review requires the existing domain receipt, a confirmed association refusal and a new association request identity. It never creates the todo again. Older suggestions without workflow fields retain their behavior.
 
+Decomposition favors goal-linked tasks with completion criteria. One-off actions and reminders use todos. A suggested task inherits its parent period and starts without an effort estimate.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
@@ -61,11 +63,11 @@ Omitted dates use the current call's logged timestamp. A private Host projection
 
 #### What the model sees
 
-Seven fixed tool definitions expose hierarchy search, adjacent context, decomposition and todo proposals, including `get_growth_goal` and `get_growth_task`. Successful proposals report awaiting confirmation; only applied Business receipts establish created records. The [recorded schemas](tests/growth-tools.expected.json) capture the native model-facing definitions.
+`suggest_growth_goal` proposes a standalone vision or a goal with an explicit parent. `suggest_habit` proposes a check-in schedule with optional reminders, tags and active goal links. Both use the same editable confirmation flow as todo proposals. Successful proposals report awaiting confirmation; only applied Business receipts establish created records. The [recorded schemas](tests/growth-tools.expected.json) capture the native model-facing definitions.
 
 #### Token effect
 
-Seven stable schemas join requests. Reads obey the complete-response byte budget; bounded group results identify independent suggestions. Confirmation updates remain in native Session history.
+Nine stable schemas join requests. Reads obey the complete-response byte budget; bounded group results identify independent suggestions. Confirmation updates remain in native Session history.
 
 #### KV Cache effect
 

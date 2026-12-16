@@ -6,7 +6,7 @@ import clsx from 'clsx'
 import css from './Button.module.css'
 
 /** Visual variant, each backed by its --dsw-alias-button-* token family. */
-export type ButtonVariant = 'primary' | 'ghost' | 'outline' | 'toolbar'
+export type ButtonVariant = 'primary' | 'soft' | 'ghost' | 'outline' | 'toolbar'
 
 /** Optional semantic emphasis layered onto a button variant. */
 export type ButtonTone = 'danger'
@@ -22,7 +22,7 @@ type ButtonProps = {
 
 /**
  * Render a button.
- * @param props.variant - visual family (default 'ghost'); outlined buttons use a DPR-aware inset stroke.
+ * @param props.variant - visual family (default 'ghost'); soft highlights a local action; outlined buttons use a DPR-aware inset stroke.
  * @param props.tone - optional semantic emphasis; 'danger' styles destructive actions.
  * @param props.size - 'md' 36px control with 12px corners or 'sm' 28px control with 8px corners.
  * @param props.icon - optional leading 16px icon node.

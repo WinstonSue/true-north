@@ -45,7 +45,7 @@ async function bench(runtime: 'web' | 'desktop' = 'desktop', platform: ShortcutP
   const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
   ctx.provide('layout', { panelInfo })
   const directory = createSnapshotStore(true)
-  ctx.provide('slots', { entries: () => directory.getSnapshot() ? [{}] : [], subscribe: (_name: string, listener: () => void) => directory.subscribe(listener) })
+  ctx.provide('slots', { entries: (name: string) => name === 'sidebar.workspaces.directoryFlow' && directory.getSnapshot() ? [{}] : [], subscribe: (_name: string, listener: () => void) => directory.subscribe(listener) })
   const locale = new LocaleRuntime(ctx)
   locale.register('workspace', { en, zh })
   locale.setLocale('en')

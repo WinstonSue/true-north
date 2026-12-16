@@ -97,3 +97,13 @@
     transition: none;
   }
 }
+
+[data-dsw-accent] .indicator {
+  background: var(--dsw-alias-accent-fill);
+  border-color: var(--dsw-alias-accent-border);
+}
+
+[data-dsw-accent] .tab[aria-selected='true'],
+[data-dsw-accent] .tab[aria-current='page'] {
+  color: var(--dsw-alias-accent);
+}

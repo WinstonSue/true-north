@@ -518,6 +518,44 @@ describe('draft documents in the input shell', () => {
     expect(shell.draftSnapshot).toEqual({ text: 'fresh', references: [] })
   })
 
+  it('switches only the inserted prompt, keeping typed details, chips and attachments', () => {
+    const shell = makeShell()
+    const old = documentOf('existing ', session)
+    shell.setDraft(old)
+    const attachment = 'draft-image' as DraftAttachmentId
+    shell.addAttachments([attachment])
+    const prepare = (prompt: string) => shell.requestDraftInitialization({ prompt, whenDraftExists: { replacePrompt: 'create' } })
+    prepare('Todo')
+    expect(shell.actions.insertText(' dunk', shell.actions.captureInsertion())).toBe(true)
+    prepare('Goal')
+    prepare('Goal')
+    expect(shell.draftSnapshot).toEqual({ text: `${old.text}\nGoal dunk`, references: old.references })
+    expect(shell.snapshot.attachmentIds).toEqual([attachment])
+    shell.setDraft('Goal written manually')
+    prepare('Habit')
+    expect(shell.snapshot.draft).toBe('Goal written manually\nHabit')
+  })
+
+  it('tracks a shifted prompt and preserves the text when the user edits the prompt itself', () => {
+    const shell = makeShell()
+    const prepare = (prompt: string) => shell.requestDraftInitialization({ prompt, whenDraftExists: { replacePrompt: 'create' } })
+    prepare('Todo')
+    expect(shell.actions.insertText('My ', { start: 0, end: 0, draftRev: shell.snapshot.draftRev })).toBe(true)
+    prepare('Goal')
+    expect(shell.snapshot.draft).toBe('My Goal')
+    expect(shell.actions.insertText('own', { start: 3, end: 7, draftRev: shell.snapshot.draftRev })).toBe(true)
+    prepare('Task')
+    expect(shell.snapshot.draft).toBe('My own\nTask')
+  })
+
+  it('switches an empty composer between prompts without accumulating instructions', () => {
+    const shell = makeShell()
+    for (const prompt of ['Todo', 'Goal', 'Habit', 'Task']) {
+      shell.requestDraftInitialization({ prompt, whenDraftExists: { replacePrompt: 'create' } })
+      expect(shell.snapshot.draft).toBe(prompt)
+    }
+  })
+
   it('appends to an attachment-only draft as its whole text', () => {
     const shell = makeShell()
     const attachment = 'draft-image' as DraftAttachmentId

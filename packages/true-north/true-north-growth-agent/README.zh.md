@@ -31,6 +31,8 @@ kind: package-reference
 
 待办的人工审阅（包括拆解所得待办）可包含可选 `workflow` 字段。原 Business 命令拥有待办回执，独立 Workflow 请求拥有流程关联。关联未完成时，原建议保持确认中且领域字段锁定。重新审阅必须验证已提交的领域回执、已确认的关联拒绝及新的关联请求标识，不会再次创建待办。没有流程字段的旧建议保持原有行为。
 
+拆解优先生成有完成标准、归属于目标的任务。一次性事务和提醒使用待办。任务建议继承父级计划周期，初始不填写预计耗时。
+
 <a id="understand-the-implementation"></a>
 ## 了解实现
 
@@ -61,11 +63,11 @@ kind: package-reference
 
 #### 模型看到的内容
 
-七个固定工具定义提供层级搜索、相邻上下文、拆解及待办建议，包括 `get_growth_goal` 和 `get_growth_task`。成功建议表示等待确认，只有已应用的 Business 凭据才代表记录已创建。[记录的 schema](tests/growth-tools.expected.json) 固定原生模型可见定义。
+`suggest_growth_goal` 可建议独立愿景或指定父级的目标。`suggest_habit` 可建议打卡周期，并可设置提醒、标签和关联的活跃目标。两者与待办建议共用可编辑的确认流程。成功建议表示等待确认，只有已应用的 Business 凭据才代表记录已创建。[记录的 schema](tests/growth-tools.expected.json) 固定原生模型可见定义。
 
 #### Token 影响
 
-请求加入七个稳定 schema。读取遵循完整响应字节限制，受限的分组结果标识各独立建议。确认更新保留在原生 Session 历史中。
+请求加入九个稳定 schema。读取遵循完整响应字节限制，受限的分组结果标识各独立建议。确认更新保留在原生 Session 历史中。
 
 #### KV Cache 影响
 

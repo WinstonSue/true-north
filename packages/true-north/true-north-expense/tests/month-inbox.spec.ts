@@ -12,7 +12,7 @@ import Expense from '../src/index.ts'
 import type { ExpenseCommand, ExpenseCommandId, TransactionId } from '../src/types.ts'
 
 it('updates the selected month after booking and currency assignment, preserving read and mute state after optional-source reload', async (test) => {
-  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-29T16:00:00.000Z'))
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-30T15:59:59.999Z'))
   const root = await mkdtemp(join(tmpdir(), 'expense-month-inbox-')), ctx = new Context(), path = join(root, 'inbox.sqlite')
   test.onTestFinished(async () => { await ctx.fiber.dispose(); vi.useRealTimers(); await rm(root, { recursive: true, force: true }) })
   const inboxConfig = { databasePath: path, maxInboxItems: 80, maxTitleLength: 240,

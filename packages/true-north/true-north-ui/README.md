@@ -25,9 +25,9 @@ Open built-in personal-affairs pages from one plugin directory inside the native
 <a id="use-this-package"></a>
 ## Use this package
 
-The application bundle mounts this browser plugin beside the account service. Open Plugins in the sidebar, then choose Accounts. Select a login URL to open it in a new Workbench Browser tab. Recovery hints are fetched only for a display or edit action, then cleared when the dialog closes.
+The application bundle mounts this browser plugin beside the account service. Select All beside Favorites, then choose Accounts. Select a login URL to open it in a new Workbench Browser tab. Recovery hints are fetched only for a display or edit action, then cleared when the dialog closes.
 
-The Plugins directory lists Growth, Expenses, Inventory, Library, Travel and Accounts in that order. These six pages are available by default. Workflows and scheduled tasks share the separate Automation entry. Each card opens its business page. Back to plugins restores focus to that card. Directory headings and card labels stay unselected during pointer drags. Selecting Plugins in the sidebar always opens the directory. Notifications keep their own global inbox entry. The directory has no installation, removal, update or enable controls.
+All lists Growth, Assets, Inventory, Library, Travel and Accounts. Star a module to add it to Favorites. Growth and Assets appear by default. Drag or press Alt with the up or down arrow to reorder favorites. Order and collapse preferences stay on this device. Returning to the directory restores card focus. Sessions provides creation, search and archive filters. Pinned conversations appear first, followed by recent activity. Automation and Inbox remain independent controls at the bottom of the sidebar.
 
 Domain pages register exact `tn://namespace/collection/id` navigation through the type-only `./client/navigation` entry. Each provider first reads the current record, then returns a synchronous view-only commit using its registered root-store actions. Native layout admission supersedes older reads. Provider removal cancels and drains those reads before the page releases its store. Missing records keep the current view; this operation never confirms a business command.
 

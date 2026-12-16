@@ -42,7 +42,8 @@ Check this table before writing a control in a feature package. A plugin cannot 
 
 | Export | What it is |
 |---|---|
-| `Button` | Clickable action; `variant` selects `primary`, `ghost`, `outline`, or `toolbar`, and optional `tone="danger"` styles destructive actions. Outlined actions use an inset hairline. Its ref targets the native button for focus and overlay anchoring. |
+| `AccentSurface` | Sets a local palette for primary actions, switches, selections, dialogs and picker popups. Nested surfaces use the nearest palette. |
+| `Button` | Clickable action; `variant` selects `primary`, `soft` (tinted local action), `ghost`, `outline`, or `toolbar`, and optional `tone="danger"` styles destructive actions. Outlined actions use an inset hairline. Its ref targets the native button for focus and overlay anchoring. |
 | `Switch` | Two-state toggle, 36×20. The off-state thumb reads `--dsw-alias-switch-thumb` so it stays light in both themes, and the on-state thumb contrasts with the brand track. Disabled controls use half opacity. `label` is required, so the control cannot ship unnamed. |
 | `SegmentedControl` | Tablist of two or more equal-width segments with one sliding indicator, for switching a card or panel between a few modes; the owner holds the selection and `label` names the list. `id` seeds each tab's id (`<id>-<value>`) and the panel it controls (`<id>-<value>-panel`), which the owner renders and points back at the tab with `aria-labelledby`; a segment may be `disabled` with a `title`, and `disabled` on the control locks every segment while the shown panel has work in flight. |
 | `Checkbox` | Labeled native checkbox with controlled state, keyboard interaction, and disabled styling; the caller supplies localized `label` text. `modalAutofocus` marks the input for its owning Modal's initial focus without moving focus itself. |

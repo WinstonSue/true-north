@@ -43,6 +43,30 @@ export function TransactionSuggestionEditor({ proposal, input, disabled, onChang
         </p>
       )}
       <fieldset disabled={disabled}>
+        {!!snapshot?.assets?.funds.length && (
+          <label>
+            {t('fund')}
+            <DesignSelect
+              disabled={disabled}
+              value={text(input, 'accountId')}
+              options={[
+                { value: '', label: t('unassigned') },
+                ...snapshot.assets.funds
+                  .filter(f => !f.archived && (!text(input, 'currency') || text(input, 'currency') === f.currency))
+                  .map(f => ({ value: f.id, label: f.name + ' · ' + f.currency })),
+              ]}
+              onChange={(id) => {
+                const fund = snapshot.assets?.funds.find(f => f.id === id)
+                const next = { ...input }
+                if (fund) {
+                  next.accountId = fund.id
+                  next.currency = fund.currency
+                } else delete next.accountId
+                onChange(next)
+              }}
+            />
+          </label>
+        )}
         <label>
           {t('descriptionLabel')}
           <Input
@@ -88,6 +112,9 @@ export function TransactionSuggestionEditor({ proposal, input, disabled, onChang
           </label>
         </div>
         <CurrencyField
+          common={snapshot?.rules?.common}
+          known={snapshot?.options.currencies ?? []}
+          disabled={disabled || !!input.accountId}
           value={text(input, 'currency')}
           onChange={(value) => {
             change('currency', value || null)
@@ -96,15 +123,27 @@ export function TransactionSuggestionEditor({ proposal, input, disabled, onChang
         />
         <label>
           {t('category')}
-          <Input value={text(input, 'category')} list={categoriesId} aria-describedby={`${categoriesId}-help`} onChange={(event) => {
-            change('category', event.target.value)
-          }} />
+          <Input
+            value={text(input, 'category')}
+            list={categoriesId}
+            aria-describedby={`${categoriesId}-help`}
+            onChange={(event) => {
+              change('category', event.target.value)
+            }}
+          />
           <datalist id={categoriesId}>
-            {snapshot?.options.categories.filter(row => row.type === input.transactionType).map(row =>
-              <option key={row.id} value={row.id}>{categoryLabel(row.id, t)}</option>)}
+            {snapshot?.options.categories
+              .filter(row => row.type === input.transactionType)
+              .map(row => (
+                <option key={row.id} value={row.id}>
+                  {categoryLabel(row.id, t)}
+                </option>
+              ))}
           </datalist>
         </label>
-        <span id={`${categoriesId}-help`} className={css.help}>{t('customCategoryHelp')}</span>
+        <span id={`${categoriesId}-help`} className={css.help}>
+          {t('customCategoryHelp')}
+        </span>
         <label>
           {t('date')}
           <DesignDateTimePicker

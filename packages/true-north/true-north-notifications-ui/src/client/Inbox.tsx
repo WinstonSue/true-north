@@ -1,6 +1,7 @@
 /** User-owned read and mute actions remain separate from view-only destination navigation. */
 import { useState } from 'react'
 import {
+  AccentSurface,
   Button,
   EmptyState,
   IconArchiveOutlineRegular,
@@ -36,7 +37,7 @@ type Props = PropsRuntime<'main'> &
   InjectFace<InboxActions>
 
 /**
- * Display the shared tray glyph and a live unread badge in the native sidebar.
+ * Display the bell and a live unread badge in the native sidebar.
  * @param props - Native sidebar seat and resource reader.
  * @returns decorative icon with an accessible unread count.
  */
@@ -49,10 +50,12 @@ export function InboxIcon({
   const unread = resource.value?.unreadCount ?? 0
   return (
     <span className={css.icon}>
-      <IconArchiveOutlineRegular size={size} />
+      <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3.4 7a4.6 4.6 0 1 1 9.2 0c0 3.2 1.4 3.3 1.4 4.7H2C2 10.3 3.4 10.2 3.4 7ZM6.5 13.6a1.75 1.75 0 0 0 3 0M8 1.4v1" />
+      </svg>
       {unread > 0 && (
-        <span className={css.badge} aria-label={t('unreadCount', { count: unread })}>
-          {unread}
+        <span className={css.badge} data-multiple={unread > 9 || undefined} aria-label={t('unreadCount', { count: unread })}>
+          {unread > 99 ? '99+' : unread}
         </span>
       )}
     </span>
@@ -83,7 +86,7 @@ export function InboxPage({ t, useResource, useStore, actions, send, openTarget,
     }
   }
   return (
-    <main className={css.page}>
+    <AccentSurface as="main" className={css.page} accent="blue">
       <PanelHeader
         title={t('title')}
         subtitle={t('description')}
@@ -165,7 +168,7 @@ export function InboxPage({ t, useResource, useStore, actions, send, openTarget,
                       <span className={css.unreadIndicator} data-unread={unread || undefined} aria-hidden="true" />
                       <div className={css.text}>
                         <div className={css.heading}>
-                          <h2>{display.title}</h2>
+                          <h2 data-attention={display.attention}>{display.title}</h2>
                           <Tag tone={unread ? 'info' : 'neutral'}>{t(row.readAt ? 'read' : 'unread')}</Tag>
                         </div>
                         <p className={css.body}>{display.body}</p>
@@ -179,7 +182,7 @@ export function InboxPage({ t, useResource, useStore, actions, send, openTarget,
                         {row.target && (
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="soft"
                             onClick={() => {
                               if (row.target) void navigate(row.target)
                             }}
@@ -281,6 +284,6 @@ export function InboxPage({ t, useResource, useStore, actions, send, openTarget,
           </Button>
         </div>
       </Modal>
-    </main>
+    </AccentSurface>
   )
 }

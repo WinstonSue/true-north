@@ -9,6 +9,7 @@ export const categoryTypes: Readonly<Record<string, TransactionType>> = {
   investment: 'income',
   freelance: 'income',
   bonus: 'income',
+  fees: 'expense',
   rent: 'expense',
   utilities: 'expense',
   groceries: 'expense',

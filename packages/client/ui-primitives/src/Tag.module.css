@@ -38,20 +38,20 @@
  * tag shipped with — matching it is what makes this a pure consolidation. */
 .tag[data-tone='success'] {
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--dsw-alias-success-ink, var(--dsw-alias-state-success-primary));
 }
 
 .tag[data-tone='info'] {
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-info-ink, var(--dsw-alias-state-business-primary));
 }
 
 .tag[data-tone='warning'] {
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--dsw-alias-warning-ink, var(--dsw-alias-state-warn-primary));
 }
 
 .tag[data-tone='danger'] {
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-danger-ink, var(--dsw-alias-state-error-primary));
 }

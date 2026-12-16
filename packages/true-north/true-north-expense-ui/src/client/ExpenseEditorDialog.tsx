@@ -28,17 +28,19 @@ import css from './ExpensePage.module.css'
 
 /**
  * Create a new or editing transaction form draft.
+ * @param defaultCode - Preferred currency for new records.
  * @param entry - Existing transaction when editing; omitted when creating.
  * @returns draft editor state with a fresh command identity.
  */
-export function transactionEditor(entry?: ExpenseTransaction): Editor {
+export function transactionEditor(entry?: ExpenseTransaction, defaultCode = 'CNY'): Editor {
   return {
     kind: 'transaction',
     commandId: randomUUID() as ExpenseCommandId,
     ...(entry ? { entry } : {}),
+    accountId: entry?.accountId,
     type: entry?.type ?? 'expense',
     amount: entry ? String(entry.amount) : '',
-    currency: entry?.currency ?? (entry ? '' : 'CNY'),
+    currency: entry?.currency ?? (entry ? '' : defaultCode),
     category: entry?.category ?? 'other_expense',
     description: entry?.description ?? '',
     tags: entry?.tags.join(', ') ?? '',
@@ -48,16 +50,17 @@ export function transactionEditor(entry?: ExpenseTransaction): Editor {
 
 /**
  * Create a new or editing budget form draft.
+ * @param defaultCode - Preferred currency for new records.
  * @param entry - Existing budget when editing; omitted when creating.
  * @returns draft editor state with a fresh command identity.
  */
-export function budgetEditor(entry?: ExpenseBudget): Editor {
+export function budgetEditor(entry?: ExpenseBudget, defaultCode = 'CNY'): Editor {
   return {
     kind: 'budget',
     commandId: randomUUID() as ExpenseCommandId,
     ...(entry ? { entry } : {}),
     amount: entry ? String(entry.amount) : '',
-    currency: entry?.currency ?? (entry ? '' : 'CNY'),
+    currency: entry?.currency ?? (entry ? '' : defaultCode),
     category: entry?.category ?? 'other_expense',
     period: entry?.period ?? 'monthly',
     startDate: entry?.startDate ?? localDateTime().slice(0, 10),
@@ -72,6 +75,7 @@ function commandFor(editor: Editor): ExpenseCommand | ExpenseLocaleKey {
       const date = new Date(editor.date)
       if (!Number.isFinite(date.getTime())) return 'invalidDate'
       const input = {
+        ...(editor.accountId || editor.entry?.accountId ? { accountId: editor.accountId ?? null } : {}),
         type: editor.type,
         amount: Number(editor.amount),
         currency: editor.currency,
@@ -81,7 +85,12 @@ function commandFor(editor: Editor): ExpenseCommand | ExpenseLocaleKey {
           .split(/[,，]/u)
           .map(tag => tag.trim())
           .filter(Boolean),
-        transactionDateTime: date.toISOString(),
+        transactionDateTime:
+          editor.entry && editor.date === localDateTime(editor.entry.transactionDateTime)
+            ? editor.entry.transactionDateTime
+            : editor.date === localDateTime()
+              ? new Date().toISOString()
+              : date.toISOString(),
       }
       return editor.entry
         ? { kind: 'updateTransaction', id: editor.entry.id, expectedRevision: editor.entry.revision, input }
@@ -105,6 +114,8 @@ function commandFor(editor: Editor): ExpenseCommand | ExpenseLocaleKey {
       return { kind: 'deleteTransaction', id: editor.entry.id, expectedRevision: editor.entry.revision }
     case 'deleteBudget':
       return { kind: 'deleteBudget', id: editor.entry.id, expectedRevision: editor.entry.revision }
+    case 'fund':
+      return editor.input
     case 'currency':
       return { kind: 'assignCurrency', input: editor.input }
     default:
@@ -119,6 +130,9 @@ export type LedgerEditorProps = ExpenseEditorState &
   PropsLocale<'trueNorthExpense'> & {
     actions: Pick<StoreActions, 'begin' | 'close' | 'edit' | 'invalid' | 'settled' | 'uncertain'>
     execute: ExpenseActions['execute']
+    funds?: NonNullable<ExpenseSnapshot['assets']>['funds']
+    common?: string[] | undefined
+    currencies?: (string | null)[]
     options: ExpenseSnapshot['options']['categories']
     locale: string
     onSaved?: () => void
@@ -138,6 +152,9 @@ export function ExpenseEditorDialog({
   execute,
   options,
   locale,
+  common,
+  currencies = [],
+  funds = [],
   onSaved,
   t,
 }: LedgerEditorProps) {
@@ -152,7 +169,9 @@ export function ExpenseEditorDialog({
         ? t(editor.entry ? 'editBudget' : 'addBudget')
         : editor?.kind === 'currency'
           ? t('assignCurrency')
-          : t('deleteTitle')
+          : editor?.kind === 'fund'
+            ? t('applyFunds')
+            : t('deleteTitle')
   const save = async (): Promise<void> => {
     if (!editor || busy) return
     const prepared = pending?.command ?? commandFor(editor)
@@ -197,6 +216,30 @@ export function ExpenseEditorDialog({
           <fieldset disabled={busy || pending !== undefined}>
             {editor.kind === 'transaction' && (
               <>
+                {funds.length > 0 && (
+                  <label>
+                    {t('fund')}
+                    <DesignSelect
+                      disabled={busy || !!pending}
+                      value={editor.accountId ?? ''}
+                      options={[
+                        { value: '', label: t('unassigned') },
+                        ...funds
+                          .filter(
+                            f =>
+                              (!f.archived || f.id === editor.accountId) &&
+                              (!(editor.currencyChosen || editor.entry || editor.amount || editor.accountId) ||
+                                editor.currency === f.currency),
+                          )
+                          .map(f => ({ value: f.id, label: f.name + ' · ' + f.currency })),
+                      ]}
+                      onChange={(id) => {
+                        const fund = funds.find(f => f.id === id)
+                        setEditor({ ...editor, accountId: fund?.id, currency: fund?.currency ?? editor.currency })
+                      }}
+                    />
+                  </label>
+                )}
                 <div className={css.pair}>
                   <label>
                     {t('type')}
@@ -230,9 +273,12 @@ export function ExpenseEditorDialog({
                   </label>
                 </div>
                 <CurrencyField
+                  common={common}
+                  known={[...currencies, ...funds.map(f => f.currency)]}
+                  disabled={busy || !!pending || !!editor.accountId}
                   value={editor.currency}
                   onChange={(currency) => {
-                    setEditor({ ...editor, currency })
+                    setEditor({ ...editor, currency, currencyChosen: true })
                   }}
                   t={t}
                 />
@@ -304,6 +350,9 @@ export function ExpenseEditorDialog({
                   />
                 </label>
                 <CurrencyField
+                  common={common}
+                  known={[...currencies, ...funds.map(f => f.currency)]}
+                  disabled={busy || !!pending}
                   value={editor.currency}
                   onChange={(currency) => {
                     setEditor({ ...editor, currency })
@@ -363,11 +412,43 @@ export function ExpenseEditorDialog({
                 </p>
               </>
             )}
+            {editor.kind === 'fund' && (editor.currencies.length !== 1 || !editor.currencies[0]) && (
+              <p>{t('splitCurrencies')}</p>
+            )}
+            {editor.kind === 'fund' && (
+              <>
+                <p>{t('selectedCount', { count: editor.input.records.length })}</p>
+                <label>
+                  {t('fund')}
+                  <DesignSelect
+                    disabled={busy || !!pending}
+                    value={editor.input.accountId ?? ''}
+                    options={[
+                      { value: '', label: t('unassigned') },
+                      ...funds
+                        .filter(
+                          f => !f.archived && editor.currencies.length === 1 && f.currency === editor.currencies[0],
+                        )
+                        .map(f => ({ value: f.id, label: f.name + ' · ' + f.currency })),
+                    ]}
+                    onChange={(id) =>{
+                      setEditor({
+                        ...editor,
+                        input: { ...editor.input, accountId: funds.find(f => f.id === id)?.id ?? null },
+                      }) }
+                    }
+                  />
+                </label>
+              </>
+            )}
             {editor.kind === 'currency' && (
               <>
                 <p className={css.bodyText}>{t('currencyAssignmentHelp')}</p>
                 <p className={css.help}>{t('selectedCount', { count: editor.input.records.length })}</p>
                 <CurrencyField
+                  common={common}
+                  known={[...currencies, ...funds.map(f => f.currency)]}
+                  disabled={busy || !!pending}
                   value={editor.input.currency}
                   onChange={(currency) => {
                     setEditor({ ...editor, input: { ...editor.input, currency } })
@@ -382,12 +463,7 @@ export function ExpenseEditorDialog({
             <Button variant="outline" disabled={busy || pending !== undefined} onClick={close}>
               {t('cancel')}
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              {...(isDelete ? { tone: 'danger' as const } : {})}
-              disabled={busy}
-            >
+            <Button type="submit" variant="primary" {...(isDelete ? { tone: 'danger' as const } : {})} disabled={busy}>
               {t(pending ? 'retry' : isDelete ? 'remove' : 'save')}
             </Button>
           </div>

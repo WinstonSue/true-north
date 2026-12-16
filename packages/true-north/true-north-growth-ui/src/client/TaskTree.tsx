@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { GrowthId, GrowthTask } from '@deepseek-ai/dsh-true-north-growth/types'
+import { growthStatusTone } from './page-helpers.ts'
 import css from './Growth.module.css'
 
 type Props = PropsLocale<'trueNorthGrowth'> & {
@@ -47,7 +48,7 @@ export function TaskTree({ tasks, selected, select, t }: Props) {
               }}
             >
               <span>{task.name}</span>
-              <Tag>{t(task.status === 'todo' ? 'todoStatus' : task.status)}</Tag>
+              <Tag tone={growthStatusTone(task.status)}>{t(task.status === 'todo' ? 'todoStatus' : task.status)}</Tag>
             </button>
             {nested && (
               <details open={ancestors.has(task.id) || task.id === selected.id}>

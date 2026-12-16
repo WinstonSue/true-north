@@ -378,11 +378,13 @@
 
     - id: true-north-notification-delivery
       name: '@deepseek-ai/dsh-true-north-notification-delivery'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-automation
       name: '@deepseek-ai/dsh-true-north-automation'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
@@ -391,6 +393,7 @@
 
     - id: true-north-notifications
       name: '@deepseek-ai/dsh-true-north-notifications'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
@@ -407,27 +410,32 @@
 
     - id: true-north-growth
       name: '@deepseek-ai/dsh-true-north-growth'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-library
       name: '@deepseek-ai/dsh-true-north-library'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
         documentsPath: !!js dshHomePath('true-north', 'documents')
 
     - id: true-north-travel
       name: '@deepseek-ai/dsh-true-north-travel'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-workflow
       name: '@deepseek-ai/dsh-true-north-workflow'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
     - id: true-north-expense
       name: '@deepseek-ai/dsh-true-north-expense'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 
@@ -497,6 +505,7 @@
 
     - id: true-north-inventory
       name: '@deepseek-ai/dsh-true-north-inventory'
+      inject: [trueNorthSqliteLock]
       config:
         databasePath: !!js dshHomePath('true-north', 'true-north.sqlite')
 

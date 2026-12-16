@@ -52,6 +52,8 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
+`AccentSurface` 在业务页和弹窗上设置 `data-dsw-accent`。主题分别提供文字色（`--dsw-alias-accent`）、控件实底色（`--dsw-alias-action`）和浅色选中背景（`--dsw-alias-accent-fill`）。状态标签使用独立的语义色。
+
 公共菜单通过 `MenuSurface` 共享 `--dsw-menu-surface-fill` 和模糊，平台代码须保留这些 token 值。菜单吸顶分组标题可使用 `--dsw-alias-menu-group-header-fill`，其浅／深色填充均为 94% 不透明度，独立于菜单材质。其他浮层使用 `--dsw-specific-menu`，在没有菜单底层时保留 macOS 上接近不透明的填充。源码约束见[样式参考](../../../docs/web-styling.zh.md#component-rules)。 模态遮罩保留黑色半透明填充，不模糊背景。
 
 <details>

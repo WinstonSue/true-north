@@ -305,3 +305,21 @@ export function workflowAssociationLocation(
   if (target.namespace !== 'workflow' || target.collection !== 'associations') return null
   return snapshot.associations.find(value => value.id === String(target.id))?.id ?? null
 }
+
+/**
+ * Populate omitted free-text defaults only when a human opens a review.
+ * @param workspace - Original captured inputs.
+ * @param plan - Owner of the pinned review schema.
+ * @returns A detached draft preserving explicit values.
+ */
+export function withReviewDefaults(workspace: W.WorkflowWorkspace, plan: W.WorkflowPlan | undefined): W.WorkflowWorkspace {
+  const properties = plan?.pins.workspaces[workspace.contributionId]?.inputSchema.properties
+  const state = { ...workspace.state }
+  if (properties && typeof properties === 'object' && !Array.isArray(properties)) {
+    for (const [field, property] of Object.entries(properties)) {
+      if (field in state || !property || typeof property !== 'object' || Array.isArray(property)) continue
+      if (typeof property.default === 'string' && !('enum' in property)) state[field] = property.default
+    }
+  }
+  return { ...workspace, state }
+}

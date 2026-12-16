@@ -57,6 +57,7 @@ export function budgetSpent(
     currency: string | null
     type: 'income' | 'expense'
     amount: number
+    refundOf?: string | null
     transactionDateTime: Date | string
   }[],
 ): number {
@@ -77,7 +78,7 @@ export function budgetSpent(
       time >= startTime &&
       time < endTime
     )
-      minor += BigInt(Math.round(row.amount * factor))
+      minor += BigInt(Math.round(row.amount * factor)) * (row.refundOf ? -1n : 1n)
   }
   if (minor > BigInt(Number.MAX_SAFE_INTEGER)) throw new ExpenseInputError('invalidAmount')
   return Number(minor) / factor

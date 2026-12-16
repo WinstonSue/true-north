@@ -318,7 +318,6 @@ export class GrowthMutation {
     return this.put('todos', value)
   }
   private async activeGoals(ids: T.GrowthId[]): Promise<void> {
-    if (!ids.length) rejectGrowth('goalRequired', 'A habit must attach to at least one active goal.')
     for (const id of ids) {
       const goal = await this.get('goals', id)
       if (goal.status !== 'todo' && goal.status !== 'doing')

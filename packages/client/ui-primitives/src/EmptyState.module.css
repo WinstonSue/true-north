@@ -20,8 +20,8 @@
   height: 36px;
   margin-bottom: 4px;
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-module-platform);
-  color: var(--dsw-alias-label-caption);
+  background: var(--dsw-alias-accent-fill, var(--dsw-alias-bg-module-platform));
+  color: var(--dsw-alias-accent, var(--dsw-alias-label-caption));
 }
 
 .title {

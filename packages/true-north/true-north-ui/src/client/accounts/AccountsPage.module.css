@@ -21,9 +21,8 @@
 }
 
 .pageContent {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px clamp(20px, 4vw, 40px) 48px;
+  container-type: inline-size;
+  padding: 20px var(--dsh-page-gutter) 48px;
 }
 
 .headerAction {
@@ -61,6 +60,15 @@
   min-width: 140px;
 }
 
+.searchField > span {
+  width: 100%;
+}
+
+.filters [data-filtered]:not(:focus-within) {
+  border-radius: var(--dsw-radius-md);
+  box-shadow: 0 0 0 1px var(--dsw-alias-accent);
+}
+
 .notice {
   margin-bottom: 16px;
 }
@@ -84,7 +92,8 @@
 
 .table th {
   padding: 10px 14px;
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-accent);
   font-size: 12px;
   line-height: 18px;
   font-weight: 500;
@@ -115,13 +124,14 @@
 }
 
 .table td:nth-child(4) {
-  max-width: 220px;
+  max-width: clamp(220px, 24cqi, 440px);
 }
 
 .table .loginLink {
   height: auto;
   padding: 0;
-  color: var(--dsw-alias-link);
+  color: var(--dsw-alias-accent);
+  font-weight: 500;
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: start;
@@ -219,10 +229,6 @@
 }
 
 @media (max-width: 767px) {
-  .pageContent {
-    padding-inline: 20px;
-  }
-
   .header {
     align-items: flex-start;
   }

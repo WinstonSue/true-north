@@ -2,7 +2,9 @@
 import { Button, DesignSelect, EmptyState, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { GrowthGoal, GrowthId, GrowthSnapshot } from '@deepseek-ai/dsh-true-north-growth/types'
+import { taskWork } from './task-work.ts'
 import { taskLocalDay } from './task-agenda.ts'
+import { growthStatusTone } from './page-helpers.ts'
 import css from './Growth.module.css'
 
 /**
@@ -30,6 +32,7 @@ export function GoalOverview({
   addTask: (goal: GrowthGoal) => void
   addChild: (goal: GrowthGoal) => void
 }) {
+  const seconds = goal ? taskWork(data, data.tasks).sections.find(group => group.goal?.id === goal.id)?.seconds ?? 0 : 0
   return (
     <section className={css.overview} aria-label={t('goalOverview')}>
       <label>
@@ -53,7 +56,7 @@ export function GoalOverview({
           <header className={css.calendarHeader}>
             <h2>{goal.name}</h2>
             <Tag tone="neutral">{t(goal.type)}</Tag>
-            <Tag tone={goal.status === 'done' ? 'success' : goal.status === 'doing' ? 'info' : goal.status === 'abandoned' ? 'danger' : 'neutral'}>
+            <Tag tone={growthStatusTone(goal.status)}>
               {t(goal.status === 'todo' ? 'todoStatus' : goal.status)}
             </Tag>
           </header>
@@ -62,6 +65,9 @@ export function GoalOverview({
             {t('importance')} {goal.importance} · {t('startAt')} {taskLocalDay(goal.startAt, timeZone) ?? t('unset')} ·{' '}
             {t('endAt')} {taskLocalDay(goal.endAt, timeZone) ?? t('unset')}
           </p>
+          <p className={css.help}>{t('focusSpent', { time: t('focusLength', {
+            hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60,
+          }) })}</p>
           <div className={css.metrics}>
             <article>
               <h3>{t('relatedTasks')}</h3>

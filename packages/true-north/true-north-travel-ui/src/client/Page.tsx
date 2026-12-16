@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import {
+  AccentSurface,
   Button,
   EmptyState,
   IconChevronLeftOutlineMedium,
@@ -198,7 +199,7 @@ export function TravelPage(props: Props) {
   const money = (amount: number): string => new Intl.NumberFormat(language, { style: 'currency', currency: 'CNY' }).format(amount)
   const clock = (value: string | undefined): string => value?.replace('T', ' ') ?? ''
   return (
-    <section className={css.page} aria-label={t('title')}>
+    <AccentSurface className={css.page} accent="teal" aria-label={t('title')}>
       <PanelHeader
         back={props.renderFactorySlot('trueNorth.plugins.back', { onBack: props.backToPlugins })}
         title={trip?.title ?? t('title')}
@@ -452,6 +453,6 @@ export function TravelPage(props: Props) {
           t={t}
         />
       )}
-    </section>
+    </AccentSurface>
   )
 }

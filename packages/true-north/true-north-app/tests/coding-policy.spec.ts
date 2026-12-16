@@ -18,8 +18,8 @@ it('hides mounted True North business tools from coding presets while keeping co
       output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
       execute: async () => 'ok',
     })
-  ctx.tools.register(makeTool('read_expenses'))
-  ctx.tools.register(makeTool('suggest_todo'))
+  const personalTools = ['read_expenses', 'suggest_todo', 'suggest_growth_goal', 'suggest_habit']
+  for (const name of personalTools) ctx.tools.register(makeTool(name))
   ctx.tools.register(makeTool('bash'))
 
   let codingScope!: Scope
@@ -35,11 +35,10 @@ it('hides mounted True North business tools from coding presets while keeping co
   await codingScope.ctx.plugin(codingPolicy)
 
   expect(ctx.tools.get('bash', scopeKey)).toBeDefined()
-  expect(ctx.tools.get('read_expenses', scopeKey)).toBeUndefined()
-  expect(ctx.tools.get('suggest_todo', scopeKey)).toBeUndefined()
-  // Personal/global scope still retains the business tools.
-  expect(ctx.tools.get('read_expenses')).toBeDefined()
-  expect(ctx.tools.get('suggest_todo')).toBeDefined()
+  for (const name of personalTools) {
+    expect(ctx.tools.get(name, scopeKey)).toBeUndefined()
+    expect(ctx.tools.get(name)).toBeDefined()
+  }
 
   await ctx.fiber.dispose()
 })

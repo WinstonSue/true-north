@@ -173,6 +173,134 @@ body[data-ds-dark-theme] {
   --dsw-static-violet-600: rgb(124, 58, 237);
 }
 
+/* Accent colors are paired with the base surface and lightly tinted selections. */
+body {
+  --dsw-alias-accent-pine: #12694f;
+  --dsw-alias-pine-solid: #08785b;
+  --dsw-alias-action-pine: var(--dsw-alias-pine-solid);
+  --dsw-alias-accent-gold: #825210;
+  --dsw-alias-action-gold: #a3610d;
+  --dsw-alias-accent-violet: #703cad;
+  --dsw-alias-action-violet: #7943c6;
+  --dsw-alias-accent-blue: #2756ad;
+  --dsw-alias-action-blue: #2862cd;
+  --dsw-alias-accent-teal: #066963;
+  --dsw-alias-action-teal: #007974;
+  --dsw-alias-accent-slate: #435f7e;
+  --dsw-alias-action-slate: #426b9c;
+  --dsw-alias-accent-indigo: #5148b4;
+  --dsw-alias-action-indigo: #574bc8;
+  --dsw-alias-attention-ink: #884909;
+  --dsw-alias-critical-ink: #ad3032;
+}
+
+body[data-ds-dark-theme] {
+  --dsw-alias-accent-pine: #75d8b3;
+  --dsw-alias-action-pine: #50c9a2;
+  --dsw-alias-accent-gold: #eac079;
+  --dsw-alias-action-gold: #ebb254;
+  --dsw-alias-accent-violet: #c7a2ff;
+  --dsw-alias-action-violet: #b696fa;
+  --dsw-alias-accent-blue: #9dbfff;
+  --dsw-alias-action-blue: #88b4ff;
+  --dsw-alias-accent-teal: #72d8d2;
+  --dsw-alias-action-teal: #55cdc7;
+  --dsw-alias-accent-slate: #b0c9e6;
+  --dsw-alias-action-slate: #96bce8;
+  --dsw-alias-accent-indigo: #b1afff;
+  --dsw-alias-action-indigo: #a69cff;
+  --dsw-alias-attention-ink: #ffbf6b;
+  --dsw-alias-critical-ink: #ff9996;
+}
+
+[data-dsw-accent='pine'],
+.dsw-popup-pine {
+  --dsw-alias-action: var(--dsw-alias-action-pine);
+  --dsw-alias-accent: var(--dsw-alias-accent-pine);
+}
+
+[data-dsw-accent='gold'],
+.dsw-popup-gold {
+  --dsw-alias-action: var(--dsw-alias-action-gold);
+  --dsw-alias-accent: var(--dsw-alias-accent-gold);
+}
+
+[data-dsw-accent='violet'],
+.dsw-popup-violet {
+  --dsw-alias-action: var(--dsw-alias-action-violet);
+  --dsw-alias-accent: var(--dsw-alias-accent-violet);
+}
+
+[data-dsw-accent='blue'],
+.dsw-popup-blue {
+  --dsw-alias-action: var(--dsw-alias-action-blue);
+  --dsw-alias-accent: var(--dsw-alias-accent-blue);
+}
+
+[data-dsw-accent='teal'],
+.dsw-popup-teal {
+  --dsw-alias-action: var(--dsw-alias-action-teal);
+  --dsw-alias-accent: var(--dsw-alias-accent-teal);
+}
+
+[data-dsw-accent='slate'],
+.dsw-popup-slate {
+  --dsw-alias-action: var(--dsw-alias-action-slate);
+  --dsw-alias-accent: var(--dsw-alias-accent-slate);
+}
+
+[data-dsw-accent='indigo'],
+.dsw-popup-indigo {
+  --dsw-alias-action: var(--dsw-alias-action-indigo);
+  --dsw-alias-accent: var(--dsw-alias-accent-indigo);
+}
+
+body:not([data-ds-dark-theme]) [data-dsw-accent] {
+  --dsw-alias-label-tertiary: var(--dsw-alias-label-secondary);
+}
+
+/* Set control aliases at the nearest feature, including nested workflow surfaces. */
+[data-dsw-accent],
+.dsw-accent-popup {
+  --dsw-alias-accent-fill: color-mix(in srgb, var(--dsw-alias-accent) 12%, transparent);
+  --dsw-alias-accent-border: color-mix(in srgb, var(--dsw-alias-accent) 38%, transparent);
+  --dsw-alias-brand-primary: var(--dsw-alias-action);
+  --dsw-alias-button-primary-fill: var(--dsw-alias-action);
+  --dsw-alias-button-primary-hover: color-mix(in srgb, var(--dsw-alias-action) 90%, var(--dsw-alias-label-primary));
+  --dsw-alias-button-primary-pressed: color-mix(in srgb, var(--dsw-alias-action) 80%, var(--dsw-alias-label-primary));
+  --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--dsw-alias-accent) 6%, transparent);
+  --dsw-alias-interactive-bg-active: var(--dsw-alias-accent-fill);
+  --dsw-focus-ring-color: var(--dsw-alias-action);
+  accent-color: var(--dsw-alias-action);
+  --dsw-alias-info-ink: var(--dsw-alias-accent-blue);
+  --dsw-alias-success-ink: var(--dsw-alias-accent-pine);
+  --dsw-alias-warning-ink: var(--dsw-alias-attention-ink);
+  --dsw-alias-danger-ink: var(--dsw-alias-critical-ink);
+}
+
+/* Sue declares its variables on the control and popup roots, overriding inherited values. */
+body [data-dsw-accent] :is(.sue-select, .sue-picker),
+body .dsw-accent-popup:is(.sue-select-dropdown, .sue-picker-dropdown, .sue-dropdown) {
+  --sue-color-link: var(--dsw-alias-accent);
+  --sue-color-link-hover: var(--dsw-alias-button-primary-hover);
+  --sue-color-link-active: var(--dsw-alias-button-primary-pressed);
+  --sue-color-primary: var(--dsw-alias-action);
+  --sue-color-primary-hover: var(--dsw-alias-button-primary-hover);
+  --sue-color-primary-active: var(--dsw-alias-button-primary-pressed);
+  --sue-select-active-border-color: var(--dsw-alias-action);
+  --sue-select-active-outline-color: var(--dsw-alias-accent-fill);
+  --sue-select-option-selected-bg: var(--dsw-alias-accent-fill);
+  --sue-select-option-selected-color: var(--dsw-alias-accent);
+  --sue-date-picker-active-border-color: var(--dsw-alias-action);
+  --sue-date-picker-active-shadow: 0 0 0 2px var(--dsw-alias-accent-fill);
+  --sue-control-item-bg-active: var(--dsw-alias-accent-fill);
+  --sue-control-item-bg-active-hover: color-mix(in srgb, var(--dsw-alias-accent) 18%, transparent);
+  --sue-select-option-active-bg: var(--dsw-alias-interactive-bg-hover);
+  --sue-select-hover-border-color: var(--dsw-alias-accent-border);
+  --sue-date-picker-hover-border-color: var(--dsw-alias-accent-border);
+  --sue-color-text-light-solid: var(--dsw-alias-label-primary-foreground);
+}
+
 body {
   --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-bg-document-preview: var(--dsw-static-neutral-bluish-100);

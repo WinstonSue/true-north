@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for product-roadmap.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/product-roadmap.md
+/:
+  en: 8dd394bbbdaf9512
+  zh: a80e9bb20a1a3a47
+/true-north-product-roadmap:
+  en: e516903807faafef
+  zh: 81b02b7ab5dcdc13
+/true-north-product-roadmap/contents:
+  en: 11e913f1093a4739
+  zh: 3ba1a8b1d9957f6e
+/true-north-product-roadmap/desktop-experience:
+  en: 03f29f543e32b8f9
+  zh: 671ad0491c8c860b
+/true-north-product-roadmap/data-recovery-and-reliability:
+  en: 4259bbecdf6f156d
+  zh: 19fb3f38b3948dd1
+/true-north-product-roadmap/architecture-and-compatibility:
+  en: 2bc62e05b7bf2fa3
+  zh: ac70e40a09511e9f
+/true-north-product-roadmap/engineering-and-release-verification:
+  en: 67c5127abad46b9f
+  zh: 3c45028319757e43

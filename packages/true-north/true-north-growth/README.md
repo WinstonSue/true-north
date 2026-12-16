@@ -29,7 +29,7 @@ Mount the service with an absolute `databasePath` in the independent product dat
 
 Read `snapshot` or follow `watch`. Submit an explicitly reviewed `execute(command, commandId)` operation, retaining its exact identity and input until the result settles. The service returns `applied`, an unchanged `noop` retry, or a domain refusal with no partial mutation. A storage error requires the same retry identity. Edits, lifecycle transitions, deletions and decompositions carry the version the user reviewed.
 
-Root goals must be visions. Child goals and tasks stay within parent date, importance and difficulty bounds; result goals contain only result goals. A task has exactly one direct parent. Habits require active goals and own one current occurrence. Completing or missing an occurrence advances its rule and streak counters atomically. Paused habits refuse occurrence settlement; recurring history cannot be reopened independently. Deleting the current repeating todo advances the template atomically. Deleting the template keeps past occurrences and detaches its pending todo as an ordinary todo with the same identity, status and reminder.
+Root goals must be visions. Child goals and tasks stay within parent date, importance and difficulty bounds; result goals contain only result goals. A task has exactly one direct parent. Habits can stand alone or link to active goals. Each owns one current occurrence. Completing or missing an occurrence advances its rule and streak counters atomically. Paused habits refuse occurrence settlement; recurring history cannot be reopened independently. Deleting the current repeating todo advances the template atomically. Deleting the template keeps past occurrences and detaches its pending todo as an ordinary todo with the same identity, status and reminder.
 
 Manual todos may reference an existing goal or task and obey its date and importance bounds. Only the owning cycle creates habit or repeat occurrences. Todo completion accepts an optional ISO `doneAt`; omission uses admission time. Other lifecycle actions reject that field. The completion fact retains the chosen instant, and unchanged retries preserve its receipt.
 
@@ -49,6 +49,8 @@ A reviewed reversal restores the complete record set owned by its original recei
 
 Read `receipt(commandId)` to inspect the original committed SQLite result without executing or changing its command. A missing receipt differs from a failed read.
 
+Individual task and todo reminders accept an optional `beforeEndMinutes` lead time. A task uses its absolute deadline and a todo uses its local planned end. The scheduler admits a slot once, before the deadline, and skips completed records.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
@@ -57,7 +59,7 @@ Read `receipt(commandId)` to inspect the original committed SQLite result withou
 
 Each record has its own collection, identity, optimistic version and validated JSON payload. One SQLite transaction commits related records, immutable facts and the successful command receipt. A later refusal rolls back earlier writes in the same decomposition or occurrence settlement. Soft-deleted identities remain reserved. An instance-owned admission chain serializes transactions and drains before database disposal.
 
-The recurrence parser owns stored rule validation. Calendar calculations operate on validated variants, and each recurrence retains its current date and admitted occurrence count. Explicit overdue recovery settles a bounded number of missed occurrences without changing ordinary overdue todos.
+The `/recurrence` parser validates stored rules and proposed habit schedules. Calendar calculations operate on validated variants, and each recurrence retains its current date and admitted occurrence count. Explicit overdue recovery settles a bounded number of missed occurrences without changing ordinary overdue todos.
 
 Maintenance stops timer pacing on unload and drains an admitted transaction before releasing the service. Repeated failures produce one report until recovery; uncertain admissions retain their original instant and command identity.
 

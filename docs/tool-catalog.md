@@ -16,7 +16,7 @@ This table connects model-visible tool names to the plugin package and service s
 | Tool package | Model-visible names | Requires | Writes / affects | Shipped aliases | Deployment note |
 | --- | --- | --- | --- | --- | --- |
 | `@deepseek-ai/dsh-true-north-expense-agent` | `read_expenses`, `suggest_transaction` | `ctx.tools`, `ctx.trueNorthExpense`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Suggestions require explicit user confirmation before money records change. Read results include pagination and omitted ids within a complete-response UTF-8 byte limit. |
-| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
+| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_growth_goal`, `suggest_habit`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
 | `@deepseek-ai/dsh-true-north-inventory-agent` | `read_inventory`, `suggest_item`, `suggest_movement` | `ctx.tools`, `ctx.trueNorthInventory`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Suggestions require explicit user confirmation before stock changes. Read results include pagination and omitted ids within a complete-response UTF-8 byte limit. |
 | `@deepseek-ai/dsh-true-north-library-agent` | `read_library`, `suggest_bookmark` | `ctx.tools`, `ctx.trueNorthLibrary`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
 | `@deepseek-ai/dsh-true-north-travel-agent` | `read_travel`, `suggest_trip` | `ctx.tools`, `ctx.trueNorthTravel`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
@@ -201,7 +201,7 @@ Suggestions require explicit user confirmation before money records change. Read
 
 ### `decompose_goal`
 
-Prepare several independently editable goal decomposition suggestions for user review. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.
+Prepare one or more independently editable goal decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Describe the completion criteria in reason. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.
 
 ```json
 {
@@ -271,7 +271,7 @@ Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages
 
 ### `decompose_task`
 
-Prepare several independently editable task decomposition suggestions for user review. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.
+Prepare one or more independently editable task decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Describe the completion criteria in reason. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.
 
 ```json
 {
@@ -440,6 +440,139 @@ Search tasks by name, description or id. Returns current versions and parent ref
       "description": "Records from 1 to 8; defaults to 8."
     }
   }
+}
+```
+
+Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
+### `suggest_growth_goal`
+
+Propose a personal Growth goal for review. Use vision for standalone goals. A result requires an existing parent from search_goals. Do not change the conversation goal.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "importance": {
+      "type": "integer",
+      "description": "1 to 5, default 3."
+    },
+    "difficulty": {
+      "type": "integer",
+      "description": "1 to 5, default 2."
+    },
+    "goalType": {
+      "type": "string",
+      "description": "Defaults to vision.",
+      "enum": [
+        "vision",
+        "result"
+      ]
+    },
+    "parentId": {
+      "type": "string",
+      "description": "Existing Growth goal ID only for a requested parent."
+    },
+    "startAt": {
+      "type": "string",
+      "description": "Optional ISO 8601 start with timezone offset."
+    },
+    "endAt": {
+      "type": "string",
+      "description": "Optional ISO 8601 end with timezone offset."
+    }
+  },
+  "required": [
+    "title"
+  ]
+}
+```
+
+Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
+### `suggest_habit`
+
+Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "importance": {
+      "type": "integer",
+      "description": "1 to 5, default 3."
+    },
+    "difficulty": {
+      "type": "integer",
+      "description": "1 to 5, default 2."
+    },
+    "goalIds": {
+      "type": "array",
+      "description": "Existing active Growth goal IDs.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reminderTimes": {
+      "type": "array",
+      "description": "Local HH:mm times. Omit for defaults, [] disables reminders.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "repeatStartDate": {
+      "type": "string",
+      "description": "First eligible local date YYYY-MM-DD."
+    },
+    "repeatMode": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekdays",
+        "weekend",
+        "workdays",
+        "restDay",
+        "weekly",
+        "monthly",
+        "yearly",
+        "custom"
+      ]
+    },
+    "repeatConfig": {
+      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+    },
+    "repeatTimes": {
+      "type": "integer",
+      "description": "Stop after this many check-ins. Exclusive with repeatEndDate."
+    },
+    "repeatEndDate": {
+      "type": "string",
+      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing habits."
+    }
+  },
+  "required": [
+    "title",
+    "repeatStartDate",
+    "repeatMode"
+  ]
 }
 ```
 

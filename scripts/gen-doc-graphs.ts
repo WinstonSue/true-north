@@ -172,6 +172,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns delivery receipts, destination capture, retry and explicit reconciliation of unknown outcomes.',
   },
   {
+    key: 'trueNorthMaintenance',
+    pkg: 'true-north-app',
+    title: 'Local storage maintenance',
+    mode: 'service',
+    consumers: ['true-north-business'],
+    note: 'Schedules retention passes and provides verified local backups to Settings through the business service.',
+  },
+  {
     key: 'trueNorthBusiness',
     pkg: 'true-north-business',
     title: 'Session-backed business suggestions',

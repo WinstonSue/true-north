@@ -68,7 +68,7 @@ function fixture(
 
 it('opens the destination without implicitly reading or muting the notification', async () => {
   const f = fixture()
-  expect(screen.getByText(/Expenses ·/u)).toBeDefined()
+  expect(screen.getByText(/Assets ·/u)).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: en.open }))
   await waitFor(() => {
     expect(f.openTarget).toHaveBeenCalledWith(row.target)

@@ -4,7 +4,7 @@ import { EmptyState, IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-p
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { GrowthTodo } from '@deepseek-ai/dsh-true-north-growth/types'
 import { GrowthCalendar } from './Calendar.tsx'
-import { todoAgendaGroups } from './todo-agenda.ts'
+import { todoAgendaGroups, type TodoAgendaGroup } from './todo-agenda.ts'
 import css from './Growth.module.css'
 
 /** Current records and local selection shared by the todo month and day agenda. */
@@ -76,6 +76,8 @@ export function TodoCalendar(props: TodoCalendarProps) {
  * @returns the original day groups derived directly from the streamed records.
  */
 export function TodoAgenda(props: TodoCalendarProps & { renderTodo: (todo: GrowthTodo) => ReactNode }) {
+  const label = (kind: TodoAgendaGroup['kind']) =>
+    props.t(kind === 'scheduled' ? (props.day === props.today ? 'today' : 'taskScheduled') : kind)
   const groups = todoAgendaGroups(props.todos, props.day, props.today, props.timeZone).filter(
     group => group.todos.length,
   )
@@ -83,12 +85,12 @@ export function TodoAgenda(props: TodoCalendarProps & { renderTodo: (todo: Growt
     <div className={css.taskAgenda}>
       <TodoCalendar {...props} compact />
       <div className={css.agendaGroups}>
-        <h2 className={css.groupTitle}>{props.t('todoSelectedDay', { date: props.day })}</h2>
+        <h2 className={css.groupTitle}>{props.day === props.today ? props.t('scheduleView') : props.t('todoSelectedDay', { date: props.day })}</h2>
         {groups.length ? (
           groups.map(group => (
-            <section key={group.kind} aria-label={props.t(group.kind === 'scheduled' ? 'taskScheduled' : group.kind)}>
-              <h3 className={css.groupTitle}>
-                {props.t(group.kind === 'scheduled' ? 'taskScheduled' : group.kind)} ({group.todos.length})
+            <section key={group.kind} aria-label={label(group.kind)}>
+              <h3 className={group.kind === 'overdue' ? css.lateGroup : css.groupTitle}>
+                {label(group.kind)} ({group.todos.length})
               </h3>
               {group.todos.map(props.renderTodo)}
             </section>

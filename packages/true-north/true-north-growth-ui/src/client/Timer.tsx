@@ -100,7 +100,7 @@ export function GrowthTimerOverlay(props: Props) {
       {!timer.expanded && (
         <aside className={css.timerMini} aria-label={t('timer')}>
           <span>{t(timer.resumedAt === null ? 'timerPaused' : 'timerRunning')}</span>
-          <strong className={css.timerClock}>{clock}</strong>
+          <strong className={css.timerClock} data-running={timer.resumedAt !== null || undefined}>{clock}</strong>
           <Button
             size="sm"
             variant="outline"
@@ -142,7 +142,7 @@ export function GrowthTimerOverlay(props: Props) {
         }}
       >
         <div className={css.form}>
-          <p className={css.timerClock} role="timer">
+          <p className={css.timerClock} data-running={timer.resumedAt !== null || undefined} role="timer">
             {clock}
           </p>
           <p className={css.help}>{t('timerHelp')}</p>

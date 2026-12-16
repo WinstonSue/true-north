@@ -1,5 +1,7 @@
 /** JSON fields persisted for independent, editable Growth suggestions in the native Session. */
 import { z } from 'zod'
+import { parseRepeatRule } from '@deepseek-ai/dsh-true-north-growth/recurrence'
+import type { GrowthRepeatRule } from '@deepseek-ai/dsh-true-north-growth/types'
 
 const date = z
   .string()
@@ -89,3 +91,36 @@ export type TodoConfirmationInput = z.infer<typeof todoInput>
 
 /** One normalized editable decomposition item. */
 export type DecompositionInput = z.infer<typeof decompositionInput>
+
+const creation = {
+  title: z.string().trim().min(1),
+  description: z.string().default(''),
+  importance: priority.default(3),
+  difficulty: priority.default(2),
+}
+const instant = z.iso.datetime({ offset: true }).nullable().default(null)
+
+/** A result goal requires an explicit parent. Root goals are visions. */
+export const goalInput = z.strictObject({
+  ...creation,
+  goalType: z.enum(['vision', 'result']).default('vision'),
+  parentId: z.string().min(1).nullable().default(null),
+  startAt: instant,
+  endAt: instant,
+}).refine(value => value.parentId !== null || value.goalType === 'vision', 'Root goals must be visions.')
+  .refine(value => !value.startAt || !value.endAt || Date.parse(value.startAt) <= Date.parse(value.endAt),
+    'End must be on or after start.')
+
+/** Review and execution share the calendar parser used by stored Growth schedules. */
+export const habitInput = z.strictObject({
+  ...creation,
+  goalIds: z.array(z.string().min(1)).default([]),
+  tags: z.array(z.string().trim().min(1)).default([]),
+  reminderTimes: z.array(z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u)).nullable().default(null),
+  rule: z.unknown().transform((value, context): GrowthRepeatRule => {
+    const result = parseRepeatRule(value)
+    if (result.ok) return result.value
+    context.addIssue({ code: 'custom', message: result.issues.map(issue => issue.message).join(', ') })
+    return z.NEVER
+  }),
+})

@@ -11,7 +11,7 @@ export interface GrowthUiActions {
 export interface GrowthPageActions extends GrowthUiActions {
   /** Return to the built-in plugin directory without applying a command. */
   backToPlugins: () => void
-  prepareCreation: (kind: 'task' | 'todo') => void
+  prepareCreation: (kind: 'goal' | 'task' | 'todo' | 'habit') => void
   prepareDecomposition: (kind: 'goal' | 'task', id: string, name: string) => void
   workflow: GrowthWorkflowPorts
   reviewAssociation: (selection: GrowthWorkflowSelection) => void

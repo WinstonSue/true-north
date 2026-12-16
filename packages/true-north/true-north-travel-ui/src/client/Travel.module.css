@@ -23,9 +23,8 @@
 }
 
 .pageContent {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px clamp(20px, 4vw, 40px) 48px;
+  container-type: inline-size;
+  padding: 20px var(--dsh-page-gutter) 48px;
 }
 
 .headerAction {
@@ -77,8 +76,8 @@
 }
 
 .viewTab[aria-pressed='true'] {
-  color: var(--dsw-alias-label-primary);
-  font-weight: 500;
+  color: var(--dsw-alias-accent);
+  font-weight: 600;
 }
 
 .viewTab[aria-pressed='true']::after {
@@ -89,11 +88,11 @@
   height: 2px;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-accent);
 }
 
 @media (hover: hover) {
-  .viewTab:hover {
+  .viewTab:hover:not([aria-pressed='true']) {
     color: var(--dsw-alias-label-primary);
   }
 }
@@ -234,6 +233,10 @@
   overflow-wrap: anywhere;
 }
 
+.overview .card[data-travel-record] {
+  background: color-mix(in srgb, var(--dsw-alias-accent) 7%, var(--dsw-alias-bg-layer-1));
+}
+
 .card h2 {
   margin: 0 0 10px;
   font-size: 14px;
@@ -249,12 +252,26 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.cardFigure {
+.overview .departure {
+  color: var(--dsw-alias-accent);
+  font-weight: 500;
+}
+
+.overview .due,
+.overview [data-problem='conflict'] {
+  color: var(--dsw-alias-attention-ink);
+}
+
+.overview [data-problem='error'] {
+  color: var(--dsw-alias-critical-ink);
+}
+
+.overview .cardFigure {
   font-size: 20px;
   line-height: 28px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-accent);
 }
 
 .section {
@@ -379,10 +396,6 @@
 }
 
 @media (max-width: 767px) {
-  .pageContent {
-    padding-inline: 20px;
-  }
-
   .header {
     align-items: flex-start;
   }
@@ -397,5 +410,14 @@
 @media (pointer: coarse) {
   .form input {
     font-size: 16px;
+  }
+}
+
+@container (min-width: 980px) {
+  .row > .details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    column-gap: 20px;
   }
 }

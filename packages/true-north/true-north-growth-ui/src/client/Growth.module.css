@@ -23,13 +23,8 @@
 }
 
 .pageContent {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px clamp(20px, 4vw, 40px) 48px;
-}
-
-.pageContentWide {
-  max-width: 1280px;
+  container-type: inline-size;
+  padding: 20px var(--dsh-page-gutter) 48px;
 }
 
 .help {
@@ -77,7 +72,8 @@
 }
 
 .viewTab[aria-pressed='true'] {
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-accent);
+  font-weight: 600;
 }
 
 .viewTab[aria-pressed='true']::after {
@@ -87,11 +83,11 @@
   inset-block-end: -1px;
   height: 2px;
   border-radius: 2px;
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-accent);
 }
 
 @media (hover: hover) {
-  .viewTab:hover {
+  .viewTab:hover:not([aria-pressed='true']) {
     color: var(--dsw-alias-label-primary);
   }
 }
@@ -215,7 +211,8 @@
 }
 
 .row[data-selected] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--dsw-alias-accent-fill);
+  box-shadow: inset 3px 0 var(--dsw-alias-accent);
 }
 
 .rowText {
@@ -471,11 +468,51 @@
   font-variant-numeric: tabular-nums;
 }
 
-.detail {
+.inspector {
+  container-type: inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 20px;
   border-radius: var(--dsw-radius-xl);
   background: var(--dsw-alias-settings-card-fill);
-  margin-top: 20px;
+}
+
+.inspector > button {
+  float: inline-end;
+  margin-inline-start: 8px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+@container (min-width: 920px) {
+  .layout:not([data-wide]):has(> .inspector) {
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 380px);
+  }
+
+  .layout:not([data-wide]) > .inspector {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 150px);
+    overflow: auto;
+  }
+}
+
+@container (min-width: 960px) {
+  :is(.rows, .goalWork, .goalBranch li) > .row .rowText {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  :is(.rows, .goalWork, .goalBranch li) > .row .rowMeta {
+    margin-top: 0;
+  }
 }
 
 .detail h3 {
@@ -519,7 +556,8 @@
 }
 
 .taskTreeNode[aria-current='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--dsw-alias-accent-fill);
+  box-shadow: inset 3px 0 var(--dsw-alias-accent);
 }
 
 .taskTreeNode span {
@@ -546,7 +584,7 @@
 .mapRegion {
   display: flex;
   flex-direction: column;
-  height: min(580px, 68vh);
+  height: calc(100dvh - 300px);
   min-height: 360px;
 }
 
@@ -738,8 +776,8 @@
 }
 
 .statusChipActive {
-  background: var(--dsw-alias-interactive-bg-active);
-  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-accent-fill);
+  color: var(--dsw-alias-accent);
   font-weight: 500;
 }
 
@@ -758,6 +796,67 @@
 .filterReset {
   height: 32px;
   margin-left: auto;
+}
+
+.quickDone > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.lateGroup {
+  margin: 16px 0 0;
+  font-size: 14px;
+}
+
+.lateGroup,
+.overdue {
+  color: var(--dsw-alias-critical-ink);
+  font-weight: 500;
+}
+
+.taskProgress {
+  color: var(--dsw-alias-accent);
+  font-weight: 500;
+}
+
+.rowMeta [data-running],
+.timerClock[data-running] {
+  color: var(--dsw-alias-accent-blue);
+}
+
+.goalWork + .goalWork {
+  margin-block-start: 24px;
+}
+
+.workHeading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: baseline;
+  padding-block: 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.workHeading h2 {
+  flex: 1 1 180px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.reminderMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dsw-alias-label-secondary);
 }
 
 .taskAgenda {
@@ -847,7 +946,7 @@
 
 .calendarTable td[data-selected],
 .calendarCompact td[data-selected] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--dsw-alias-interactive-bg-hover-solid);
 }
 
 .calendarDayHeader {
@@ -876,22 +975,26 @@
   line-height: 18px;
 }
 
+.calendarCompact .calendarDay:has(.calendarCount) {
+  padding-inline: 0;
+  gap: 2px;
+}
+
 .calendarDateNum {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
+  min-width: 22px;
   height: 20px;
-  border-radius: 999px;
-  corner-shape: round;
   font-variant-numeric: tabular-nums;
 }
 
 .calendarTable td[data-today] .calendarDateNum,
 .calendarCompact td[data-today] .calendarDateNum {
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-pine-solid);
+  border-radius: var(--dsw-radius-xs);
   color: var(--dsw-alias-label-on-color);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .calendarAddBtn {
@@ -918,14 +1021,14 @@
 }
 
 .calendarDay:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -1px;
 }
 
 @media (hover: hover) {
-  .calendarDay:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+  .calendarTable td:has(.calendarDay:hover),
+  .calendarCompact td:has(.calendarDay:hover) {
+    background: var(--dsw-alias-interactive-bg-hover-solid);
   }
 
   .calendarTable td:hover .calendarAddBtn,
@@ -964,7 +1067,18 @@
   white-space: nowrap;
 }
 
+.calendarTask[data-status='doing'] {
+  color: var(--dsw-alias-info-ink);
+  background: color-mix(in srgb, var(--dsw-alias-info-ink) 7%, var(--dsw-alias-bg-base));
+}
+
 .calendarTask[data-status='done'] {
+  color: var(--dsw-alias-success-ink);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.calendarTask[data-status='abandoned'] {
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -975,7 +1089,7 @@
 
 .recordFacts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
   gap: 12px;
   margin: 12px 0;
 }
@@ -1107,7 +1221,7 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
-@media (max-width: 960px) {
+@container (max-width: 780px) {
   .taskAgenda {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1118,10 +1232,6 @@
 }
 
 @media (max-width: 767px) {
-  .pageContent {
-    padding-inline: 20px;
-  }
-
   .header {
     align-items: flex-start;
   }
@@ -1160,7 +1270,7 @@
 
 /* Standalone Growth Settings page & structured reminder slot editor. */
 .settingsPage {
-  max-width: 760px;
+  max-width: 1440px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -1195,8 +1305,9 @@
 }
 
 .settingsCards {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  align-items: start;
   gap: 14px;
   margin: 0;
   padding: 0;
@@ -1226,7 +1337,7 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-accent);
 }
 
 .settingsCardBody {
@@ -1284,6 +1395,11 @@
   background: var(--dsw-alias-bg-layer-1);
 }
 
+.slotSwitchRow:has([role='switch'][aria-checked='true']) {
+  border-color: var(--dsw-alias-accent-border);
+  background: color-mix(in srgb, var(--dsw-alias-accent) 5%, var(--dsw-alias-bg-layer-1));
+}
+
 .slotSwitchText {
   display: flex;
   flex-direction: column;
@@ -1328,10 +1444,10 @@
   gap: 6px;
   height: 28px;
   padding: 0 8px 0 10px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--dsw-alias-accent-border);
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-accent);
   font-size: 13px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;

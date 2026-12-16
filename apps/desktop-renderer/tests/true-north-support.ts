@@ -7,13 +7,17 @@ import type { Locator, Page } from 'playwright'
  * @param name - Localized English card name.
  */
 export async function openTrueNorthPlugin(page: Page, name: string): Promise<void> {
+  if (name === 'Assets') {
+    await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name, exact: true }).click()
+    return
+  }
   if (name === 'Workflows') {
-    await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Automation', exact: true }).click()
+    await page.getByRole('button', { name: 'Automation', exact: true }).click()
     await page.getByRole('navigation', { name: 'Automation', exact: true }).getByRole('button', { name: 'Workflows', exact: true }).click()
     return
   }
-  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
-  await page.getByRole('region', { name: 'Plugins', exact: true }).getByRole('button', { name, exact: true }).click()
+  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Modules', exact: true }).click()
+  await page.getByRole('region', { name: 'Modules', exact: true }).getByRole('button', { name, exact: true }).click()
 }
 
 /**

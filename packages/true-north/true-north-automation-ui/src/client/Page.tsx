@@ -1,12 +1,14 @@
 /** Native automation authoring uses durable remote records and retained local drafts. */
 import { useState } from 'react'
 import {
+  AccentSurface,
   Button,
   Checkbox,
   DesignDateTimePicker,
   DesignSelect,
   EmptyState,
   IconChevronLeftOutlineMedium,
+  IconClockOutlineRegular,
   IconLinkOutlineRegular,
   IconPlusOutlineRegular,
   IconSlidersTwoOutlineRegular,
@@ -14,10 +16,8 @@ import {
   Input,
   ListSkeleton,
   Modal,
-  StateDot,
   Tag,
   Textarea,
-  type StateDotState,
   type TagTone,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -28,7 +28,7 @@ import type { AutomationStoreProps, RuleDraft } from './store.ts'
 import type { AutomationActions, AutomationText } from './types.ts'
 import css from './Automation.module.css'
 
-type Props = PropsRuntime<'main'> & PropsLocale<'trueNorthAutomation'> & PropsRenderSlots<'trueNorth.automation.header' | 'trueNorth.automation.deliveries'> & AutomationStoreProps & InjectFace<AutomationActions>
+type Props = PropsRuntime<'main'> & PropsLocale<'trueNorthAutomation'> & PropsRenderSlots<'trueNorth.automation.header' | 'trueNorth.automation.deliveries' | 'trueNorth.workflow.planStatus'> & AutomationStoreProps & InjectFace<AutomationActions>
 const values = (text: string): string[] => text.split(/[,，\n]/u).map(value => value.trim()).filter(Boolean)
 
 function executionLabel(value: string, t: AutomationText): string {
@@ -56,31 +56,15 @@ function operationTagTone(status: A.AutomationOperation['status']): TagTone {
   switch (status) {
     case 'completed': return 'success'
     case 'pending':
-    case 'running': return 'info'
+    case 'running':
+    case 'waiting_external': return 'info'
     case 'waiting_answer':
     case 'waiting_recheck':
-    case 'waiting_external':
     case 'result_unknown':
     case 'cancel_pending': return 'warning'
     case 'failed':
     case 'blocked': return 'danger'
     case 'cancelled': return 'neutral'
-  }
-}
-
-function operationDotState(status: A.AutomationOperation['status']): StateDotState {
-  switch (status) {
-    case 'completed': return 'done'
-    case 'pending':
-    case 'running':
-    case 'cancel_pending': return 'ongoing'
-    case 'waiting_answer':
-    case 'waiting_recheck':
-    case 'waiting_external':
-    case 'result_unknown': return 'warning'
-    case 'failed':
-    case 'blocked': return 'error'
-    case 'cancelled': return 'idle'
   }
 }
 
@@ -117,8 +101,10 @@ function connectionDraft(): A.AutomationConnection {
  * @param props - Human-authored draft, current connections and explicit actions.
  * @returns localized fields for each supported action and follow-up permission.
  */
-export function RuleForm({ draft, connections, disabled, change, save, close, t }: {
+export function RuleForm({ draft, definitions = [], versions = [], connections, disabled, change, save, close, t }: {
   draft: RuleDraft
+  definitions?: { id: string; title: string; currentVersion: number | null }[]
+  versions?: { version: number }[]
   connections: A.AutomationConnection[]
   disabled: boolean
   change: (draft: RuleDraft) => void
@@ -127,11 +113,14 @@ export function RuleForm({ draft, connections, disabled, change, save, close, t 
   t: AutomationText
 }) {
   const { rule } = draft
+  const action = rule.action
+  const unavailable = action.kind === 'workflow' && (!action.definitionId || !versions.some(item => item.version === action.definitionVersion))
   const [invalid, setInvalid] = useState(false)
   const edit = (patch: Partial<A.AutomationRuleInput>): void => { change({ ...draft, rule: { ...rule, ...patch } }) }
   return (
     <form className={css.form} onSubmit={(event) => {
       event.preventDefault()
+      if (unavailable) return
       const outputSchema = fields(draft.outputText)
       if (!outputSchema) { setInvalid(true); return }
       setInvalid(false)
@@ -171,8 +160,20 @@ export function RuleForm({ draft, connections, disabled, change, save, close, t 
           />
         </label>
         {rule.action.kind === 'workflow' && <>
-          <label>{t('definitionId')}<Input required value={rule.action.definitionId} onChange={(event) => { if (rule.action.kind === 'workflow') edit({ action: { ...rule.action, definitionId: brandString<A.WorkflowDefinitionId>(event.target.value) } }) }} /></label>
-          <label>{t('definitionVersion')}<Input required type="number" min={1} step={1} value={rule.action.definitionVersion} onChange={(event) => { if (rule.action.kind === 'workflow') edit({ action: { ...rule.action, definitionVersion: Number(event.target.value) } }) }} /></label>
+          <label>{t('definitionId')}
+            <DesignSelect aria-label={t('definitionId')} showSearch value={rule.action.definitionId}
+              options={[{ value: '', label: t('pickWorkflow') }, ...definitions.filter(item => item.currentVersion !== null).map(item => ({ value: item.id, label: item.title }))]}
+              onChange={(value) => {
+                const definition = definitions.find(item => item.id === value)
+                if (definition?.currentVersion && rule.action.kind === 'workflow') edit({ action: { ...rule.action,
+                  definitionId: brandString<A.WorkflowDefinitionId>(definition.id), definitionVersion: definition.currentVersion } })
+              }} />
+          </label>
+          <label>{t('definitionVersion')}
+            <DesignSelect aria-label={t('definitionVersion')} disabled={!versions.length} value={String(rule.action.definitionVersion)}
+              options={versions.map(item => ({ value: String(item.version), label: String(item.version) }))}
+              onChange={(value) => { if (rule.action.kind === 'workflow') edit({ action: { ...rule.action, definitionVersion: Number(value) } }) }} />
+          </label>
         </>}
         {rule.action.kind === 'assistant' && <label>{t('preset')}<Input required value={rule.action.preset} onChange={(event) => { if (rule.action.kind === 'assistant') edit({ action: { ...rule.action, preset: event.target.value } }) }} /></label>}
         {rule.action.kind === 'project' && <>
@@ -222,7 +223,7 @@ export function RuleForm({ draft, connections, disabled, change, save, close, t 
       {invalid && <InlineNotice tone="danger">{t('invalidJson')}</InlineNotice>}
       <div className={css.formActions}>
         <Button variant="outline" disabled={disabled} onClick={close}>{t('close')}</Button>
-        <Button type="submit" variant="primary" disabled={disabled}>{t('save')}</Button>
+        <Button type="submit" variant="primary" disabled={disabled || unavailable}>{t('save')}</Button>
       </div>
     </form>
   )
@@ -474,6 +475,31 @@ export function AutomationPage(props: Props) {
   const operationId = props.useStore(state => state.operationId), notice = props.useStore(state => state.notice)
   const resource = props.useResource<'true-north-automation'>(`dsh-resource://true-north-automation/snapshot${operationId ? `?operationId=${encodeURIComponent(operationId)}` : ''}`)
   const snapshot = resource.value, disabled = busy || uncertain
+  const workflows = props.useResource<'true-north-workflow'>('dsh-resource://true-north-workflow/snapshot')
+  const workflowId = draft?.rule.action.kind === 'workflow' ? draft.rule.action.definitionId : ''
+  const versions = props.useResource<'true-north-workflow-versions'>(`dsh-resource://true-north-workflow-versions/versions?id=${encodeURIComponent(workflowId)}`)
+  const catalog = props.useCatalog(value => value)
+  const [source, setSource] = useState('allRuns')
+  const runs = [
+    ...(snapshot?.operations ?? []).map(row => ({
+      id: 'rule:' + row.id, source: 'rules' as const, at: row.updatedAt, title: row.title, reason: row.waitingReason,
+      status: t(`status.${row.status}`), tone: operationTagTone(row.status), open: () => { actions.operation(row.id) },
+    })),
+    ...(workflows.value?.plans ?? []).map((plan) => {
+      const origin = plan.origin
+      return {
+        id: 'plan:' + plan.id, source: 'workflows' as const, at: plan.completedAt ?? plan.startedAt, reason: null,
+        title: origin.kind === 'composition' ? origin.input.title : workflows.value?.definitions.find(item => item.id === origin.definitionId)?.title ?? plan.id,
+        status: plan.status, open: () =>{  props.openPlan(plan.id) },
+      }
+    }),
+    ...catalog.records.flatMap((task) => {
+      if ('execution' in task || !task.lastDelivery) return []
+      const receipt = task.lastDelivery
+      return [{ id: 'instruction:' + task.id, source: 'lastInstruction' as const, at: receipt.deliveredAt,
+        title: task.title, reason: null, status: t('delivered'), tone: 'neutral' as const, open: () =>{  props.openConversation(receipt.targetSessionId) } }]
+    }),
+  ].filter(row => source === 'allRuns' || row.source === source).sort((left, right) => Date.parse(right.at) - Date.parse(left.at))
   const operation = snapshot?.operations.find(row => row.id === operationId)
   const [run, setRun] = useState<A.AutomationRule | null>(null), [removing, setRemoving] = useState<A.AutomationRule | null>(null)
   const [start, setStart] = useState({ matterKey: '', input: '{}' })
@@ -484,7 +510,7 @@ export function AutomationPage(props: Props) {
   const editingExistingConnection = connection !== null && Boolean(snapshot?.connections.some(row => row.id === connection.id))
 
   return (
-    <section className={css.page} aria-label={t('title')}>
+    <AccentSurface className={css.page} accent="blue" aria-label={t('title')}>
       {props.renderSlot('trueNorth.automation.header', { active: tab })}
       <div className={css.pageScroll}>
         <div className={css.pageContent}>
@@ -572,7 +598,7 @@ export function AutomationPage(props: Props) {
                             <div className={css.rowTitleLine}>
                               <h3>{rule.title}</h3>
                               <Tag tone={rule.enabled ? 'success' : 'neutral'}>{t(rule.enabled ? 'enabled' : 'paused')}</Tag>
-                              <Tag tone="info">{t(rule.action.kind)}</Tag>
+                              <Tag tone="neutral">{t(rule.action.kind)}</Tag>
                             </div>
                             <div className={css.metadata}>
                               <span>{rule.source}{rule.eventTypes.length ? ` · ${rule.eventTypes.join(', ')}` : ''}</span>
@@ -601,31 +627,30 @@ export function AutomationPage(props: Props) {
                 )
                 : (
                   <>
-                    {!snapshot.operations.length && <EmptyState title={t('noRecords')} />}
-                    {snapshot.operations.length > 0 && (
-                      <div className={css.list}>
-                        {snapshot.operations.map(row => (
-                          <article key={row.id} className={css.row}>
-                            <span className={css.rowDot} aria-hidden="true">
-                              <StateDot state={operationDotState(row.status)} />
-                            </span>
-                            <div className={css.rowBody}>
-                              <div className={css.rowTitleLine}>
-                                <h3>{row.title}</h3>
-                                <Tag tone={operationTagTone(row.status)}>{t(`status.${row.status}`)}</Tag>
-                              </div>
-                              <div className={css.metadata}>
-                                <span>{new Date(row.updatedAt).toLocaleString()}</span>
-                                {row.waitingReason && <span>· {row.waitingReason}</span>}
-                              </div>
+                    <DesignSelect aria-label={t('allRuns')} value={source} onChange={setSource}
+                      options={(['allRuns', 'rules', 'workflows', 'lastInstruction'] as const).map(value => ({ value, label: t(value) }))} />
+                    {(workflows.failure || catalog.status === 'error') && <InlineNotice tone="danger">{t('loadFailed')}</InlineNotice>}
+                    {!runs.length && workflows.value && catalog.status === 'ready' && <EmptyState icon={<IconClockOutlineRegular size={22} />} title={t('noRecords')} />}
+                    <div className={css.list}>
+                      {runs.map(row => (
+                        <article key={row.id} className={css.row}>
+                          <div className={css.rowBody}>
+                            <div className={css.rowTitleLine}>
+                              <h3>{row.title}</h3>
+                              {row.source === 'workflows'
+                                ? props.renderSlot('trueNorth.workflow.planStatus', { status: row.status })
+                                : <Tag tone={row.tone}>{row.status}</Tag>}
                             </div>
-                            <div className={css.actions}>
-                              <Button size="sm" variant="outline" onClick={() => { actions.operation(row.id) }}>{t('detail')}</Button>
+                            <div className={css.metadata}>
+                              <span>{t(row.source)}</span>
+                              <span>{new Date(row.at).toLocaleString()}</span>
+                              {row.reason && <span>{row.reason}</span>}
                             </div>
-                          </article>
-                        ))}
-                      </div>
-                    )}
+                          </div>
+                          <Button size="sm" variant="outline" onClick={row.open}>{t('detail')}</Button>
+                        </article>
+                      ))}
+                    </div>
                   </>
                 )
               )}
@@ -696,9 +721,12 @@ export function AutomationPage(props: Props) {
           className={css.formDialog ?? ''}
           contentClassName={css.formDialogContent ?? ''}
         >
+          {(workflows.failure || versions.failure) && <InlineNotice tone="danger">{t('loadFailed')}</InlineNotice>}
           <RuleForm
             key={draft.rule.id}
             draft={draft}
+            definitions={workflows.value?.definitions ?? []}
+            versions={versions.value ?? []}
             connections={snapshot.connections}
             disabled={disabled}
             change={actions.ruleDraft}
@@ -772,6 +800,6 @@ export function AutomationPage(props: Props) {
           </div>
         </Modal>
       )}
-    </section>
+    </AccentSurface>
   )
 }

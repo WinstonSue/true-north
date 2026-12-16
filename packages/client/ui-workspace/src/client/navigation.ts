@@ -350,6 +350,15 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       : undefined
     const target = workspaceId ?? currentWorkspaceId ?? recent
     if (target === undefined) {
+      if (workspace.items.length === 0 && this.ctx.slots.entries('sidebar.directory').length) {
+        const signal = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
+        void this.initializeDefaultWorkspace(signal).then((prepared) => {
+          if (signal.aborted) return
+          if (prepared) this.startSession(prepared.workspaceId, options)
+          else this.clearMain()
+        })
+        return
+      }
       if (initializeDraft) {
         this.notify({ kind: 'createFailed', message: this.ctx.locale.bind('workspace')('draft.workspaceRequired') })
         return

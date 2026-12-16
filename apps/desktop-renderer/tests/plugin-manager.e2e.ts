@@ -118,7 +118,9 @@ describe('web e2e: plugin manager', () => {
           await expect.poll(() => card.evaluate((element) => {
             const panel = element.closest('[data-plugin-panel]')!
             const heading = panel.querySelector('[data-plugin-bar][data-natural] h1')!.getBoundingClientRect()
-            const column = element.parentElement!.getBoundingClientRect()
+            const list = element.parentElement!
+            const column = list.getBoundingClientRect()
+            const track = Number.parseFloat(getComputedStyle(list).gridTemplateColumns)
             const bounds = element.getBoundingClientRect()
             const icon = element.querySelector('[class*="_cardIcon"]')!.getBoundingClientRect()
             const title = element.querySelector('[class*="_cardTitle"]')!.getBoundingClientRect()
@@ -134,7 +136,7 @@ describe('web e2e: plugin manager', () => {
               iconAligned: same(icon.left, heading.left),
               titleAligned: same(title.left, icon.right + Number.parseFloat(getComputedStyle(head).columnGap)),
               leftBleed: same(bounds.left, column.left - bleed),
-              rightBleed: same(bounds.right, column.right + bleed),
+              rightBleed: same(bounds.right, column.left + track + bleed),
               radii: style.borderTopLeftRadius === radius
                 && getComputedStyle(element.querySelector('[class*="_cardOpen"]')!, '::after').borderTopLeftRadius === radius,
               toolbar: actions.length > 0 && actions.every(action => same(action.getBoundingClientRect().height, 32)),

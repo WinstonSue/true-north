@@ -76,11 +76,11 @@ describe('desktop welcome Web operations', () => {
     expect(host.send.mock.calls.every(([, init]) => !(init?.body as string | undefined)?.includes('credentials/set'))).toBe(true)
   })
 
-  it('reads language without querying account or model providers', async () => {
+  it('reads startup preferences without querying accounts, providers or credentials', async () => {
     const host = transport('zh')
     const backend = connectDesktopWelcome(url, cookie, host.send)
     host.send.mockClear()
-    expect(await backend.readLocalePreference()).toBe('zh')
+    expect(await backend.readAppearance()).toEqual({ localePreference: 'zh', themePreference: 'system' })
     expect(host.send).toHaveBeenCalledOnce()
     expect(host.send.mock.calls[0]![0]).toContain('/api/settings/describe')
   })

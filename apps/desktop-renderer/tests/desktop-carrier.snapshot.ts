@@ -20,6 +20,7 @@ import { prepareDevelopmentProject } from '../../desktop/scripts/development-pro
 import { developmentRuntimeDirectory, resolveDesktopBuildTarget } from '../../desktop/scripts/desktop-build-paths.mjs'
 import { DESKTOP_HOST_PROTOCOL_VERSION } from '../../desktop/src/host-protocol.ts'
 import { parseSeedFixture } from './scaffold.ts'
+import { waitForDesktopWorkspace } from './desktop-session.ts'
 import { REPO_ROOT } from './support.ts'
 
 const SCENARIO = fileURLToPath(new URL('../../../snapshots/desktop/retained-personal-session', import.meta.url))
@@ -184,19 +185,7 @@ it.skipIf(!supportedPlatform || process.env.DSH_EXAMPLE_MODE !== 'lib')(
       const app = application
       const rendererErrors: Error[] = []
       app.on('window', (window) => { window.on('pageerror', (error) => { rendererErrors.push(error) }) })
-      await expect.poll(async () => {
-        for (const window of app.windows()) {
-          if (await window.locator('#use-local').isVisible()) return true
-        }
-        return false
-      }, { timeout: 60_000 }).toBe(true)
-      const welcome = app.windows().find(window => window.url().includes('welcome'))
-      if (welcome === undefined) throw new Error('The normal Desktop welcome window did not open')
-      await welcome.locator('#use-local').click()
-      await expect.poll(() => app.windows().some(window => window.url() === 'dsh-app://app/'), { timeout: 30_000 }).toBe(true)
-      const page = app.windows().find(window => window.url() === 'dsh-app://app/')
-      if (page === undefined) throw new Error('Desktop did not open its local application document')
-      await page.locator('[data-composer-input]').first().waitFor({ timeout: 30_000 })
+      const page = await waitForDesktopWorkspace(app)
       const servedDocument = await page.evaluate(async () => (await fetch('/index.html')).text())
       const bootGate = '<script>globalThis.__DSH_BOOT_READY__ = Promise.withResolvers()</script>'
       expect(servedDocument).toContain(bootGate)
@@ -267,7 +256,7 @@ it.skipIf(!supportedPlatform || process.env.DSH_EXAMPLE_MODE !== 'lib')(
       await rules.click()
       await expect.poll(() => automation.getAttribute('aria-current')).toBe('page')
       await expect.poll(() => rules.getAttribute('aria-current')).toBe('page')
-      await page.getByRole('button', { name: /^(New rule|新建规则)$/u }).waitFor()
+      await page.locator('header').getByRole('button', { name: /^(New rule|新建规则)$/u }).waitFor()
       await page.screenshot({ path: join(artifacts, `desktop-automation-sidebar-${String(process.pid)}.png`) })
       expect(await readFile(resolve(SCENARIO, manifest.session.source), 'utf8')).toBe(source)
       expect(rendererErrors, rendererErrors.map(error => error.stack ?? error.message).join('\n')).toEqual([])

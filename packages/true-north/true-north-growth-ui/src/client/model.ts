@@ -30,6 +30,7 @@ export interface GrowthEditor {
   source: string
   override: boolean
   overdueTimes: string
+  beforeEndMinutes: string
   todayTimes: string
 }
 
@@ -97,6 +98,7 @@ export function editGrowth(
     duration: record && 'durationSeconds' in record ? String(record.durationSeconds) : '1800',
     source: source.kind !== 'none' && 'id' in source ? `${source.kind}/${source.id}` : '',
     override: reminder !== null,
+    beforeEndMinutes: reminder && 'beforeEndMinutes' in reminder ? String(reminder.beforeEndMinutes ?? '') : '',
     overdueTimes: reminder && 'overdueTimes' in reminder ? reminder.overdueTimes.join(', ') : '08:00, 21:00',
     todayTimes:
       reminder && 'todayTimes' in reminder
@@ -107,7 +109,7 @@ export function editGrowth(
             ? reminder.times.join(', ')
             : collection === 'habits'
               ? '21:00'
-              : 'planStart, 21:00',
+              : collection === 'tasks' ? 'planStart' : 'planStart, 21:00',
   }
 }
 const list = (value: string) =>
@@ -149,6 +151,9 @@ export function editorCommand(editor: GrowthEditor): G.GrowthCommand {
     startAt: instant(editor.startAt),
     endAt: instant(editor.endAt),
   }
+  const lead = editor.beforeEndMinutes && (collection !== 'tasks' || editor.endAt)
+    ? { beforeEndMinutes: Number(editor.beforeEndMinutes) }
+    : {}
   switch (collection) {
     case 'goals': {
       const input: G.GrowthGoalInput = { ...common, type: editor.goalType, parentId: parentId ?? null }
@@ -163,7 +168,7 @@ export function editorCommand(editor: GrowthEditor): G.GrowthCommand {
         estimateSeconds: editor.estimate ? Number(editor.estimate) * 60 : null,
         tags: list(editor.tags),
         reminder: editor.override
-          ? { overdueTimes: list(editor.overdueTimes), currentTimes: list(editor.todayTimes) }
+          ? { ...lead, overdueTimes: list(editor.overdueTimes), currentTimes: list(editor.todayTimes) }
           : null,
       }
       return current ? { kind: 'updateTask', id: current.id, expectedRevision, input } : { kind: 'createTask', input }
@@ -187,7 +192,7 @@ export function editorCommand(editor: GrowthEditor): G.GrowthCommand {
         urgency: editor.urgency ? Number(editor.urgency) : null,
         source,
         reminder: editor.override
-          ? { overdueTimes: list(editor.overdueTimes), todayTimes: list(editor.todayTimes) }
+          ? { ...lead, overdueTimes: list(editor.overdueTimes), todayTimes: list(editor.todayTimes) }
           : null,
       }
       return current ? { kind: 'updateTodo', id: current.id, expectedRevision, input } : { kind: 'createTodo', input }
@@ -215,7 +220,7 @@ export function editorCommand(editor: GrowthEditor): G.GrowthCommand {
         planEndTime: editor.planEndTime,
         rule: editor.rule,
         reminder: editor.override
-          ? { overdueTimes: list(editor.overdueTimes), todayTimes: list(editor.todayTimes) }
+          ? { ...lead, overdueTimes: list(editor.overdueTimes), todayTimes: list(editor.todayTimes) }
           : null,
       }
       return current

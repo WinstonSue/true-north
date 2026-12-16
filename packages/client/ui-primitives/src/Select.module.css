@@ -11,7 +11,7 @@
 }
 
 .wrap:focus-within {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--dsw-alias-action, var(--dsw-alias-state-business-primary));
 }
 
 .wrap[data-disabled='true'] {
@@ -54,4 +54,8 @@
     font-size: 16px;
     line-height: 24px;
   }
+}
+
+[data-dsw-accent] .wrap:focus-within {
+  box-shadow: 0 0 0 var(--dsw-focus-ring-width) color-mix(in srgb, var(--dsw-focus-ring-color) 16%, transparent);
 }

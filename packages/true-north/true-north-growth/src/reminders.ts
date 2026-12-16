@@ -267,7 +267,15 @@ export async function applyGrowthMaintenance(
     }
   }
   for (const todo of snapshot.todos) {
-    if (todo.status !== 'todo' || todo.source.kind === 'habit' || todo.planDate > now.date) continue
+    if (todo.status !== 'todo' || todo.source.kind === 'habit') continue
+    if (todo.reminder?.beforeEndMinutes) {
+      // Todo deadlines are local wall-clock values, independent of the host timezone.
+      const end = todo.planDate + 'T' + todo.planEndTime
+      const due = new Date(Date.parse(end + ':00Z') - todo.reminder.beforeEndMinutes * 60000).toISOString()
+      if (now.date + 'T' + now.time < end)
+        await enqueue('todo', todo, due.slice(0, 10), [due.slice(11, 16)])
+    }
+    if (todo.planDate > now.date) continue
     const rule = todo.reminder ?? defaults.todo
     await enqueue(
       'todo',
@@ -280,6 +288,10 @@ export async function applyGrowthMaintenance(
   for (const task of snapshot.tasks) {
     if (task.status !== 'todo' && task.status !== 'doing') continue
     const rule = task.reminder ?? defaults.task
+    if (task.endAt && rule.beforeEndMinutes && Date.parse(task.endAt) > Date.parse(command.now)) {
+      const due = growthCalendar(new Date(Date.parse(task.endAt) - rule.beforeEndMinutes * 60000).toISOString(), command.timeZone)
+      await enqueue('task', task, due.date, [due.time])
+    }
     if (task.endAt && new Date(task.endAt).getTime() < new Date(command.now).getTime()) {
       const end = growthCalendar(task.endAt, command.timeZone)
       await enqueue(

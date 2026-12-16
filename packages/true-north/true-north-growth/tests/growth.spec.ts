@@ -308,7 +308,7 @@ describe('native Growth', () => {
     expect((await service.snapshot()).todos).toHaveLength(1)
   })
 
-  it('requires active goals for habits and does not leak a partially created recurrence', async (test) => {
+  it('rejects inactive goal links without creating a partial recurrence', async (test) => {
     const { service, path } = await open(test),
       parent = await goal(service)
     await apply(service, {

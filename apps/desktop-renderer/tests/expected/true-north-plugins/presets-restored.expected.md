@@ -5,6 +5,7 @@
     - button "Models"
     - button "Agent presets"
     - button "Agent tools"
+    - button "Data and backup"
   - button "Open configuration file"
   - button "Close"
   - heading "Agent presets" [level=2]

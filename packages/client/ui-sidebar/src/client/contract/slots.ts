@@ -27,6 +27,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     }
   }
   interface SlotMap {
+    /** Product navigation that delegates session creation to the history header. */
+    'sidebar.directory': { kind: 'single'; scope: 'root'; owner: { wide: boolean } }
     /** Non-interactive notification inside the collapsed sidebar expand button. */
     'sidebar.toggle.badge': { kind: 'single'; scope: 'root'; owner: Record<never, never> }
     /**
@@ -144,6 +146,9 @@ export interface SidebarPanelActionsOwnerProps {
  * boundary. Business data and actions arrive through the region's own inject.
  */
 export interface SidebarSectionOwnerProps {
+  /** Personal history has no folder controls. */
+  personal?: boolean
+  newSession?: (() => void) | undefined
   /** Shell fold-state output: wide renders the full browser, rail the icon column. */
   wide: boolean
   /** Ensure the sidebar is visible; safe to call while already expanded. */
@@ -223,7 +228,7 @@ export type SidebarRootInjected = {
     /** Ids of unpinned panel launchers held in memory until plugin reload. */
     entryPins: ObservableSnapshot<readonly string[]>
     /** Whether `sidebar.panellist.actions` has registrations. */
-    entryActions: ObservableSnapshot<boolean>
+    entryActions: ObservableSnapshot<boolean | 'directory'>
     /** Whether a distribution supplies controls beside the brand. */
     brandActions: ObservableSnapshot<boolean>
   }
@@ -242,6 +247,7 @@ export type SidebarRootComponentProps =
     | 'sidebar.brand.actions'
     | 'sidebar.toggle.badge'
     | 'sidebar.panellist.actions'
+    | 'sidebar.directory'
     | 'sidebar.workspaces'
     | 'sidebar.settings'
     | 'sidebar.footer.action'

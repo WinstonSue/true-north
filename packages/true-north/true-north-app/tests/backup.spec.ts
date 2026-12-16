@@ -2,6 +2,7 @@
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import sqlite3 from 'sqlite3'
 import { DatabaseSync } from 'node:sqlite'
 import { Context } from '@deepseek-ai/cordis'
 import { expect, it, onTestFinished } from 'vitest'
@@ -112,5 +113,32 @@ it('prunes delivered outbox rows, excess receipts, and terminal delivery jobs wh
     expect(remainingJobs).toEqual(['j3', 'j4', 'j5'])
   } finally {
     check.close()
+  }
+})
+
+it.each(['prune', 'backup'])('keeps the live writer WAL reachable after %s and subsequent writes', async (operation) => {
+  const root = await mkdtemp(join(tmpdir(), 'true-north-live-'))
+  const path = join(root, 'true-north.sqlite')
+  const writer = new sqlite3.Database(path)
+  const exec = (sql: string) => new Promise<void>((resolve, reject) => {
+    writer.exec(sql, (error) =>{  if (error) reject(error); else resolve() })
+  })
+  try {
+    await exec('PRAGMA journal_mode=WAL; CREATE TABLE sample (id INTEGER); INSERT INTO sample VALUES (1)')
+    if (operation === 'prune') await pruneTrueNorthHistory(root, { checkpoint: true })
+    else await exportTrueNorthBackup(root, join(root, 'backup'))
+    await exec('INSERT INTO sample VALUES (2)')
+    // Crash recovery must work from the named files while the original connection is still open.
+    const copy = join(root, 'crash.sqlite')
+    for (const suffix of ['', '-wal']) await writeFile(copy + suffix, await readFile(path + suffix))
+    const reader = new DatabaseSync(copy)
+    try {
+      expect(reader.prepare('SELECT id FROM sample ORDER BY id').all()).toEqual([{ id: 1 }, { id: 2 }])
+    } finally {
+      reader.close()
+    }
+  } finally {
+    await new Promise<void>((resolve, reject) =>{  writer.close((error) =>{  if (error) reject(error); else resolve() }) })
+    await rm(root, { recursive: true, force: true })
   }
 })

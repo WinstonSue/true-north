@@ -77,3 +77,8 @@
     background: var(--dsw-alias-button-primary-hover);
   }
 }
+
+[data-dsw-accent] .splitPrimary:active:not(:disabled),
+[data-dsw-accent] .splitTrigger:active:not(:disabled) {
+  background: var(--dsw-alias-button-primary-pressed);
+}

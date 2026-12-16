@@ -17,6 +17,6 @@
 - article:
   - heading "Dining · CNY" [level=2]
   - paragraph: Monthly
-  - paragraph: CNY 12.30 / CNY 100.00
-  - progressbar "12.3% used"
-  - paragraph: 12.3% used
+  - paragraph: CNY 12.30 / CNY 10.00
+  - progressbar "123.0% used"
+  - paragraph: 123.0% used · Over budget

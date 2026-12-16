@@ -1,6 +1,7 @@
 /** Currency-separated totals and the original currency precision rules. */
 import { ExpenseInputError } from './validation.ts'
-import type { CurrencyTotal } from './types.ts'
+import { shanghaiDateKey } from './calendar.ts'
+import type { CurrencyTotal, ExpenseSnapshot, ExpenseTransaction } from './types.ts'
 
 /**
  * Normalize an explicitly chosen three-letter currency; absence remains unknown.
@@ -50,13 +51,13 @@ export function validateAmount(amount: number, currency?: string | null): number
  * @returns distinct income, expense and net totals for each currency.
  */
 export function currencyTotals(
-  rows: readonly { currency: string | null; type: 'income' | 'expense'; amount: number }[],
+  rows: readonly { currency: string | null; type: 'income' | 'expense'; amount: number; refundOf?: string | null }[],
 ): CurrencyTotal[] {
   const groups = new Map<string, { income: bigint; expense: bigint; factor: number }>()
   for (const row of rows) {
     const code = row.currency ?? ''
     const group = groups.get(code) ?? { income: 0n, expense: 0n, factor: 10 ** currencyDigits(code) }
-    group[row.type] += BigInt(Math.round(row.amount * group.factor))
+    group[row.type] += BigInt(Math.round(row.amount * group.factor)) * (row.refundOf ? -1n : 1n)
     groups.set(code, group)
   }
   return [...groups.entries()]
@@ -71,4 +72,32 @@ export function currencyTotals(
         net: Number(group.income - group.expense) / group.factor,
       }
     })
+}
+
+/**
+ * Group the active selection by month and expense category, preserving currency precision.
+ * @param rows - Transactions matching the active ledger filters.
+ * @returns Chronological totals and expense distribution.
+ */
+export function spendingBreakdown(rows: ExpenseTransaction[]): NonNullable<ExpenseSnapshot['breakdown']> {
+  const months = new Map<string, ExpenseTransaction[]>()
+  const categories = new Map<string, ExpenseTransaction[]>()
+  function add(group: Map<string, ExpenseTransaction[]>, key: string, row: ExpenseTransaction): void {
+    const values = group.get(key)
+    if (values) values.push(row)
+    else group.set(key, [row])
+  }
+  for (const row of rows) {
+    add(months, shanghaiDateKey(row.transactionDateTime).slice(0, 7), row)
+    if (row.type === 'expense') add(categories, row.category, row)
+  }
+  return {
+    months: [...months.keys()]
+      .sort()
+      .reverse()
+      .flatMap(month => currencyTotals(months.get(month) ?? []).map(total => ({ month, total }))),
+    categories: [...categories].flatMap(([category, entries]) =>
+      currencyTotals(entries).map(total => ({ category, total })),
+    ),
+  }
 }

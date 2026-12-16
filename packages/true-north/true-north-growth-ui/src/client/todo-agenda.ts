@@ -4,7 +4,7 @@ import { taskLocalDay } from './task-agenda.ts'
 
 /** One selected day's todo section. */
 export interface TodoAgendaGroup {
-  kind: 'overdue' | 'scheduled' | 'done' | 'abandoned'
+  kind: 'overdue' | 'tomorrow' | 'later' | 'scheduled' | 'done' | 'abandoned'
   todos: GrowthTodo[]
 }
 
@@ -24,12 +24,18 @@ export function todoAgendaGroups(
 ): TodoAgendaGroup[] {
   const active = todos
     .filter(todo => todo.status === 'todo')
-    .sort((a, b) => a.planStartTime.localeCompare(b.planStartTime))
+    .sort((a, b) => a.planDate.localeCompare(b.planDate) || a.planStartTime.localeCompare(b.planStartTime))
+  const tomorrow = new Date(Date.parse(today + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)
+  const upcoming: TodoAgendaGroup[] = [
+    { kind: 'tomorrow', todos: active.filter(todo => todo.planDate === tomorrow) },
+    { kind: 'later', todos: active.filter(todo => todo.planDate > tomorrow) },
+  ]
   return [
     ...(selected === today
       ? [{ kind: 'overdue' as const, todos: active.filter(todo => todo.planDate < today) }]
       : []),
     { kind: 'scheduled', todos: active.filter(todo => todo.planDate === selected) },
+    ...(selected === today ? upcoming.filter(group => group.todos.length) : []),
     {
       kind: 'done',
       todos: todos.filter(todo => todo.status === 'done' && taskLocalDay(todo.doneAt, timeZone) === selected),

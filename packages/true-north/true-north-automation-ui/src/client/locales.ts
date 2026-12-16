@@ -1,11 +1,11 @@
 /** Product copy for automation authoring and execution status. */
 export const en = {
-  title: 'Automation', description: 'Manage scheduled tasks, workflows, event rules and connections.', tasks: 'Scheduled tasks', workflows: 'Workflows', rules: 'Event rules', operations: 'Operations', connections: 'Connections',
+  title: 'Automation', description: 'Manage scheduled tasks, workflows, event rules and connections.', tasks: 'Scheduled tasks', workflows: 'Workflows', rules: 'Event rules', operations: 'Run history', allRuns: 'All sources', lastInstruction: 'Latest AI deliveries', delivered: 'Sent to session', pickWorkflow: 'Choose a published workflow', connections: 'Connections',
   externalStep: 'Run authorized automation',
   newRule: 'New rule', newConnection: 'New connection', edit: 'Edit', save: 'Save', close: 'Close', pause: 'Pause', resume: 'Resume', paused: 'Paused', remove: 'Delete rule', removeHelp: 'Delete {name}? Existing operations keep their original rule and continue.',
   enabled: 'Enabled', name: 'Name', source: 'Event source', eventTypes: 'Event types', eventTypesHelp: 'Separate values with commas or new lines.',
   action: 'Action', workflow: 'Run a workflow', assistant: 'Ask the assistant', project: 'Send a project task to CodeNote',
-  definitionId: 'Workflow ID', definitionVersion: 'Published version', instructions: 'Instructions', preset: 'Authorized assistant preset',
+  definitionId: 'Workflow', definitionVersion: 'Published version', instructions: 'Instructions', preset: 'Authorized assistant preset',
   projectId: 'CodeNote project ID', connection: 'Connection', chooseConnection: 'Choose a connection',
   advanced: 'Output and follow-up permissions', outputSchema: 'Output JSON schema', derivedTypes: 'Allowed derived event types', childRules: 'Allowed child rule IDs',
   notificationChannels: 'Notification connections', noRecords: 'No records yet', detail: 'Details', run: 'Run now', input: 'Input JSON',
@@ -47,12 +47,12 @@ export const en = {
 export type AutomationLocaleKey = keyof typeof en
 /** Chinese automation labels, aligned with the English key set. */
 export const zh: Record<AutomationLocaleKey, string> = {
-  title: '自动化', description: '统一管理定时任务、工作流、事件规则与外部连接', tasks: '定时任务', workflows: '工作流', rules: '事件规则', operations: '操作记录', connections: '连接',
+  title: '自动化', description: '统一管理定时任务、工作流、事件规则与外部连接', tasks: '定时任务', workflows: '工作流', rules: '事件规则', operations: '运行记录', allRuns: '全部来源', lastInstruction: 'AI 指令最近投递', delivered: '已发送至会话', pickWorkflow: '选择已发布的工作流', connections: '连接',
   externalStep: '运行已授权自动化',
   newRule: '新建规则', newConnection: '新建连接', edit: '编辑', save: '保存', close: '关闭', pause: '暂停', resume: '恢复', paused: '已暂停', remove: '删除规则', removeHelp: '删除{name}？已接纳的操作保留原规则并继续执行',
   enabled: '启用', name: '名称', source: '事件来源', eventTypes: '事件类型', eventTypesHelp: '多个值以逗号或换行分隔',
   action: '执行动作', workflow: '运行工作流', assistant: '交给内置助手', project: '通过 CodeNote 提交项目任务',
-  definitionId: '工作流 ID', definitionVersion: '已发布版本', instructions: '任务要求', preset: '已授权助手预设',
+  definitionId: '工作流', definitionVersion: '已发布版本', instructions: '任务要求', preset: '已授权助手预设',
   projectId: 'CodeNote 项目 ID', connection: '连接', chooseConnection: '选择连接',
   advanced: '结果与后续操作权限', outputSchema: '输出 JSON Schema', derivedTypes: '允许派生的事件类型', childRules: '允许的子规则 ID',
   notificationChannels: '通知连接', noRecords: '暂无记录', detail: '查看详情', run: '立即执行', input: '输入 JSON',

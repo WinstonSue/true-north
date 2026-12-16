@@ -130,7 +130,7 @@
     },
     {
       "name": "decompose_goal",
-      "description": "Prepare several independently editable goal decomposition suggestions for user review. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.",
+      "description": "Prepare one or more independently editable goal decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Describe the completion criteria in reason. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -195,7 +195,7 @@
     },
     {
       "name": "decompose_task",
-      "description": "Prepare several independently editable task decomposition suggestions for user review. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.",
+      "description": "Prepare one or more independently editable task decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Describe the completion criteria in reason. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.",
       "parameters": {
         "type": "object",
         "properties": {

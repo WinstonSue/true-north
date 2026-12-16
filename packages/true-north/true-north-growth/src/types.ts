@@ -16,11 +16,15 @@ export type GrowthCollection = 'goals' | 'tasks' | 'todos' | 'habits' | 'repeats
 export type GrowthStatus = 'todo' | 'doing' | 'done' | 'abandoned'
 /** Todo reminder overrides; planStart refers to the occurrence's planned start time. */
 export interface GrowthTodoReminder {
+  /** Optional lead time for an individual deadline reminder. */
+  beforeEndMinutes?: number
   overdueTimes: string[]
   todayTimes: string[]
 }
 /** Task reminders distinguish an active date range from an overdue task. */
 export interface GrowthTaskReminder {
+  /** Optional lead time for an individual deadline reminder. */
+  beforeEndMinutes?: number
   overdueTimes: string[]
   currentTimes: string[]
 }
@@ -240,7 +244,7 @@ export interface GrowthTodoInput {
   source?: GrowthTodoSource
   reminder?: GrowthTodoReminder | null
 }
-/** Habit field edits retain an explicit validated recurrence rule. */
+/** Habits have a validated recurrence rule and may link to zero or more active goals. */
 export interface GrowthHabitInput {
   name: string
   description?: string

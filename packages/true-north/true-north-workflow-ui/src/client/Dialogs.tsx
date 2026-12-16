@@ -7,6 +7,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 import type { WorkflowConflictSuggestion } from '@deepseek-ai/dsh-true-north-workflow-assist/types'
 import type { WorkflowActions } from './types.ts'
+import { withReviewDefaults } from './store.ts'
 import type { WorkflowStoreProps } from './store.ts'
 import type { WorkflowLocaleKey } from './locales.ts'
 import { Inputs } from './Fields.tsx'
@@ -299,7 +300,7 @@ export function WorkspaceForm(
                 variant="outline"
                 disabled={busy}
                 onClick={() => {
-                  props.actions.reloadWorkspace(workspace)
+                  props.actions.reloadWorkspace(withReviewDefaults(workspace,plan))
                   setNotice(null)
                 }}
               >

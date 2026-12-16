@@ -60,15 +60,11 @@ export function travelTagTone(value: string): TagTone {
     case 'upcoming':
     case 'ordering':
     case 'syncing':
-    case 'pending':
       return 'info'
+    case 'pending':
     case 'conflict':
-    case 'estimated':
-    case 'skipped':
       return 'warning'
-    case 'cancelled':
     case 'error':
-    case 'refunded':
       return 'danger'
     default:
       return 'neutral'
@@ -138,7 +134,7 @@ export function TripOverviewSection({
         <h2>{t('nextLeg')}</h2>
         {nextLeg ? (
           <p>
-            {nextLeg.origin} → {nextLeg.destination} · {clock(nextLeg.departAt)}{' '}
+            {nextLeg.origin} → {nextLeg.destination} · <span className={css.departure}>{clock(nextLeg.departAt)}</span>{' '}
             <Tag tone={travelTagTone(nextLeg.status)}>{status(nextLeg.status)}</Tag>
           </p>
         ) : (
@@ -150,7 +146,7 @@ export function TripOverviewSection({
         {upcoming.length ? (
           upcoming.map(value => (
             <p key={value.id}>
-              {clock(value.dueAt)} · {value.title}
+              <span className={css.due}>{clock(value.dueAt)}</span> · {value.title}
             </p>
           ))
         ) : (
@@ -161,7 +157,7 @@ export function TripOverviewSection({
         <h2>{t('syncProblems')}</h2>
         {problems.length ? (
           problems.map(value => (
-            <p key={value.id}>
+            <p key={value.id} data-problem={'syncState' in value ? value.syncState : value.accountingState}>
               {value.title}
               {value.lastSyncError ? ` · ${syncError(value.lastSyncError)}` : ''}
             </p>

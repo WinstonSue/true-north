@@ -1,13 +1,18 @@
 /** Personal Alipay and WeChat CSV/XLSX parsing; no ledger writes occur here. */
+import { activeRules, classifyBill } from './bill-rules.ts'
+import type { BillRule } from './types.ts'
 import { parse } from 'csv-parse/sync'
 import iconv from 'iconv-lite'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { validateAmount } from './money.ts'
+import { normalizeCurrency, validateAmount } from './money.ts'
 import type { BillImportInput, BillRow, BillRowId } from './types.ts'
 
 /** Deployment-owned bounds inherited from the original personal-statement importer. */
 export interface BillParseLimits {
+  rules?: BillRule[]
+  originalCurrencies?: Map<string, string | null>
+  currency?: string
   maxFileBytes: number
   maxRows: number
   maxRecordSize: number
@@ -16,12 +21,17 @@ export interface BillParseLimits {
 const aliases = {
   date: ['交易时间', '交易创建时间', '创建时间'],
   direction: ['收/支', '收支', '收支类型'],
+  currency: ['币种', '货币', '交易币种', 'Currency'],
+  settlement: ['结算币种', '入账币种'],
+  paid: ['结算金额', '入账金额'],
+  original: ['原交易订单号', '原交易号', '原交易单号', '原订单号'],
   amount: ['金额(元)', '金额（元）', '金额', '交易金额'],
   id: ['交易订单号', '交易单号', '支付宝交易号', '交易号'],
   status: ['当前状态', '交易状态'],
   counterparty: ['交易对方', '对方名称'],
   product: ['商品', '商品名称', '商品说明', '交易名称'],
   kind: ['交易类型', '交易分类'],
+  method: ['收/付款方式', '支付方式', '收付款方式', '付款方式'],
   note: ['备注'],
 } as const
 
@@ -29,7 +39,9 @@ const clean = (value: unknown): string => {
   if (value === null || value === undefined) return ''
   if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean' && typeof value !== 'bigint')
     throw billError('content')
-  return String(value).replace(/^\uFEFF/, '').trim()
+  return String(value)
+    .replace(/^\uFEFF/, '')
+    .trim()
 }
 const header = (value: unknown): string => clean(value).replace(/\s/g, '').replace(/（/g, '(').replace(/）/g, ')')
 const indexOfHeader = (row: unknown[], names: readonly string[]): number =>
@@ -61,31 +73,6 @@ function parseDate(text: string): string {
   )
     throw new Error('Invalid statement timestamp')
   return date.toISOString()
-}
-
-function categoryFor(text: string, type: 'income' | 'expense'): string {
-  if (type === 'income')
-    return /工资|薪资/.test(text)
-      ? 'salary'
-      : /奖金/.test(text)
-        ? 'bonus'
-        : /兼职/.test(text)
-          ? 'freelance'
-          : 'other_income'
-  for (const [pattern, category] of [
-    [/餐饮|餐厅|外卖|美食|咖啡/, 'dining'],
-    [/交通|地铁|公交|打车|车票/, 'transportation'],
-    [/医疗|医院|药品/, 'healthcare'],
-    [/教育|学费/, 'education'],
-    [/服饰|购物|百货/, 'shopping'],
-    [/旅游|旅行|酒店/, 'travel'],
-    [/水电|燃气|物业/, 'utilities'],
-    [/住房|房租/, 'rent'],
-    [/娱乐|电影|游戏/, 'entertainment'],
-    [/日用|生活用品/, 'groceries'],
-  ] as const)
-    if (pattern.test(text)) return category
-  return 'other_expense'
 }
 
 const MAX_XLSX_ENTRIES = 1000
@@ -132,7 +119,7 @@ function assertBoundedXlsxArchive(bytes: Buffer, maxFileBytes: number): void {
 }
 
 /**
- * Parse a bounded personal statement while retaining special and invalid rows for review.
+ * Parse a bounded personal statement with mixed CSV line endings, while retaining special and invalid rows for review.
  * @param input - Explicit source, filename and native binary file field.
  * @param limits - File, row and CSV-record bounds.
  * @returns detached parsed rows with exact provider transaction identities and China-time instants.
@@ -152,6 +139,7 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
     try {
       rows = parse(content, {
         bom: true,
+        record_delimiter: ['\r\n', '\n', '\r'],
         relax_column_count: true,
         skip_empty_lines: true,
         max_record_size: limits.maxRecordSize,
@@ -186,23 +174,21 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
         rows.push(values)
       })
   } else throw billError('format')
-  const headerRow = rows.findIndex(row =>
-    (['date', 'direction', 'amount', 'id', 'status'] as const).every(key => indexOfHeader(row, aliases[key]) >= 0),
-  )
+  const isHeading = (row: unknown[]): boolean =>
+    (indexOfHeader(row, aliases.amount) >= 0 || indexOfHeader(row, aliases.paid) >= 0) &&
+    (['date', 'direction', 'id', 'status'] as const).every(key => indexOfHeader(row, aliases[key]) >= 0)
+  const headerRow = rows.findIndex(isHeading)
   const heading = rows[headerRow]
   if (!heading) throw billError('header')
   const columns = Object.fromEntries(
     Object.entries(aliases).map(([key, names]) => [key, indexOfHeader(heading, names)]),
   )
+  const rules = activeRules(limits.rules ?? [])
   const result: BillRow[] = []
   for (const [index, row] of rows.entries()) {
     if (index <= headerRow) continue
     const read = (key: keyof typeof aliases): string => clean(row[columns[key] ?? -1])
-    if (
-      !row.some(cell => clean(cell)) ||
-      /^[-=]+$|^共\d|^合计|^导出|^统计/.test(clean(row[0])) ||
-      indexOfHeader(row, aliases.date) >= 0
-    )
+    if (!row.some(cell => clean(cell)) || /^[-=]+$|^共\d|^合计|^导出|^统计/.test(clean(row[0])) || isHeading(row))
       continue
     const direction = read('direction'),
       status = read('status'),
@@ -216,10 +202,40 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
       reason: BillRow['reason'] = '',
       amount = 0,
       date = ''
+    const paid = read('paid'),
+      settlement = read('settlement')
+    const raw = (paid || read('amount')).trim()
+    const unit = raw.match(/^[A-Za-z]{3}|[A-Za-z]{3}$/)?.[0]?.toUpperCase()
+    const label = (
+      settlement ||
+      read('currency') ||
+      unit ||
+      limits.originalCurrencies?.get(input.source + ':' + externalId) ||
+      limits.currency ||
+      'CNY'
+    ).toUpperCase()
+    let currency = 'CNY'
     try {
-      const text = read('amount').replace(/[¥￥,\s]/g, '')
-      if (!/^-?\d+(\.\d{1,2})?$/.test(text)) throw new Error('Invalid statement amount')
-      amount = validateAmount(Math.abs(Number(text)), 'CNY')
+      const names: Record<string, string> = {
+        人民币: 'CNY',
+        美元: 'USD',
+        港币: 'HKD',
+        日元: 'JPY',
+        欧元: 'EUR',
+        英镑: 'GBP',
+      }
+      currency = normalizeCurrency(names[label] ?? label) ?? 'CNY'
+      if (
+        (unit && unit !== currency) ||
+        (!!paid !== !!settlement && (!read('currency') || read('currency') !== settlement)) ||
+        (/[$€£]/.test(raw) && !settlement && !read('currency') && !unit)
+      ) {
+        state = 'invalid'
+        reason = 'unclearCurrency'
+      }
+      const text = raw.replace(/^[A-Za-z]{3}|[A-Za-z]{3}$/g, '').replace(/[¥￥$€£,\s]/g, '')
+      if (!/^-?\d+(\.\d+)?$/.test(text)) throw new Error('Invalid statement amount')
+      amount = validateAmount(Math.abs(Number(text)), currency)
       date = parseDate(read('date'))
     } catch (_error) {
       state = 'invalid'
@@ -233,21 +249,31 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
       state = 'invalid'
       reason = 'missingId'
     }
-    if (/失败|关闭|取消|未支付|待付款|等待|处理中/.test(status)) {
+    if (
+      /失败|未成功|不成功|关闭|取消|未支付|未到账|未完成|未退款|未入账|待付款|等待|处理中|退款中|待处理|已撤销/.test(
+        status,
+      )
+    ) {
       state = 'invalid'
       reason = 'unsuccessful'
     }
-    if (
-      state !== 'invalid' &&
-      (!['收入', '支出'].includes(direction) ||
-        /退款|退回|转账|充值|提现|还款|信用借还|红包|理财|基金|余额宝/.test(`${kind} ${status} ${product}`) ||
-        !/成功|已收款|已支付|已转账|已存入/.test(status))
-    ) {
-      state = 'review'
-      reason = 'special'
+    if (state !== 'invalid' && date && Date.parse(date) > Date.now()) {
+      state = 'invalid'
+      reason = 'futureEntry'
     }
     const counterparty = read('counterparty')
-    result.push({
+    const method = read('method')
+    const original = read('original')
+      .replace(/^[\t'`]+/, '')
+      .trim()
+    const category = type === 'income' ? 'other_income' : 'other_expense'
+    const parsedRow: BillRow = {
+      direction,
+      product,
+      explicitCurrency: !!(unit || settlement || read('currency')),
+      ...(method ? { method } : {}),
+      note: read('note'),
+      original,
       rowId: brandString<BillRowId>(String(index + 1)),
       externalId,
       importKey: `${input.source}:${externalId}`,
@@ -259,8 +285,8 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
       transaction: {
         type,
         amount,
-        currency: 'CNY',
-        category: categoryFor(kind, type),
+        currency,
+        category,
         tags: [input.source],
         description: [counterparty, product, read('note')]
           .filter(part => part && part !== '/')
@@ -268,7 +294,9 @@ export async function parseBill(input: BillImportInput, limits: BillParseLimits)
           .slice(0, 255),
         transactionDateTime: date,
       },
-    })
+    }
+    classifyBill(parsedRow, input.source, rules)
+    result.push(parsedRow)
     if (result.length > limits.maxRows) throw billError('rows')
   }
   if (!result.length) throw billError('empty')

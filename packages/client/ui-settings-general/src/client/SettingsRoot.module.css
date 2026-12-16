@@ -101,7 +101,7 @@
   grid-template-areas:
     'title header'
     'nav options';
-  width: 800px;
+  width: clamp(800px, 80vw, 1120px);
   height: min(800px, calc(100vh - 2 * max(24px, var(--dsh-frame-overlay-top, 24px))));
   max-width: calc(100vw - 48px);
   border-radius: var(--dsw-radius-panel);
@@ -340,3 +340,14 @@
    ui-web base.css's `body > :not(#root)` subtraction covers it wherever it
    overlaps a chrome row's drag — including above every column, which an in-root
    overlay could not promise once a chrome row declares drag itself. */
+
+:global(html[data-personal-navigation]) .triggerRow:not(.railRow) { margin: 0; }
+
+:global(html[data-personal-navigation]) .trigger:not(.rail) {
+  height: 32px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+@media (hover: hover) {
+  :global(html[data-personal-navigation]) .trigger:not(.rail):hover { color: var(--dsw-alias-label-primary); }
+}

@@ -5,24 +5,19 @@
     - button "Scheduled tasks"
     - button "Workflows"
     - button "Event rules"
-    - button "Operations"
+    - button "Run history"
     - button "Connections"
-  - region "Workflow schedules":
-    - heading "Workflow schedules" [level=2]
+  - region "Scheduled tasks":
+    - text: All types
+    - combobox "Task type"
+    - tablist "Task status":
+      - tab "Enabled"
+      - tab "Paused"
+      - tab "Ended"
+      - tab "All" [selected]
+    - searchbox "Search tasks"
     - button "Refresh tasks"
-    - button "Create schedule"
-  - heading "Scheduled instructions" [level=2]
-  - group "Create":
-    - button "New"
-    - button "Choose a creation method"
-  - tablist "Task status":
-    - tab "Enabled" [selected]
-    - tab "Paused"
-    - tab "Ended"
-    - tab "All"
-  - searchbox "Search tasks"
-  - tabpanel "Enabled":
-    - status:
-      - heading "No scheduled instructions" [level=2]
-      - button "New automation task"
-    - list "Task catalog"
+    - button "New task"
+    - tabpanel "All":
+      - paragraph: No scheduled tasks yet
+      - list

@@ -11,7 +11,7 @@ import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT } from './support.ts'
+import { expandTurnProcesses, newEnglishPage, REPO_ROOT } from './support.ts'
 
 const NAME = 'Replacement water-filter cartridge for the household kitchen purifier'
 const EXPECTED = fileURLToPath(new URL('./expected/true-north-business', import.meta.url))
@@ -64,6 +64,7 @@ class InventoryAdapter extends LlmAdapter {
 
 it('reviews independent suggestions and applies only the edited, confirmed item across reload', async () => {
   const scaffold = await launchWebScaffold({
+    firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
     agentPresets: { default: 'personal' },
@@ -76,7 +77,7 @@ it('reviews independent suggestions and applies only the edited, confirmed item 
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl)
-  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   const settled = scaffold.whenTurnSettled()
   const composer = page.locator('[data-composer-input]').first()
   await composer.fill('Suggest the kitchen filter cartridges and drinking water for review.')
@@ -111,13 +112,20 @@ it('reviews independent suggestions and applies only the edited, confirmed item 
   await composer.fill('Workbench draft')
   await composer.press('ControlOrMeta+a')
   await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('Workbench draft')
+  const heading = page.locator('[data-sidebar-workspace-header]').getByText('Sessions', { exact: true })
+  const idleTitle = page.locator('[data-row-key^="session:"][aria-selected="true"]').getByText(/Suggest the kitchen/)
+  await idleTitle.waitFor({ timeout: 5000 })
+  await expect.poll(async () => {
+    const [label, title] = await Promise.all([heading.boundingBox(), idleTitle.boundingBox()])
+    return label && title && Math.abs(label.x - title.x) < 1
+  }).toBe(true)
   const sessionRow = await page.locator('[data-row-key^="session:"][aria-selected="true"]').getAttribute('data-row-key')
   const opener = page.locator('[data-sidebar-workbench-toggle]')
   await opener.click()
   await expect.poll(() => opener.getAttribute('aria-expanded')).toBe('false')
   await opener.click()
-  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
-  await page.getByRole('region', { name: 'Plugins' }).waitFor()
+  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Modules', exact: true }).click()
+  await page.getByRole('region', { name: 'Modules' }).waitFor()
   await review.waitFor()
   expect(await review.getByRole('spinbutton', { name: 'Initial quantity', exact: true }).inputValue()).toBe('4')
   await page.locator(`[data-row-key="${sessionRow}"]`).click()

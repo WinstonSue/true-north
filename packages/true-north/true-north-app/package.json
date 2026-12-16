@@ -48,6 +48,7 @@
     }
   },
   "dependencies": {
+    "sqlite3": "5.1.7",
     "@deepseek-ai/dsh-agent-instructions": "workspace:*",
     "@deepseek-ai/dsh-agent-preset": "workspace:*",
     "@deepseek-ai/dsh-command-compact": "workspace:*",

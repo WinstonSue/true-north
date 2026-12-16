@@ -23,7 +23,7 @@ export function TaskAgenda(props: TaskCalendarProps & { renderTask: (task: Growt
         {groups.length ? (
           groups.map(group => (
             <section key={group.kind} aria-label={props.t(group.kind === 'scheduled' ? 'taskScheduled' : group.kind)}>
-              <h3 className={css.groupTitle}>
+              <h3 className={group.kind === 'overdue' ? css.lateGroup : css.groupTitle}>
                 {props.t(group.kind === 'scheduled' ? 'taskScheduled' : group.kind)} ({group.tasks.length})
               </h3>
               {group.tasks.map(props.renderTask)}

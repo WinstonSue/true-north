@@ -2,7 +2,6 @@
   - heading "Lunch and groceries for the household — reviewed receipt" [level=2]
   - paragraph: Awaiting confirmation
   - paragraph: Review and edit the details. Business records change only when you confirm.
-  - alert: Choose currency
   - group:
     - text: Description
     - textbox "Description": Lunch and groceries for the household — reviewed receipt
@@ -10,9 +9,9 @@
     - combobox "Type"
     - text: Amount
     - spinbutton "Amount": "12.3"
-    - text: Currency
-    - combobox "Currency Use an explicit three-letter currency code. Amounts in different currencies are kept separate."
-    - text: Use an explicit three-letter currency code. Amounts in different currencies are kept separate. Category
+    - text: Currency Chinese Yuan (CNY)
+    - combobox "Currency"
+    - text: Category
     - combobox "Category": dining
     - text: Choose a suggested category or enter your own. Date and time
     - textbox "Date and time":
@@ -23,7 +22,6 @@
     - textbox "Tags"
     - text: Note
     - textbox "Note"
-  - alert: The change was not applied. Review the fields and try again.
   - button "Dismiss"
   - button "Save draft"
   - button "Confirm and apply"

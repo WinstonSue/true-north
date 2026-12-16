@@ -18,7 +18,7 @@ import {
   webSnapshotMode,
 } from './scaffold.ts'
 import { openTrueNorthPlugin, pickDesignOption, readDesignSelectLabel } from './true-north-support.ts'
-import { connectFreshWorkspace, newEnglishPage, REPO_ROOT } from './support.ts'
+import { newEnglishPage, REPO_ROOT } from './support.ts'
 
 const EXPECTED = fileURLToPath(new URL('./expected/true-north-workflow', import.meta.url))
 const TITLE = 'Reviewed household receipt workflow — confirmation, ledger and compensation'
@@ -26,6 +26,7 @@ const SOURCE = 'Workflow source record — a long household receipt name for gro
 
 it('authors and publishes a paired workflow, reviews currency, executes once and compensates through the native ledger', async () => {
   const scaffold = await launchWebScaffold({
+    firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
     agentPresets: { default: 'personal' },
@@ -53,7 +54,7 @@ it('authors and publishes a paired workflow, reviews currency, executes once and
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
   await page.goto(scaffold.authenticatedUrl)
-  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Workflows')
   const workflow = page.getByRole('region', { name: 'Workflows', exact: true })
   await workflow.getByRole('button', { name: 'New workflow', exact: true }).click()
@@ -194,8 +195,9 @@ it('authors and publishes a paired workflow, reviews currency, executes once and
   expect((await scaffold.ctx.trueNorthWorkflow.snapshot()).associations[0]?.definitionId).toBe(definition.id)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.emulateMedia({ colorScheme: 'light' })
-  await openTrueNorthPlugin(page, 'Expenses')
-  const expenses = page.getByRole('region', { name: 'Expenses', exact: true })
+  await openTrueNorthPlugin(page, 'Assets')
+  await page.getByRole('region', { name: 'Assets', exact: true }).getByRole('button', { name: 'Transactions', exact: true }).click()
+  const expenses = page.getByRole('region', { name: 'Assets', exact: true })
   await expenses
     .locator('article')
     .filter({ hasText: 'Workflow source record' })
@@ -211,6 +213,8 @@ it('authors and publishes a paired workflow, reviews currency, executes once and
   await page.emulateMedia({ colorScheme: 'dark' })
   await workflow.getByRole('button', { name: 'Review transaction', exact: true }).click()
   const review = page.getByRole('dialog', { name: 'Review workflow action', exact: true })
+  expect(await review.getByRole('textbox',{ name:'Currency',exact:true }).inputValue()).toBe('CNY')
+  await review.getByRole('textbox',{ name:'Currency',exact:true }).fill('')
   await review.getByRole('textbox', { name: 'Amount', exact: true }).fill('15.5e')
   expect(await review.getByRole('button', { name: 'Confirm action', exact: true }).isDisabled()).toBe(true)
   await page.keyboard.press('Escape')
@@ -377,7 +381,8 @@ it('authors and publishes a paired workflow, reviews currency, executes once and
   await workflow.getByRole('button', { name: 'Runs', exact: true }).click()
   await workflow.getByText('Compensated', { exact: true }).waitFor()
   acknowledgeReloadConnectionLoss(tripwire, beforeReload)
-  await openTrueNorthPlugin(page, 'Expenses')
+  await openTrueNorthPlugin(page, 'Assets')
+  await page.getByRole('region', { name: 'Assets', exact: true }).getByRole('button', { name: 'Transactions', exact: true }).click()
   await expenses
     .locator('[data-expense-transaction]')
     .filter({ hasText: 'Source receipt reviewed' })
@@ -415,6 +420,7 @@ it('authors and publishes a paired workflow, reviews currency, executes once and
 
 it('repairs an unavailable action draft and removes unsupported semantics before publishing without ledger writes', async () => {
   const scaffold = await launchWebScaffold({
+    firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
     agentPresets: { default: 'personal' },
@@ -453,7 +459,7 @@ it('repairs an unavailable action draft and removes unsupported semantics before
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
   await page.goto(scaffold.authenticatedUrl)
-  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Workflows')
   const workflow = page.getByRole('region', { name: 'Workflows', exact: true })
   await workflow.locator('article').filter({ has: page.getByRole('heading', { name: draft.value.title, exact: true }) })
@@ -544,6 +550,7 @@ it('repairs an unavailable action draft and removes unsupported semantics before
 
 it('adds a native connection, moves a node and drops a catalog event without executing business actions', async () => {
   const scaffold = await launchWebScaffold({
+    firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
     agentPresets: { default: 'personal' },
@@ -555,7 +562,7 @@ it('adds a native connection, moves a node and drops a catalog event without exe
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
   await page.goto(scaffold.authenticatedUrl)
-  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Workflows')
   const workflow = page.getByRole('region', { name: 'Workflows', exact: true })
   await workflow.getByRole('button', { name: 'New workflow', exact: true }).click()

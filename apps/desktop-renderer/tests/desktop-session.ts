@@ -19,6 +19,22 @@ import { REPO_ROOT } from './support.ts'
 const APP_ROOT = join(REPO_ROOT, 'apps/desktop')
 
 /**
+ * Wait for the workspace to open directly in an isolated desktop profile without credentials.
+ * @param app - The normal Electron application under test.
+ * @returns The visible workspace with its composer ready for input.
+ */
+export async function waitForDesktopWorkspace(app: ElectronApplication): Promise<Page> {
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().some(window => window.isVisible() && window.webContents.getURL() === 'dsh-app://app/'),
+  ), { timeout: 60_000 }).toBe(true)
+  const page = app.windows().find(window => window.url() === 'dsh-app://app/')
+  if (page === undefined) throw new Error('Desktop did not open its local application document')
+  await page.locator('[data-composer-input]').first().waitFor({ timeout: 30_000 })
+  expect(app.windows().some(window => window.url().includes('welcome'))).toBe(false)
+  return page
+}
+
+/**
  * Issue an existing Remote operation through the authenticated Desktop document.
  * @param page - Normal dsh-app application page.
  * @param method - Registered Remote service and method.
@@ -121,17 +137,7 @@ export async function launchDesktopSession(
         DSH_DESKTOP_OPEN_DEVTOOLS: '0', DSH_TELEMETRY_DISABLED: '1', DSH_AGENTS_HOME: join(world, 'agents'),
       } })
     const app = application
-    await expect.poll(async () => {
-      for (const window of app.windows()) if (await window.locator('#use-local').isVisible()) return true
-      return false
-    }, { timeout: 60_000 }).toBe(true)
-    const welcome = app.windows().find(window => window.url().includes('welcome'))
-    if (welcome === undefined) throw new Error('Desktop did not open its normal welcome window')
-    await welcome.locator('#use-local').click()
-    await expect.poll(() => app.windows().some(window => window.url() === 'dsh-app://app/'), { timeout: 30_000 }).toBe(true)
-    const page = app.windows().find(window => window.url() === 'dsh-app://app/')
-    if (page === undefined) throw new Error('Desktop did not open its local application document')
-    await page.locator('[data-composer-input]').first().waitFor({ timeout: 30_000 })
+    const page = await waitForDesktopWorkspace(app)
     let stopped = false
     const stop = async (): Promise<void> => {
       if (stopped) return

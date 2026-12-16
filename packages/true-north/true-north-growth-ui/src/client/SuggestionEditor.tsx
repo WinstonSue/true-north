@@ -78,8 +78,8 @@ export function exceedsParent(input: BusinessFields): boolean {
     parent !== null &&
     (Number(input.importance) > parent.importance ||
       Number(input.difficulty) > parent.difficulty ||
-      Boolean(parent.startAt && planned < parent.startAt.slice(0, 10)) ||
-      Boolean(parent.endAt && planned > parent.endAt.slice(0, 10)))
+      Boolean(input.kind !== 'task' && parent.startAt && planned < parent.startAt.slice(0, 10)) ||
+      Boolean(input.kind !== 'task' && parent.endAt && planned > parent.endAt.slice(0, 10)))
   )
 }
 
@@ -153,17 +153,19 @@ export function DecompositionFields({
             }}
           />
         </label>
-        <label>
-          {t('planDate')}
-          <DesignDatePicker
-            aria-label={t('planDate')}
-            disabled={disabled}
-            value={text(input, 'planned')}
-            onChange={(next) => {
-              change('planned', next)
-            }}
-          />
-        </label>
+        {input.kind !== 'task' && (
+          <label>
+            {t('planDate')}
+            <DesignDatePicker
+              aria-label={t('planDate')}
+              disabled={disabled}
+              value={text(input, 'planned')}
+              onChange={(next) => {
+                change('planned', next)
+              }}
+            />
+          </label>
+        )}
       </div>
       <div className={css.pair}>
         <label>
@@ -192,7 +194,7 @@ export function DecompositionFields({
         </label>
       </div>
       <label>
-        {t('reason')}
+        {t(input.kind === 'task' ? 'completionCriteria' : 'reason')}
         <textarea
           value={text(input, 'reason')}
           onChange={(event) => {

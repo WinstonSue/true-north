@@ -826,3 +826,108 @@
     animation: none;
   }
 }
+
+.root.personal:not(.collapsed) {
+  --dsh-sidebar-label-gap: 8px;
+}
+
+:global(html:not([data-windows-titlebar])) .root.personal:not(.collapsed) .logoRow {
+  height: 40px;
+  padding: 4px 0 4px 10px;
+}
+
+.root.personal:not(.collapsed) .brandIdentity {
+  gap: 8px;
+}
+
+.root.personal:not(.collapsed) .scrollRegion {
+  margin-top: 2px;
+}
+
+.root.personal:not(.collapsed) .scrollArea {
+  grid-template-rows: 4px max-content 0px max-content;
+}
+
+.root.personal:not(.collapsed) .panelList {
+  margin-bottom: 10px;
+}
+
+.utilities {
+  align-items: center;
+  gap: 2px;
+}
+
+.root:not(.collapsed) .utilities {
+  position: relative;
+  flex-direction: row;
+  padding: 8px var(--dsh-sidebar-paint-inset) 2px 0;
+}
+
+.root:not(.collapsed) .utilities::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: var(--dsh-sidebar-row-padding);
+  height: 1px;
+  background: var(--dsw-alias-border-l2-darkmode-thin);
+  transform: scaleY(0.5);
+  pointer-events: none;
+}
+
+.utilities .settingsArea {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.utilities .footerActions { width: auto; }
+.utilities .footerActions:empty,
+.utilities .footerActions:has(> :global([data-slot]):only-child:empty) { display: none; }
+
+.root:not(.collapsed) .utilities .panelEntry {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-inline: 0;
+  border-radius: var(--dsw-radius-md);
+}
+
+.root:not(.collapsed) .utilities .panelEntryActive {
+  background-color: var(--dsw-alias-interactive-bg-active);
+}
+
+.root:not(.collapsed) .utilities .panelRow {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-inline: 0;
+  border-radius: var(--dsw-radius-md);
+  justify-content: center;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.root:not(.collapsed) .utilities .panelEntryActive .panelRow,
+.root:not(.collapsed) .utilities .panelEntry:has(:focus-visible) .panelRow {
+  color: var(--dsw-alias-label-primary);
+}
+
+@media (hover: hover) {
+  .root:not(.collapsed) .utilities .panelEntry:hover .panelRow {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.collapsed .utilities {
+  gap: 8px;
+}
+
+.collapsed .utilities .panelEntry,
+.collapsed .utilities .panelRow {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-inline: 0;
+  justify-content: center;
+}

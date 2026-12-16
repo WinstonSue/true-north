@@ -1,12 +1,13 @@
 /** Native personal-ledger views and explicit user command forms. */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import {
+  AccentSurface,
   Button,
   DesignDatePicker,
   DesignSelect,
-  IconFlatListOutlineRegular,
+  IconLayersOutlineRegular,
   IconPlusOutlineRegular,
   IconSearchOutlineRegular,
   InlineNotice,
@@ -14,23 +15,34 @@ import {
   ListSkeleton,
   PanelHeader,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type {
+  InjectFace,
+  PropsLocale,
+  PropsRenderFactories,
+  PropsRuntime,
+  PropsStore,
+} from '@deepseek-ai/dsh-client-ui-slots'
 import type { CurrencyAssignment, ExpenseCommandId } from '@deepseek-ai/dsh-true-north-expense/types'
 import { budgetEditor, ExpenseEditorDialog, transactionEditor } from './ExpenseEditorDialog.tsx'
 import { ExpenseBudgetsView, ExpenseOverviewView, ExpenseTransactionsView } from './ExpenseViews.tsx'
+import { Assets } from './Assets.tsx'
+import { Rules } from './Rules.tsx'
 import { categoryLabel, money } from './format.ts'
 import { ImportBills } from './ImportBills.tsx'
 import { expenseLocation, type createExpenseStore } from './store.ts'
 import type { ExpenseActions } from './types.ts'
 import css from './ExpensePage.module.css'
 
-type Props = PropsRuntime<'main'> & PropsRenderFactories &
+type Props = PropsRuntime<'main'> &
+  PropsRenderFactories &
   PropsLocale<'trueNorthExpense'> &
   InjectFace<ExpenseActions> &
   PropsStore<ReturnType<typeof createExpenseStore>>
 
-type WorkbenchProps = PropsRuntime<'trueNorth.workbench.recordActions'> & PropsLocale<'trueNorthExpense'>
-  & InjectFace<Pick<ExpenseActions, 'execute' | 'hooks'>> & PropsStore<ReturnType<typeof createExpenseStore>>
+type WorkbenchProps = PropsRuntime<'trueNorth.workbench.recordActions'> &
+  PropsLocale<'trueNorthExpense'> &
+  InjectFace<Pick<ExpenseActions, 'execute' | 'hooks'>> &
+  PropsStore<ReturnType<typeof createExpenseStore>>
 
 /**
  * Edit an exact ledger record from its own workbench draft.
@@ -46,7 +58,8 @@ export function ExpenseWorkbenchActions(props: WorkbenchProps) {
   const transaction = location?.collection === 'transactions' ? snapshot?.transactions[location.index] : undefined
   const budget = location?.collection === 'budgets' ? snapshot?.budgets[location.index] : undefined
   const { editor } = state
-  const ownsEditor = (editor?.kind === 'transaction' || editor?.kind === 'budget') && editor.entry?.id === String(target.id)
+  const ownsEditor =
+    (editor?.kind === 'transaction' || editor?.kind === 'budget') && editor.entry?.id === String(target.id)
   if (!transaction && !budget && !ownsEditor) return null
   return (
     <>
@@ -68,9 +81,14 @@ export function ExpenseWorkbenchActions(props: WorkbenchProps) {
         t={t}
         actions={actions}
         execute={props.execute}
+        common={snapshot?.rules?.common}
+        currencies={snapshot?.options.currencies ?? []}
+        funds={snapshot?.assets?.funds ?? []}
         options={snapshot?.options.categories ?? []}
         locale={locale}
-        onSaved={() => { if (!signal.aborted) void reload() }}
+        onSaved={() => {
+          if (!signal.aborted) void reload()
+        }}
       />
     </>
   )
@@ -78,7 +96,7 @@ export function ExpenseWorkbenchActions(props: WorkbenchProps) {
 
 /** @param props - Native sidebar icon size. @returns the existing list glyph used for the ledger. */
 export function ExpenseIcon({ size }: PropsRuntime<'sidebar.panellist'>) {
-  return <IconFlatListOutlineRegular size={size} />
+  return <IconLayersOutlineRegular size={size} />
 }
 
 /**
@@ -88,6 +106,7 @@ export function ExpenseIcon({ size }: PropsRuntime<'sidebar.panellist'>) {
  */
 export function ExpensePage(props: Props) {
   const { t, actions } = props
+  const [expanded, setExpanded] = useState(false)
   const locale = props.useActiveLanguage(value => value)
   const {
     view,
@@ -117,6 +136,7 @@ export function ExpensePage(props: Props) {
     q: filter.query,
     retry: String(retry),
   })
+  if (filter.fund) query.set('fund', filter.fund)
   if (filter.category) query.append('category', filter.category)
   for (const tag of filter.tags
     .split(/[,，]/u)
@@ -125,6 +145,8 @@ export function ExpensePage(props: Props) {
     query.append('tag', tag)
   const resource = props.useResource<'true-north-expense'>(`dsh-resource://true-north-expense/snapshot?${query}`)
   const data = resource.value
+  const assets = view === 'assets' || view === 'accounts'
+  const funds = data?.assets?.funds ?? []
   const rows = view === 'budgets' ? (data?.budgets ?? []) : (data?.transactions ?? [])
   const pages = Math.max(1, Math.ceil(rows.length / pageSize))
   const targetIndex = located ? rows.findIndex(row => row.id === located.id) : -1
@@ -162,17 +184,46 @@ export function ExpensePage(props: Props) {
         }
     open({ kind: 'currency', commandId: randomUUID() as ExpenseCommandId, input })
   }
+  async function retryAsset() {
+    if (busy || editor || !pending) return
+    actions.begin(pending)
+    try {
+      const response = await props.execute(pending.command, pending.id)
+      if (response.ok) actions.settled(pending.id, response.value)
+      else actions.uncertain(pending.id)
+    } catch (_error) {
+      actions.uncertain(pending.id)
+    }
+  }
   const amount = (value: number, currency: string | null): string => money(value, currency, locale)
   const options = data?.options.categories ?? []
   const changeFilter = actions.filter
+  const advancedCount = [filter.category, filter.tags.trim(), filter.from, filter.to].filter(Boolean).length
+  if (importer)
+    return (
+      <AccentSurface className={css.page} accent="gold" ref={container} aria-label={t('title')}>
+        <ImportBills
+          settings={data?.rules}
+          execute={props.execute}
+          preview={props.preview}
+          t={t}
+          locale={locale}
+          funds={funds}
+          options={options}
+          maxFileBytes={data?.limits.maxImportFileBytes}
+          state={importer}
+          actions={actions}
+        />
+      </AccentSurface>
+    )
   return (
-    <section ref={container} className={css.page} aria-label={t('title')}>
+    <AccentSurface ref={container} className={css.page} accent="gold" aria-label={t('title')}>
       <PanelHeader
         back={props.renderFactorySlot('trueNorth.plugins.back', { onBack: props.backToPlugins })}
         title={t('title')}
-        actions={(
+        actions={
           <>
-            {view === 'transactions' && (
+            {(view === 'transactions' || view === 'assets') && (
               <>
                 <Button
                   size="sm"
@@ -190,7 +241,7 @@ export function ExpensePage(props: Props) {
                   className={css.headerAction}
                   icon={<IconPlusOutlineRegular size={13} />}
                   onClick={() => {
-                    open(transactionEditor())
+                    open(transactionEditor(undefined, data?.rules?.currency))
                   }}
                 >
                   {t('addTransaction')}
@@ -204,17 +255,17 @@ export function ExpensePage(props: Props) {
                 className={css.headerAction}
                 icon={<IconPlusOutlineRegular size={13} />}
                 onClick={() => {
-                  open(budgetEditor())
+                  open(budgetEditor(undefined, data?.rules?.currency))
                 }}
               >
                 {t('addBudget')}
               </Button>
             )}
           </>
-        )}
-        tabs={(
+        }
+        tabs={
           <nav className={css.viewTabs} aria-label={t('views')}>
-            {(['transactions', 'budgets', 'overview'] as const).map(key => (
+            {(['assets', 'accounts', 'transactions', 'budgets', 'overview', 'rules'] as const).map(key => (
               <button
                 key={key}
                 type="button"
@@ -228,137 +279,195 @@ export function ExpensePage(props: Props) {
               </button>
             ))}
           </nav>
-        )}
+        }
       />
       <div className={css.pageScroll}>
         <div className={css.pageContent}>
-          <div className={css.filters}>
-            <div className={css.filterRow}>
-              {view !== 'budgets' && (
-                <div className={css.filterSearch}>
-                  <Input
-                    icon={<IconSearchOutlineRegular size={14} />}
-                    aria-label={t('search')}
-                    placeholder={t('search')}
-                    value={filter.query}
-                    onChange={(event) => {
-                      changeFilter({ ...filter, query: event.target.value })
-                    }}
+          {!assets && view !== 'rules' && (
+            <div className={css.filters} data-statistics={view === 'overview' || undefined}>
+              <div className={css.filterRow}>
+                {view !== 'budgets' && funds.length > 0 && (
+                  <DesignSelect
+                    aria-label={t('fund')}
+                    value={filter.fund ?? ''}
+                    options={[
+                      { value: '', label: t('allFunds') },
+                      { value: 'unassigned', label: t('unassigned') },
+                      ...funds.map(f => ({
+                        value: f.id,
+                        label: [f.name, f.institution, f.currency].filter(Boolean).join(' · '),
+                      })),
+                    ]}
+                    onChange={(fund) =>{  changeFilter({ ...filter, fund }) }}
                   />
-                </div>
-              )}
-              {view !== 'budgets' && (
+                )}
+                {view !== 'budgets' && (
+                  <div className={css.filterSearch}>
+                    <Input
+                      icon={<IconSearchOutlineRegular size={14} />}
+                      aria-label={t('search')}
+                      placeholder={t('search')}
+                      value={filter.query}
+                      onChange={(event) => {
+                        changeFilter({ ...filter, query: event.target.value })
+                      }}
+                    />
+                  </div>
+                )}
+                {view !== 'budgets' && (
+                  <div className={css.filterSelect}>
+                    <DesignSelect
+                      aria-label={t('period')}
+                      value={filter.period}
+                      options={[
+                        { value: '', label: t('periodAll') },
+                        { value: 'daily', label: t('daily') },
+                        { value: 'weekly', label: t('weekly') },
+                        { value: 'monthly', label: t('periodMonthly') },
+                        { value: 'yearly', label: t('periodYearly') },
+                      ]}
+                      onChange={(period) => {
+                        changeFilter({ ...filter, period, from: '', to: '' })
+                      }}
+                    />
+                  </div>
+                )}
                 <div className={css.filterSelect}>
                   <DesignSelect
-                    aria-label={t('period')}
-                    value={filter.period}
+                    aria-label={t('currency')}
+                    value={filter.currency}
                     options={[
-                      { value: '', label: t('periodAll') },
-                      { value: 'daily', label: t('daily') },
-                      { value: 'weekly', label: t('weekly') },
-                      { value: 'monthly', label: t('periodMonthly') },
-                      { value: 'yearly', label: t('periodYearly') },
+                      { value: '', label: t('allCurrencies') },
+                      { value: 'unknown', label: t('currencyUnknown') },
+                      ...(data?.options.currencies
+                        .filter((value): value is string => value !== null)
+                        .map(value => ({ value, label: value })) ?? []),
                     ]}
-                    onChange={(period) => {
-                      changeFilter({ ...filter, period, from: '', to: '' })
+                    onChange={(currency) => {
+                      changeFilter({ ...filter, currency })
                     }}
                   />
                 </div>
-              )}
-              <div className={css.filterSelect}>
-                <DesignSelect
-                  aria-label={t('currency')}
-                  value={filter.currency}
-                  options={[
-                    { value: '', label: t('allCurrencies') },
-                    { value: 'unknown', label: t('currencyUnknown') },
-                    ...(data?.options.currencies
-                      .filter((value): value is string => value !== null)
-                      .map(value => ({ value, label: value })) ?? []),
-                  ]}
-                  onChange={(currency) => {
-                    changeFilter({ ...filter, currency })
-                  }}
-                />
+                {view !== 'budgets' && (
+                  <div className={css.filterSelect}>
+                    <DesignSelect
+                      aria-label={t('type')}
+                      value={filter.type}
+                      options={[
+                        { value: '', label: t('allTypes') },
+                        { value: 'income', label: t('income') },
+                        { value: 'expense', label: t('expense') },
+                      ]}
+                      onChange={(type) => {
+                        changeFilter({ ...filter, type })
+                      }}
+                    />
+                  </div>
+                )}
+                {view === 'overview' && (
+                  <Button variant="outline" className={css.neutralAction} aria-expanded={expanded} onClick={() =>{  setExpanded(!expanded) }}>
+                    {t('moreFilters')}{advancedCount > 0 && ` (${advancedCount})`}
+                  </Button>
+                )}
               </div>
-              {view !== 'budgets' && (
-                <div className={css.filterSelect}>
-                  <DesignSelect
-                    aria-label={t('type')}
-                    value={filter.type}
-                    options={[
-                      { value: '', label: t('allTypes') },
-                      { value: 'income', label: t('income') },
-                      { value: 'expense', label: t('expense') },
-                    ]}
-                    onChange={(type) => {
-                      changeFilter({ ...filter, type })
-                    }}
-                  />
+              {view !== 'budgets' && (view !== 'overview' || expanded) && (
+                <div className={css.filterPanel}>
+                  <label className={css.filterField}>
+                    {t('category')}
+                    <DesignSelect
+                      aria-label={t('category')}
+                      showSearch
+                      value={filter.category}
+                      options={[
+                        { value: '', label: t('allCategories') },
+                        ...[...new Set(options.map(value => value.id))].map(id => ({
+                          value: id,
+                          label: categoryLabel(id, t),
+                        })),
+                      ]}
+                      onChange={(category) => {
+                        changeFilter({ ...filter, category })
+                      }}
+                    />
+                  </label>
+                  <label className={css.filterField}>
+                    {t('tags')}
+                    <Input
+                      aria-label={t('tags')}
+                      placeholder={t('tags')}
+                      value={filter.tags}
+                      onChange={(event) => {
+                        changeFilter({ ...filter, tags: event.target.value })
+                      }}
+                    />
+                  </label>
+                  <label className={css.filterField}>
+                    {t('from')}
+                    <DesignDatePicker
+                      aria-label={t('from')}
+                      value={filter.from}
+                      onChange={(from) => {
+                        changeFilter({ ...filter, from })
+                      }}
+                    />
+                  </label>
+                  <label className={css.filterField}>
+                    {t('to')}
+                    <DesignDatePicker
+                      aria-label={t('to')}
+                      value={filter.to}
+                      onChange={(to) => {
+                        changeFilter({ ...filter, to })
+                      }}
+                    />
+                  </label>
                 </div>
               )}
             </div>
-            {view !== 'budgets' && (
-              <div className={css.filterPanel}>
-                <label className={css.filterField}>
-                  {t('category')}
-                  <DesignSelect
-                    aria-label={t('category')}
-                    showSearch
-                    value={filter.category}
-                    options={[
-                      { value: '', label: t('allCategories') },
-                      ...[...new Set(options.map(value => value.id))].map(id => ({
-                        value: id,
-                        label: categoryLabel(id, t),
-                      })),
-                    ]}
-                    onChange={(category) => {
-                      changeFilter({ ...filter, category })
-                    }}
-                  />
-                </label>
-                <label className={css.filterField}>
-                  {t('tags')}
-                  <Input
-                    aria-label={t('tags')}
-                    placeholder={t('tags')}
-                    value={filter.tags}
-                    onChange={(event) => {
-                      changeFilter({ ...filter, tags: event.target.value })
-                    }}
-                  />
-                </label>
-                <label className={css.filterField}>
-                  {t('from')}
-                  <DesignDatePicker
-                    aria-label={t('from')}
-                    value={filter.from}
-                    onChange={(from) => {
-                      changeFilter({ ...filter, from })
-                    }}
-                  />
-                </label>
-                <label className={css.filterField}>
-                  {t('to')}
-                  <DesignDatePicker
-                    aria-label={t('to')}
-                    value={filter.to}
-                    onChange={(to) => {
-                      changeFilter({ ...filter, to })
-                    }}
-                  />
-                </label>
-              </div>
-            )}
-          </div>
-          {selected.length > 0 && view !== 'overview' && (
+          )}
+          {selected.length > 0 && view !== 'rules' && view !== 'overview' && (
             <div className={css.bulk}>
               <span>{t('selectedCount', { count: selected.length })}</span>
+              {data && view === 'transactions' && funds.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>{
+                    open({
+                      kind: 'fund',
+                      currencies: [
+                        ...new Set(data.transactions.filter(r => selected.includes(r.id)).map(r => r.currency)),
+                      ],
+                      commandId: brandString<ExpenseCommandId>(randomUUID()),
+                      input: {
+                        kind: 'assignFund',
+                        accountId: null,
+                        records: data.transactions
+                          .filter(r => selected.includes(r.id))
+                          .map(r => ({ id: r.id, expectedRevision: r.revision })),
+                      },
+                    }) }
+                  }
+                >
+                  {t('applyFunds')}
+                </Button>
+              )}
               <Button size="sm" variant="outline" onClick={assign}>
                 {t('assignCurrency')}
               </Button>
             </div>
+          )}
+          {!editor && pending && !busy && (
+            <InlineNotice
+              tone="danger"
+              action={
+                <Button size="sm" variant="outline" onClick={() => void retryAsset()}>
+                  {t('retry')}
+                </Button>
+              }
+            >
+              {t('resultUnknown')}
+            </InlineNotice>
           )}
           {importResult && (
             <div className={css.bannerNotice}>
@@ -371,7 +480,7 @@ export function ExpensePage(props: Props) {
             <div className={css.bannerNotice}>
               <InlineNotice
                 tone="danger"
-                action={(
+                action={
                   <Button
                     size="sm"
                     variant="outline"
@@ -381,7 +490,7 @@ export function ExpensePage(props: Props) {
                   >
                     {t('refresh')}
                   </Button>
-                )}
+                }
               >
                 {t('loadFailed')}
               </InlineNotice>
@@ -390,6 +499,30 @@ export function ExpensePage(props: Props) {
           <div className={css.content}>
             {!data && resource.status !== 'failed' ? (
               <ListSkeleton label={t('loading')} />
+            ) : data && view === 'rules' && !data.rules ? (
+              <InlineNotice tone="warning">{t('rulesRestart')}</InlineNotice>
+            ) : data && view === 'rules' && data.rules ? (
+              <Rules
+                settings={data.rules}
+                funds={funds}
+                options={options}
+                execute={props.execute}
+                preview={props.preview}
+                t={t}
+              />
+            ) : data && assets && !editor && pending && !busy ? null : data && assets ? (
+              <Assets
+                pageSize={pageSize}
+                actions={actions}
+                common={data.rules?.common}
+                defaultCode={data.rules?.currency}
+                currencies={data.options.currencies}
+                book={data.assets ?? { funds: [], moves: [], totals: [], history: [] }}
+                accounts={view === 'accounts'}
+                t={t}
+                locale={locale}
+                execute={props.execute}
+              />
             ) : data && view === 'transactions' ? (
               <ExpenseTransactionsView
                 data={data}
@@ -416,16 +549,10 @@ export function ExpensePage(props: Props) {
                 t={t}
               />
             ) : data && view === 'overview' ? (
-              <ExpenseOverviewView
-                data={data}
-                filter={filter}
-                amount={amount}
-                changeFilter={changeFilter}
-                t={t}
-              />
+              <ExpenseOverviewView locale={locale} data={data} filter={filter} amount={amount} changeFilter={changeFilter} t={t} />
             ) : null}
           </div>
-          {data && view !== 'overview' && (
+          {data && !assets && view !== 'rules' && view !== 'overview' && (
             <footer className={css.footer}>
               <span className={css.pageSummary}>{t('pageInfo', { page: currentPage, pages, count: rows.length })}</span>
               <div className={css.pageSizeField}>
@@ -472,21 +599,12 @@ export function ExpensePage(props: Props) {
         error={error}
         actions={actions}
         execute={props.execute}
+        common={data?.rules?.common}
+        currencies={data?.options.currencies ?? []}
+        funds={funds}
         options={options}
         locale={locale}
       />
-      {importer && (
-        <ImportBills
-          execute={props.execute}
-          preview={props.preview}
-          t={t}
-          locale={locale}
-          options={options}
-          maxFileBytes={data?.limits.maxImportFileBytes}
-          state={importer}
-          actions={actions}
-        />
-      )}
-    </section>
+    </AccentSurface>
   )
 }

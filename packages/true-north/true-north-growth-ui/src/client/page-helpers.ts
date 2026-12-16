@@ -23,8 +23,6 @@ export function growthStatusTone(status: string): TagTone {
       return 'info'
     case 'paused':
       return 'warning'
-    case 'abandoned':
-      return 'danger'
     default:
       return 'neutral'
   }

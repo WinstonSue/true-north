@@ -6,7 +6,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { boundedPage, defineTool, ToolArgsError } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-true-north-expense'
 import type {} from '@deepseek-ai/dsh-true-north-business'
-import type { ExpenseCommandId, ExpenseCommandResult, ExpenseFilters } from '@deepseek-ai/dsh-true-north-expense/types'
+import type { FundId, ExpenseCommandId, ExpenseCommandResult, ExpenseFilters } from '@deepseek-ai/dsh-true-north-expense/types'
 import type { BusinessCommandResult, BusinessKindId } from '@deepseek-ai/dsh-true-north-business/types'
 import { transactionInput } from './schemas.ts'
 import { expenseRecords } from './read.ts'
@@ -47,6 +47,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.effect(() => ctx.trueNorthBusiness.registerKind({ id: kind, schema: transactionInput, async execute(input, id) {
     if (!input.currency) return { status: 'rejected', code: 'currencyRequired' }
     return commandResult(await ctx.trueNorthExpense.execute({ kind: 'createTransaction', input: {
+      ...(input.accountId ? { accountId: brandString<FundId>(input.accountId) } : {}),
       type: input.transactionType, amount: input.amount, currency: input.currency, category: input.category,
       description: input.note ? `${input.title}\n${input.note}` : input.title, tags: input.tags, transactionDateTime: input.occurredAt,
     } }, brandString<ExpenseCommandId>(id)))
@@ -103,7 +104,7 @@ export function apply(ctx: Context, config: Config): void {
       suggestionId: { type: 'string', required: true }, state: { type: 'string', const: 'awaiting_confirmation', required: true },
     } }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
     async execute(args, execution) {
-      const parsed = transactionInput.safeParse({ ...args, occurredAt: args.occurredAt ?? new Date().toISOString() })
+      const parsed = transactionInput.omit({ accountId: true }).safeParse({ currency:'CNY', ...args, occurredAt: args.occurredAt ?? new Date().toISOString() })
       if (!parsed.success) throw new ToolArgsError([parsed.error.message])
       const proposal = await ctx.trueNorthBusiness.propose(kind, parsed.data.title, parsed.data, execution)
       return { suggestionId: proposal.id, state: 'awaiting_confirmation' as const }

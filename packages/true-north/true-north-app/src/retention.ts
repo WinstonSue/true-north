@@ -1,7 +1,7 @@
 /** Bounded retention pruning for delivered outbox rows, idempotency receipts, and terminal delivery jobs. */
 import { stat } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { openMaintenanceDb } from './maintenance-db.ts'
 import { TRUE_NORTH_DATABASES } from './backup.ts'
 
 /** Retention caps controlling which historical rows are pruned. */
@@ -50,19 +50,15 @@ function assertNonNegativeInteger(name: string, value: number): void {
   }
 }
 
-function existingTables(db: DatabaseSync): Set<string> {
-  const rows = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]
-  return new Set(rows.map(row => row.name))
-}
-
-function pruneKeepNewest(db: DatabaseSync, table: string, keep: number, whereClause?: string): number {
+function pruneKeepNewest(
+  db: Awaited<ReturnType<typeof openMaintenanceDb>>, table: string, keep: number, whereClause?: string,
+): Promise<number> {
   const filter = whereClause ? `WHERE ${whereClause}` : ''
   const sql = whereClause
     ? `DELETE FROM ${table} WHERE ${whereClause} AND rowid NOT IN (`
       + `SELECT rowid FROM ${table} ${filter} ORDER BY rowid DESC LIMIT ?)`
     : `DELETE FROM ${table} WHERE rowid NOT IN (SELECT rowid FROM ${table} ORDER BY rowid DESC LIMIT ?)`
-  const result = db.prepare(sql).run(keep)
-  return Number(result.changes)
+  return db.run(sql, keep)
 }
 
 /**
@@ -101,43 +97,42 @@ export async function pruneTrueNorthHistory(
     const dbPath = join(dataDir, name)
     if (!(await fileExists(dbPath))) continue
     scannedDatabases.push(name)
-    const db = new DatabaseSync(dbPath)
+    const db = await openMaintenanceDb(dbPath)
     try {
-      db.exec('PRAGMA busy_timeout = 5000')
-      const tables = existingTables(db)
-      db.exec('BEGIN IMMEDIATE')
+      const tables = await db.tables()
+      await db.run('BEGIN IMMEDIATE')
       try {
         for (const table of DELIVERED_OUTBOX_TABLES) {
           if (!tables.has(table)) continue
-          const result = db.prepare(`DELETE FROM ${table} WHERE delivered = 1`).run()
-          recordDeleted(table, Number(result.changes))
+          recordDeleted(table, await db.run(`DELETE FROM ${table} WHERE delivered = 1`))
         }
         if (tables.has('growth_notification')) {
           recordDeleted(
             'growth_notification',
-            pruneKeepNewest(db, 'growth_notification', maxGrowthDelivered, 'delivered = 1'),
+            await pruneKeepNewest(db, 'growth_notification', maxGrowthDelivered, 'delivered = 1'),
           )
         }
         for (const table of RECEIPT_TABLES) {
+          if (table === 'expense_receipt' && tables.has('expense_fund')) continue
           if (!tables.has(table)) continue
-          recordDeleted(table, pruneKeepNewest(db, table, maxReceipts))
+          recordDeleted(table, await pruneKeepNewest(db, table, maxReceipts))
         }
         if (tables.has('delivery_job')) {
           recordDeleted(
             'delivery_job',
-            pruneKeepNewest(db, 'delivery_job', maxJobs, "status IN ('sent', 'failed')"),
+            await pruneKeepNewest(db, 'delivery_job', maxJobs, "status IN ('sent', 'failed')"),
           )
         }
-        db.exec('COMMIT')
+        await db.run('COMMIT')
       } catch (error) {
-        db.exec('ROLLBACK')
+        await db.run('ROLLBACK')
         throw error
       }
       if (options.checkpoint) {
-        db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+        await db.run('PRAGMA wal_checkpoint(TRUNCATE)')
       }
     } finally {
-      db.close()
+      await db.close()
     }
   }
 

@@ -489,3 +489,26 @@
     transition: none;
   }
 }
+
+:global(html[data-personal-navigation]) .searchResultWorkspace { display: none; }
+
+/* A registered leading action can render an empty display-contents host. */
+:global(html[data-personal-navigation]) .sessionRow .slot:is(:empty, :has(> :global([data-slot]):only-child:empty)),
+:global(html[data-personal-navigation]) .searchResultHeading .slot:empty { display: none; }
+
+:global(html[data-personal-navigation]) .slot:is(:empty, :has(> :global([data-slot]):only-child:empty)) + .title,
+:global(html[data-personal-navigation]) .slot:empty + .searchResultTitle,
+:global(html[data-personal-navigation]) .searchResultHeading:has(.slot:empty) + .searchResultMeta {
+  margin-inline-start: 0;
+}
+
+:global(html[data-personal-navigation]) .time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-personal-navigation]) .sessionRow.selected {
+  background-color: var(--dsw-alias-interactive-bg-active);
+}
+
+:global(html[data-personal-navigation]) .sessionRow.selected .title { font-weight: 500; }

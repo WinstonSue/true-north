@@ -21,9 +21,8 @@
 }
 
 .pageContent {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px clamp(20px, 4vw, 40px) 48px;
+  container-type: inline-size;
+  padding: 20px var(--dsh-page-gutter) 48px;
 }
 
 .headerAction {
@@ -209,8 +208,26 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-@media (max-width: 767px) {
-  .pageContent {
-    padding-inline: 20px;
+@container (min-width: 1000px) {
+  .content:has(> :is(.article, .videoForm, .statusCard)) {
+    grid-auto-rows: max-content;
+    align-content: start;
+    display: grid;
+    grid-template-columns: minmax(280px, 30%) minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .content:has(> :is(.article, .videoForm, .statusCard)) > * {
+    grid-column: 1;
+  }
+
+  .content > :is(.article, .videoForm, .statusCard) {
+    grid-area: 1 / 2 / span 6;
+    min-width: 0;
+  }
+
+  .articleInput {
+    min-height: max(360px, 60dvh);
   }
 }

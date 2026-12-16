@@ -75,8 +75,12 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.subscribe(syncPanels), 'ui-sidebar: panel labels')
   const panelPins = createPanelPins()
   const entryActions = {
-    getSnapshot: () => ctx.slots.entriesOfSlot('sidebar.panellist.actions').length > 0,
-    subscribe: (listener: () => void) => ctx.slots.subscribe('sidebar.panellist.actions', listener),
+    getSnapshot: () => ctx.slots.entriesOfSlot('sidebar.directory').length ? 'directory' as const : ctx.slots.entriesOfSlot('sidebar.panellist.actions').length > 0,
+    subscribe: (listener: () => void) => {
+      const actions = ctx.slots.subscribe('sidebar.panellist.actions', listener)
+      const directory = ctx.slots.subscribe('sidebar.directory', listener)
+      return () => { actions(); directory() }
+    },
   }
 
   const brandActions = {
@@ -109,6 +113,7 @@ export function apply(ctx: ClientContext): void {
         'sidebar.brand.actions': { kind: 'list', scope: 'root' },
         'sidebar.toggle.badge': { kind: 'single', scope: 'root' },
         'sidebar.panellist.actions': { kind: 'list', scope: 'root' },
+        'sidebar.directory': { kind: 'single', scope: 'root' },
         'sidebar.workspaces': { kind: 'single', scope: 'root', inject: SIDEBAR_SECTION_INJECT },
         'sidebar.settings': { kind: 'single', scope: 'root' },
         'sidebar.footer.action': { kind: 'list', scope: 'root' },

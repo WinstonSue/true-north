@@ -60,12 +60,14 @@ it.skipIf(!supported || process.env.DSH_EXAMPLE_MODE !== 'lib')('bookmarks, capt
   const fixture = await launchDesktopSession([APP_PATCH], {})
   onTestFinished(() => fixture.close())
   const { page, application } = fixture
-  await application.evaluate(({ session }, target) => {
+  await application.evaluate(({ session }, { target, png }) => {
     session.fromPartition('persist:embedded-browser').protocol.handle('https', request => request.url === target
-      ? new Response('<title>Daily fixture</title><h1 class="DailyHeader-title">Daily fixture</h1><div class="DailyRichText"><div class="RichText"><article class="content"><p>Story captured with the Zhihu Daily rule.</p></article></div></div>',
+      ? new Response('<title>Daily fixture</title><h1 class="DailyHeader-title">Daily fixture</h1><div class="DailyRichText"><div class="RichText"><article class="content"><p>Story captured with the Zhihu Daily rule.</p><img src="https://pic1.zhimg.com/test.png"></article></div></div>',
         { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
-      : new Response(null, { status: 404 }))
-  }, ZHIHU)
+      : request.url === 'https://pic1.zhimg.com/test.png'
+        ? new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } })
+        : new Response(null, { status: 404 }))
+  }, { target: ZHIHU, png: Array.from(PNG) })
   const workbench = page.locator('[data-sidebar-workbench-toggle]')
   await workbench.click()
   await page.locator('[data-sidebar-right-guide-entry="browser"]').click()
@@ -110,7 +112,7 @@ it.skipIf(!supported || process.env.DSH_EXAMPLE_MODE !== 'lib')('bookmarks, capt
   await application.evaluate(({ webContents }, id) => webContents.fromId(id)?.executeJavaScript('window.scrollTo(0, 420)'), guest)
   await workbench.click()
   await expect.poll(() => visibleGuest(application, article)).toBeUndefined()
-  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Modules', exact: true }).click()
   await workbench.click()
   await expect.poll(() => visibleGuest(application, article)).toBe(guest)
   expect(await application.evaluate(({ webContents }, id) => webContents.fromId(id)?.executeJavaScript('[window.scrollY, document.cookie]'), guest))
@@ -136,7 +138,8 @@ it.skipIf(!supported || process.env.DSH_EXAMPLE_MODE !== 'lib')('bookmarks, capt
   await review.waitFor()
   await expect.poll(() => markdown.inputValue()).toContain('Ordinary body captured from Electron.')
   expect(await markdown.inputValue()).not.toContain('Navigation sample')
-  await review.getByText('Images saved offline: 1', { exact: true }).waitFor()
+  await review.getByText('Images kept as remote references: 1', { exact: true }).waitFor()
+  await review.getByText('Unsupported image URL', { exact: true }).waitFor()
   await markdown.press('ControlOrMeta+a')
   expect(await markdown.evaluate((input: HTMLTextAreaElement) => input.value.slice(input.selectionStart, input.selectionEnd)))
     .toContain('Ordinary body captured from Electron.')
@@ -148,6 +151,7 @@ it.skipIf(!supported || process.env.DSH_EXAMPLE_MODE !== 'lib')('bookmarks, capt
   await navigate(page, ZHIHU)
   await capture.click()
   await expect.poll(() => markdown.inputValue()).toContain('Story captured with the Zhihu Daily rule.')
+  await review.getByText('Images saved offline: 1', { exact: true }).waitFor()
   await save.click()
   await expect.poll(async () => (await library()).items.map(item => item.url)).toContain(ZHIHU)
   await expect.poll(() => capture.isEnabled()).toBe(true)
@@ -164,7 +168,7 @@ it.skipIf(!supported || process.env.DSH_EXAMPLE_MODE !== 'lib')('bookmarks, capt
   }
   expect((await library()).items).toHaveLength(2)
 
-  const plugins = page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true })
+  const plugins = page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Modules', exact: true })
   await plugins.click()
   await page.getByRole('button', { name: 'Library', exact: true }).click()
   await page.getByRole('heading', { name: 'Library', level: 1, exact: true }).waitFor()

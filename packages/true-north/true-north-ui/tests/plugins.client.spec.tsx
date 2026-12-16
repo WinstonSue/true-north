@@ -59,6 +59,7 @@ async function fixture() {
     },
   })
   await runtime.root.declare({ main: { kind: 'keyed', scope: 'root' },
+    'sidebar.directory': { kind: 'single', scope: 'root' },
     'sidebar.panellist': { kind: 'list', scope: 'root' }, 'settings.section': { kind: 'list', scope: 'root' } }, Frame)
   const product = await runtime.mount({ inject, apply })
   const owner = await runtime.mount({
@@ -84,8 +85,8 @@ async function fixture() {
 
 it('shows localized built-in cards, opens their original main keys and restores keyboard focus on return', async () => {
   const f = await fixture()
-  expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Example', 'Accounts'])
-  expect(screen.getAllByText('Core')).toHaveLength(2)
+  expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Example', 'Add to favorites · Example', 'Accounts', 'Add to favorites · Accounts'])
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
   fireEvent.click(screen.getByRole('button', { name: 'Example' }))
   expect(f.layout.panelInfo.getSnapshot().activePanelId).toBe(panelId)
   expect(screen.getByRole('region', { name: 'Example business' })).toBeTruthy()
@@ -94,7 +95,7 @@ it('shows localized built-in cards, opens their original main keys and restores 
   act(() => { f.locale.setLocale('zh') })
   expect(screen.getByRole('heading', { name: '功能' })).toBeTruthy()
   expect(screen.getByRole('button', { name: '示例' })).toBeTruthy()
-  expect(screen.getAllByText('核心')).toHaveLength(2)
+  expect(screen.getByRole('button', { name: '添加到常用 · 示例' })).toBeTruthy()
 })
 
 it('removes directory cards and icons with their contributing plugin', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
+import { useAccent } from './AccentSurface.tsx'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { useMenuSubmenu, menuHoverAllowed } from './useMenuSubmenu.ts'
@@ -188,6 +189,7 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
   className?: string | undefined
   listClassName?: string | undefined
 }) {
+  const accent = useAccent()
   const rootRef = useRef<HTMLSpanElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
@@ -489,6 +491,7 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
   const list = open && positioned && (
     <MenuSurface compact={compact} id={contextual ? menuId : undefined}
       ref={listRef}
+      data-dsw-accent={portal ? accent : undefined}
       className={clsx(css.list, listClassName, dense && css.denseList, compact && css.compactList, css.scrollable, submenu.page && css.parentPage, portal && css.portal, side === 'top' && !portal && css.sideTop, align === 'end' && !portal && css.alignEnd)}
       style={portal ? { positionAnchor: anchorName } : undefined}
       data-anchor-side={portal ? side : undefined}

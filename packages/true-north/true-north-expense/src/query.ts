@@ -38,6 +38,7 @@ export function filterTransactions(
   return rows.filter((row) => {
     const date = shanghaiDateKey(row.transactionDateTime)
     return (
+      (filter.accountId === undefined || filter.accountId === (row.accountId ?? null)) &&
       (currency === undefined || currency === row.currency) &&
       (!filter.type || row.type === filter.type) &&
       (!start || date >= start) &&

@@ -19,6 +19,9 @@ export type AutomationCommand =
   | { kind: 'reconcileDelivery'; request: DeliveryReconciliation }
 /** Actions injected into native automation views. */
 export interface AutomationActions {
+  hooks: { catalog: import('@deepseek-ai/dsh-client-ui-schedule/client').ScheduleUi['catalog'] }
+  openPlan: (id: string) => void
+  openConversation: (id: string) => void
   send: (command: AutomationCommand) => Promise<boolean>
   retry: () => Promise<boolean>
   openExecution: (execution: import('@deepseek-ai/dsh-true-north-automation/types').AutomationExecution) => void

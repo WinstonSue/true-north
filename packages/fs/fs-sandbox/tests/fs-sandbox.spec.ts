@@ -1,7 +1,7 @@
 /**
  * Tests for the sandbox-enforcing filesystem backend: the per-call policy fence
  * on write/edit (read-only denies, workspace-write contains, danger-full-access
- * passes through), reads always passing through, the capability fact, and the
+ * passes through), reads outside protected paths, the capability fact, and the
  * containment matrix — `..` traversal, absolute paths outside, and symlink
  * escapes (a symlinked directory inside the workspace pointing out, and a new
  * file created under one). The fence is exercised on a real filesystem: a
@@ -338,6 +338,19 @@ describe('patch, delete, and move fences', () => {
 })
 
 describe('deniedReadPaths read fence', () => {
+  it('retains local defaults and rejects malformed path lists before mounting', async () => {
+    const schema = SandboxedFileSystem.Config
+    const config = schema({ deniedReadPaths: [outside] })
+    expect(config.diffBasisMaxBytes).toBeTypeOf('number')
+    expect(config).toMatchObject({
+      cwd: process.cwd(), deniedReadPaths: [outside],
+    })
+    for (const deniedReadPaths of ['path', ['  '], [null], [42]]) {
+      const result = await schema['~standard'].validate({ deniedReadPaths })
+      expect(result.issues).toBeDefined()
+    }
+  })
+
   it('blocks reads under configured deniedReadPaths across every sandbox mode', async () => {
     const secretFile = join(outside, 'secret.yaml')
     await writeFile(secretFile, 'API_KEY: top-secret\n')

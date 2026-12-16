@@ -51,7 +51,7 @@ const createInput = z
 const deleteInput = z.object({ uri: z.string().min(1), expectedRevision: z.string().regex(/^[1-9]\d*$/u) }).strict()
 const contribution = (id: string): W.WorkflowContributionId => brandString<W.WorkflowContributionId>(`expense.${id}`)
 const title = (key: string) => `trueNorthExpense.${key}`
-const inputSchema: W.JsonSchemaObject = {
+const inputSchema = {
   type: 'object',
   properties: {
     amount: { type: 'number', exclusiveMinimum: 0, title: title('amount') },
@@ -71,7 +71,7 @@ const inputSchema: W.JsonSchemaObject = {
   },
   required: ['amount', 'currency'],
   additionalProperties: false,
-}
+} satisfies W.JsonSchemaObject
 const inverseSchema: W.JsonSchemaObject = {
   type: 'object',
   properties: {
@@ -211,7 +211,7 @@ export function apply(ctx: Context, config: Config): void {
             nameKey: title('workflowReview'),
             descriptionKey: title('workflowReviewDescription'),
             producesCommand: contribution('createTransaction'),
-            inputSchema: { ...inputSchema, required: [] },
+            inputSchema: { ...inputSchema, properties:{ ...inputSchema.properties,currency:{ type:'string',pattern:'^[A-Z]{3}$',title:title('currency'),default:'CNY' } },required: [] },
           },
         },
         commands: {

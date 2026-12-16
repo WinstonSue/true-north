@@ -1,17 +1,22 @@
-- region "Plugins":
-  - heading "Plugins" [level=1]
-  - paragraph: Open the built-in tools for your personal affairs.
-  - heading "Built-in tools" [level=2]
+- region "Modules":
+  - heading "Modules" [level=1]
+  - paragraph: Star a module to keep it in the sidebar.
   - list:
     - listitem:
-      - button "Growth": Growth Built-in Turn goals into tasks, habits and a daily plan.
+      - button "Growth": Growth Turn goals into tasks, habits and a daily plan.
+      - button "Remove from favorites · Growth" [pressed]: ★
     - listitem:
-      - button "Expenses": Expenses Built-in Keep transactions, category budgets and personal statements together.
+      - button "Assets": Assets Manage balances, transfers, transactions and budgets.
+      - button "Remove from favorites · Assets" [pressed]: ★
     - listitem:
-      - button "Inventory": Inventory Built-in Keep household stock, storage locations and movement history together.
+      - button "Inventory": Inventory Keep household stock, storage locations and movement history together.
+      - button "Add to favorites · Inventory": ☆
     - listitem:
-      - button "Library": Library Built-in Organize bookmarks, captured articles and videos in folders.
+      - button "Library": Library Organize bookmarks, captured articles and videos in folders.
+      - button "Add to favorites · Library": ☆
     - listitem:
-      - button "Travel": Travel Built-in Plan routes, activities, purchases and preparation actions.
+      - button "Travel": Travel Plan routes, activities, purchases and preparation actions.
+      - button "Add to favorites · Travel": ☆
     - listitem:
-      - button "Accounts": Accounts Built-in Keep account identifiers and recovery notes on this device.
+      - button "Accounts": Accounts Keep account identifiers and recovery notes on this device.
+      - button "Add to favorites · Accounts": ☆

@@ -50,3 +50,39 @@
 /business-suggestions/types/businesskind:
   en: 74f3314a9d652fa4
   zh: 74f3314a9d652fa4
+/business-suggestions/types/businessbackupsummary:
+  en: cd84155c3a1e6e6a
+  zh: cd84155c3a1e6e6a
+/business-suggestions/types/businessmaintenanceoverview:
+  en: a9a1b95181bd2b97
+  zh: a9a1b95181bd2b97
+/business-suggestions/types/businessmaintenancepruneresult:
+  en: cce476b8775a4b40
+  zh: cce476b8775a4b40
+/business-suggestions/types/businessmaintenancebackupresult:
+  en: f4ff52dba3587de7
+  zh: f4ff52dba3587de7
+/business-suggestions/types/businessmaintenanceport:
+  en: 1137b656a265eea1
+  zh: 1137b656a265eea1
+/business-suggestions/types/maintenancestatus:
+  en: 3fafeb9abc7d3174
+  zh: 3fafeb9abc7d3174
+/business-suggestions/types/managedbackupsummary:
+  en: 539825a63f61afa4
+  zh: 539825a63f61afa4
+/business-suggestions/types/pruneretentionoptions:
+  en: 70c90b3d2a50cbdc
+  zh: 70c90b3d2a50cbdc
+/business-suggestions/types/pruneretentionsummary:
+  en: a54f88e15499ddf1
+  zh: a54f88e15499ddf1
+/business-suggestions/types/backupfileentry:
+  en: 1e1039bc29884e27
+  zh: 1e1039bc29884e27
+/business-suggestions/types/truenorthbackupmanifest:
+  en: beccc87ee8a02aa9
+  zh: beccc87ee8a02aa9
+/business-suggestions/types/backupoptions:
+  en: 569c7ba9bebbf329
+  zh: 569c7ba9bebbf329

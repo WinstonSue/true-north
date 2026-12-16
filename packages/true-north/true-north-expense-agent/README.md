@@ -1,5 +1,5 @@
 ---
-description: "Read income, expenses, budgets and currency-separated totals without modifying the ledger. Propose transactions for user review and confirmation. A suggestion with an unknown currency remains editable until the user explicitly selects a currency."
+description: "Read income, expenses, budgets and currency-separated totals without modifying the ledger. Propose transactions for user review and confirmation. A review without an explicit currency preselects CNY. Confirm the amount and currency before booking."
 kind: package-reference
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Read income, expenses, budgets and currency-separated totals without modifying the ledger. Propose transactions for user review and confirmation. A suggestion with an unknown currency remains editable until the user explicitly selects a currency.
+Read income, expenses, budgets and currency-separated totals without modifying the ledger. Propose transactions for user review and confirmation. A review without an explicit currency preselects CNY. Confirm the amount and currency before booking.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Read income, expenses, budgets and currency-separated totals without modifying t
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount this plugin beside the ledger, tools and business confirmation services, as the True North bundle does. `maxResults` defaults to 50 and `maxOutputBytes` to 16384; the complete JSON page, pagination and oversized-record omissions share that byte budget. Read category options before selecting a category.
+Mount this plugin beside the ledger, tools and business confirmation services, as the True North bundle does. `maxResults` defaults to 50 and `maxOutputBytes` to 16384; the complete JSON page, pagination and oversized-record omissions share that byte budget. Read category options before selecting a category. The user can assign a matching account during confirmation. Model queries do not include account balances.
 
 -----
 

@@ -4,7 +4,13 @@ import clsx from 'clsx'
 import dayjs, { type Dayjs } from 'dayjs'
 import { DatePicker, Dropdown, Select, TimePicker } from '@w-sue/design-web-react'
 import { IconChevronDownOutlineRegular } from './icons/index.tsx'
+import { useAccent } from './AccentSurface.tsx'
 import css from './DesignControls.module.css'
+
+function usePopupClass(): string {
+  const accent = useAccent()
+  return accent ? clsx('dsw-accent-popup', `dsw-popup-${accent}`) : ''
+}
 
 /** One selectable option rendered inside {@link DesignSelect}. */
 export interface DesignSelectOption {
@@ -75,6 +81,7 @@ export function DesignSelect({
   'aria-label': ariaLabel,
   popupMatchSelectWidth = false,
 }: DesignSelectProps): ReactNode {
+  const popupClass = usePopupClass()
   const hasMatch = options.some(option => option.value === value)
   const selectOptions = options.map(option => ({
     value: option.value,
@@ -83,6 +90,7 @@ export function DesignSelect({
   }))
   return (
     <Select<string | null>
+      classNames={{ popup: { root: popupClass } }}
       {...optionalAttrs(id, placeholder, ariaLabel)}
       className={clsx(css.control, className)}
       size={size}
@@ -160,8 +168,10 @@ export function DesignDatePicker({
   className,
   'aria-label': ariaLabel,
 }: DesignPickerProps): ReactNode {
+  const popupClass = usePopupClass()
   return (
     <DatePicker
+      classNames={{ popup: { root: popupClass } }}
       {...optionalAttrs(id, placeholder, ariaLabel)}
       className={clsx(css.control, className)}
       size={size}
@@ -194,10 +204,12 @@ export function DesignDateTimePicker({
   className,
   'aria-label': ariaLabel,
 }: DesignDateTimePickerProps): ReactNode {
+  const popupClass = usePopupClass()
   const displayFormat = showSeconds ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm'
   const isoFormat = showSeconds ? 'YYYY-MM-DDTHH:mm:ss' : 'YYYY-MM-DDTHH:mm'
   return (
     <DatePicker
+      classNames={{ popup: { root: popupClass } }}
       {...optionalAttrs(id, placeholder, ariaLabel)}
       className={clsx(css.control, className)}
       size={size}
@@ -231,8 +243,10 @@ export function DesignTimePicker({
   className,
   'aria-label': ariaLabel,
 }: DesignPickerProps): ReactNode {
+  const popupClass = usePopupClass()
   return (
     <TimePicker
+      classNames={{ popup: { root: popupClass } }}
       {...optionalAttrs(id, placeholder, ariaLabel)}
       className={clsx(css.control, className)}
       size={size}
@@ -294,6 +308,7 @@ export function SplitButton({
   disabled = false,
   className,
 }: SplitButtonProps): ReactNode {
+  const popupClass = usePopupClass()
   const byKey = new Map(items.map(item => [item.key, item]))
   return (
     <span className={clsx(css.splitGroup, className)} data-disabled={disabled || undefined}>
@@ -302,6 +317,7 @@ export function SplitButton({
         {label}
       </button>
       <Dropdown
+        classNames={{ root: popupClass }}
         trigger={['click']}
         placement="bottomRight"
         disabled={disabled}

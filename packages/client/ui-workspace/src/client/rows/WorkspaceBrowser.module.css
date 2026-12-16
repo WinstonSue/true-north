@@ -647,3 +647,41 @@
     transition: none;
   }
 }
+
+:global(html[data-personal-navigation]) .root:not(.rail) {
+  --workspace-toolbar-height: 28px;
+  --workspace-toolbar-gap: 4px;
+}
+
+:global(html[data-personal-navigation]) .root:not(.rail) .sectionHeader:has(.searchExpanded) { height: 32px; }
+
+:global(html[data-personal-navigation]) .root:not(.rail) .sectionHeader:not(:has(.searchExpanded)) {
+  margin-right: 0;
+  padding-right: calc(var(--dsh-sidebar-paint-inset) + 2px);
+  gap: 2px;
+}
+
+:global(html[data-personal-navigation]) .sectionLabel {
+  left: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:global(html[data-personal-navigation]) .root:not(.rail) .headerActions { gap: 2px; }
+:global(html[data-personal-navigation]) .root:not(.rail) .searchSlot:not(.searchSlotExpanded) { max-width: 24px; }
+
+:global(html[data-personal-navigation]) .root:not(.rail) .iconButton,
+:global(html[data-personal-navigation]) .root:not(.rail) .search:not(.searchExpanded),
+:global(html[data-personal-navigation]) .root:not(.rail) .search:not(.searchExpanded) .searchButton {
+  width: 24px;
+  height: 24px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+@media (hover: hover) {
+  :global(html[data-personal-navigation]) .root:not(.rail) .iconButton:hover,
+  :global(html[data-personal-navigation]) .root:not(.rail) .search:not(.searchExpanded) .searchButton:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
