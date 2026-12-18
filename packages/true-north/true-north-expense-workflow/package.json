@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-expense-workflow",
   "description": "Native ledger commands and inverse actions for business workflows",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

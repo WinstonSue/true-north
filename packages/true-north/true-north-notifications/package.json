@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-notifications",
   "description": "Persistent business inbox with source-scoped deduplication, read state and muted keys",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

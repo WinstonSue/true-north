@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-desktop-app",
   "description": "Desktop application composition and local Host authentication",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.3",
   "publishConfig": {
     "access": "public"
   },

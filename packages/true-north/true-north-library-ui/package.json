@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-library-ui",
   "description": "Native library pages and human review",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

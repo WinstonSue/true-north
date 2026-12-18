@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-harness-dev-context",
   "description": "Model context naming the Harness checkout and desktop application while preserving earlier Session prompts",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.3",
   "publishConfig": {
     "access": "public"
   },
