@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-workflow",
   "description": "Durable personal-affairs workflows, reviewed confirmations and compensating commands",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

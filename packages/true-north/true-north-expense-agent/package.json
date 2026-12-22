@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-expense-agent",
   "description": "Read personal money records and propose transactions for explicit user confirmation",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

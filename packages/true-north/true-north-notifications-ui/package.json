@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-notifications-ui",
   "description": "Native personal-affairs inbox, unread count and explicit notification actions",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

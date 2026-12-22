@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-workflow-ui",
   "description": "Native business workflow editor, graph, confirmations, conflicts and execution history",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-inventory-workflow",
   "description": "Native inventory resources, delivery and receipt-owned compensation for business workflows",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

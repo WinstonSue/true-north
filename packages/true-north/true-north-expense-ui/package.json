@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-expense-ui",
   "description": "Native personal transactions, budgets, overview and reviewed statement imports",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",
