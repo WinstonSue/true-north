@@ -78,6 +78,7 @@ export class TrueNorthNotifications extends TypertRemoteService {
   private readonly database: DataSource
   private readonly lifetime = new AbortController()
   private readonly changes = new EventEmitter()
+  private credentialScope: Context | undefined
   private readonly phone: Phone
   private delivery=Promise.resolve()
   private operations = Promise.resolve()
@@ -85,7 +86,10 @@ export class TrueNorthNotifications extends TypertRemoteService {
   /** @param ctx - Owner of database, streams and admitted operations. @param config - Fresh storage and visible-page limit. */
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'trueNorthNotifications')
-    this.phone=new Phone(ctx,config.databasePath,config.iosPort??38443)
+    this.phone = new Phone(() => {
+      if (!this.credentialScope) throw new RemoteError('notifications/configuration', 'Credential provider unavailable.', {})
+      return this.credentialScope.credentials
+    }, config.databasePath, config.iosPort ?? 38443)
     this.changes.setMaxListeners(0)
     if (!isAbsolute(config.databasePath)) throw new RemoteError('notifications/configuration', 'Notification database path must be absolute.', {})
     this.database = new DataSource({ type: 'sqlite', database: config.databasePath, entities: [notificationSchema, muteSchema, receiptSchema], synchronize: false })
@@ -106,8 +110,12 @@ export class TrueNorthNotifications extends TypertRemoteService {
       })
       this.ctx.inject(['credentials'], (scope)=>{
         scope.effect(()=>{
+          this.credentialScope = scope
           void this.phone.command('status').then(()=>this.drain(),()=>{this.phone.failed=true})
-          return ()=>this.phone.close()
+          return async () => {
+            this.credentialScope = undefined
+            await this.phone.close()
+          }
         },'Restore local iOS preferences')
       })
     }

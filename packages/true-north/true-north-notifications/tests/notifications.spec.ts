@@ -138,3 +138,10 @@ it('routes only new admitted messages and does not forward habit execution remin
   await vi.waitFor(()=>expect(send).toHaveBeenCalledTimes(2))
   expect(send.mock.calls.map(args=>args[0])).toEqual(['task','expense'])
 })
+
+it('reads phone preferences through the credential provider attached to the inbox', async (test) => {
+  const { ctx,service }=await open(test)
+  await ctx.plugin((scope: Context) => { scope.reflect.provide('credentials', { resolve: async () => undefined }) })
+  const status=await service.phoneSettings('status')
+  expect(status).toMatchObject({ enabled:false,disabled:['todo'],paired:false })
+})

@@ -44,7 +44,7 @@ const qr = (text: string) => QR.toDataURL(text, { width: 240, margin: 4 })
 /** One paired iPhone per desktop profile. */
 export class Phone {
   private server: Server | undefined
-  private state?: State
+  private state: State | undefined
   private pending: State['device'] = null
   private code = ''
   private expire = 0
@@ -56,7 +56,7 @@ export class Phone {
   /** Disposed when the organizer unloads. */
   calendar?: () => Promise<string>
   constructor(
-    private ctx: Pick<Context, 'credentials'>,
+    private credentials: () => Context['credentials'],
     path: string,
     private port: number,
     private downloads = join(homedir(), 'Downloads'),
@@ -68,12 +68,12 @@ export class Phone {
     return 'https://' + this.state?.host + ':' + this.port
   }
   private async save(state: State) {
-    await this.ctx.credentials.set(this.ref, JSON.stringify(state))
+    await this.credentials().set(this.ref, JSON.stringify(state))
     this.state = state
   }
   private async load() {
     if (this.state) return
-    const entry = await this.ctx.credentials.resolve(this.ref)
+    const entry = await this.credentials().resolve(this.ref)
     if (entry) this.state = stateSchema.parse(JSON.parse(entry.value))
   }
   /** Serialize certificate, pairing and preference changes.
@@ -383,5 +383,6 @@ export class Phone {
   async close(): Promise<void> {
     await this.tail
     await this.stop()
+    this.state = undefined
   }
 }

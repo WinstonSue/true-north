@@ -43,7 +43,7 @@ it('serves only the private feed and requires a fresh pairing code plus desktop 
     },
   })
   const dir = await mkdtemp(join(tmpdir(), 'phone-test-'))
-  const phone = new Phone(ctx, dir, 0, dir, '127.0.0.1')
+  const phone = new Phone(() => ctx.credentials, dir, 0, dir, '127.0.0.1')
   test.onTestFinished(async () => {
     await phone.close()
     await ctx.fiber.dispose()
