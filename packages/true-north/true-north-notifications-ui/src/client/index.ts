@@ -8,6 +8,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-resources/client'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-true-north-ui/client/navigation'
+import { PhoneSettings,type PhoneActions } from './PhoneSettings.tsx'
 import { en, zh, type NotificationLocaleKey } from './locales.ts'
 import { inboxResource } from './resource.ts'
 import { createInboxStore, type InboxRequest } from './store.ts'
@@ -50,6 +51,13 @@ export function apply(ctx: Context): void {
     })()
     return running
   }
+  ctx.slots.inject('settings.section',()=>ctx.slots.register({
+    name:'settings.section',id:'true-north-phone',order:51,locale:'trueNorthNotifications',
+    label:()=>t('phone'),inject:():PhoneActions=>({ request:async (action)=>{
+      const result=await ctx.remote.trueNorthNotifications.phoneSettings(action)
+      return result.ok?result.value:null
+    } }),
+  },PhoneSettings))
   ctx.slots.inject('main', function* () {
     yield ctx.slots.register({ name: 'main', key: panelId, locale: 'trueNorthNotifications', store, inject: (): InboxActions => ({ send, openTarget: target => openInboxTarget(ctx, target), describe: row => presentation.describe(row) }) }, InboxPage)
     yield async () => { stopping = true; await running }

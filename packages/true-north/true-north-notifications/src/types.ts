@@ -45,3 +45,20 @@ export type NotificationCommand =
   | { kind: 'markAllRead' }
   | { kind: 'ignore'; id: NotificationId }
   | { kind: 'mute'; source: string; muteKey: string }
+
+/** Device-independent controls and ephemeral pairing information, excluding private keys. */
+export interface PhoneStatus {
+  enabled: boolean
+  address: string
+  certificate: string
+  fingerprint: string
+  expires: string
+  calendar: string
+  calendarQr: string
+  pairQr: string
+  code: string
+  pending: boolean
+  paired: boolean
+  disabled: string[]
+  failed: boolean
+}

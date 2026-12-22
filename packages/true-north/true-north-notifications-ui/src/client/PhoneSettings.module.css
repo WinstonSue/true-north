@@ -1,0 +1,44 @@
+.page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+}
+.page section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-card-fill);
+}
+.page h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.page p,
+.page code {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.page img {
+  width: min(100%, 180px);
+  height: auto;
+}
+.row,
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.setting {
+  justify-content: space-between;
+  font-size: 14px;
+}

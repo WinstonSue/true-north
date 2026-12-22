@@ -896,3 +896,43 @@ describe('native Growth', () => {
     ).toMatchObject({ status: 'rejected', code: 'immutableSource' })
   })
 })
+
+it('exports only todos with bounded daily recurrence, escaped text and per-occurrence alarms',async (test)=>{
+  const { iosCalendar }=await import('../src/ios-calendar.ts')
+  const { service }=await open(test)
+  await apply(service,{ kind:'createRepeat',input:{ name:'Review, costs; '+ '费用'.repeat(30),rule:daily(5),planStartTime:'14:00',planEndTime:'15:00',reminder:{ todayTimes:[],overdueTimes:[],beforeEndMinutes:30 } } })
+  await apply(service,{ kind:'createHabit',input:{ name:'Run',goalIds:[],rule:daily(3),reminder:{ times:['07:00'] } } })
+  const snapshot=await service.snapshot()
+  const raw=iosCalendar(snapshot,'2026-11-01')
+  expect(raw.split('\r\n').every(line=>Buffer.byteLength(line)<=75)).toBe(true)
+  expect(raw).toContain('SUMMARY:Review\\, costs\\;')
+  expect(raw).toContain('RRULE:FREQ=DAILY;COUNT=4')
+  expect(raw).toContain('TRIGGER:PT30M')
+  expect(raw).toContain('TRIGGER:-PT120M')
+  expect(snapshot.todos).toHaveLength(2)
+  for(const t of snapshot.todos)t.status=t.source.kind==='habit'?'abandoned':'done'
+  snapshot.habits=[];snapshot.repeats=[]
+  const settled=iosCalendar(snapshot,'2026-11-02')
+  expect(settled).toContain('SUMMARY:✓ Review')
+  expect(settled).not.toContain('Run')
+  expect(settled).not.toContain('VALARM')
+})
+
+it('projects an endless schedule compactly and stops holiday dates at the published calendar',async (test)=>{
+  const { iosCalendar }=await import('../src/ios-calendar.ts')
+  const { service }=await open(test)
+  const repeatStartDate='2026-11-01'
+  await apply(service,{ kind:'createRepeat',input:{ name:'Daily',rule:{ repeatMode:'daily',repeatEndMode:'forever',repeatStartDate } } })
+  const snapshot=await service.snapshot()
+  const schedule=snapshot.repeats[0]!.schedule
+  const view=()=>iosCalendar(snapshot,repeatStartDate).replaceAll('\r\n ','')
+  expect(view()).toContain('RRULE:FREQ=DAILY\r\n')
+  schedule.rule={ repeatMode:'monthly',repeatConfig:{ monthlyType:'day',day:31 },repeatEndMode:'forever',repeatStartDate }
+  expect(view()).toContain('BYMONTHDAY=31,-1;BYSETPOS=1')
+  schedule.rule={ repeatMode:'custom',repeatConfig:{ intervalUnit:'week',interval:2,week:{ weekdays:[1,3] } },repeatEndMode:'forTimes',repeatTimes:6,repeatStartDate }
+  expect(view()).toContain('WEEKLY;INTERVAL=5;COUNT=3')
+  expect(view()).toContain('WEEKLY;INTERVAL=5;COUNT=2')
+  schedule.rule={ repeatMode:'workdays',repeatEndMode:'forever',repeatStartDate }
+  expect(view()).toContain('RDATE:20261103')
+  expect(view()).not.toContain('20280101T')
+})

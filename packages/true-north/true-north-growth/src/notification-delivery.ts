@@ -6,7 +6,7 @@ import type { GrowthNotification, GrowthNotificationId } from './types.ts'
 export interface GrowthNotificationPorts {
   pending: () => Promise<GrowthNotification[]>
   acknowledge: (ids: readonly GrowthNotificationId[]) => Promise<void>
-  upsert: (input: NotificationInput) => Promise<NotificationUpsertResult>
+  upsert: (input: NotificationInput, kind: GrowthNotification['kind']) => Promise<NotificationUpsertResult>
   report: (error: unknown) => void
 }
 
@@ -75,7 +75,7 @@ export class GrowthNotificationDelivery {
           title: fact.title.length <= MAX_NOTIFICATION_TITLE ? fact.title : fact.title.slice(0, MAX_NOTIFICATION_TITLE),
           body: `${fact.slotDate} ${fact.slotTime}`,
           target: { kind: 'entity', uri: fact.resource.uri },
-        })
+        }, fact.kind)
       } catch (error) {
         // Release the cached fact so updated or removed records can re-read on retry instead of pinning forever.
         this.pending = null

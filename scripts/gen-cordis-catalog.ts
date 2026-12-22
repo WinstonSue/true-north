@@ -481,6 +481,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   NotificationRecord: 'true-north-notifications.md',
   InboxSnapshot: 'true-north-notifications.md',
   'N.InboxSnapshot': 'true-north-notifications.md',
+  'N.PhoneStatus': 'true-north-notifications.md',
   NotificationUpsertResult: 'true-north-notifications.md',
   'N.NotificationUpsertResult': 'true-north-notifications.md',
   NotificationReceipt: 'true-north-notifications.md',

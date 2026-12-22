@@ -25,6 +25,8 @@ Retain business reminders and statements in one inbox. Updates preserve original
 <a id="use-this-package"></a>
 ## Use this package
 
+Local access is opt-in. The desktop serves the private calendar and pairing page on a private IPv4 interface over HTTPS. The credential provider stores per-installation keys and one paired iPhone subscription. New, unmuted inbox entries enqueue eligible deliveries in the same transaction. An interrupted send remains uncertain and is never replayed automatically. Web Push requires Internet access to Apple. Stopping access revokes the calendar link and pairing.
+
 Mount this service with an absolute `databasePath` in the independent product data home. It creates schema generation one only in an empty database and refuses unrelated or unsupported storage. The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-true-north-notifications) owns the accepted text, message-byte and page limits.
 
 A source upserts by `source` and `dedupeKey`; identical normalized content does not write or publish an update. Optional `muteKey` defaults to `dedupeKey` and cannot change for an existing row. Ignoring one row reads it and permanently suppresses that source’s mute group, including later delivery keys. Sources treat muted delivery as durable acceptance.

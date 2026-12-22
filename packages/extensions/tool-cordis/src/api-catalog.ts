@@ -5097,9 +5097,21 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'A source may disappear without deleting notifications, acknowledgements or mute preferences.',
     methods: [
       {
-        signature: 'upsert(input: N.NotificationInput): Promise<N.NotificationUpsertResult>',
+        signature: 'registerCalendar(read:()=>Promise<string>):()=>void',
+        description: 'Register the organizer\'s read-only feed.',
+        parameters: [{ name: 'read', description: 'Resolve one current calendar.' }],
+        returns: 'Registration disposer.',
+      },
+      {
+        signature: '@Remote async phoneSettings(action:string):Promise<N.PhoneStatus>',
+        description: 'Manage LAN access from desktop Settings.',
+        parameters: [{ name: 'action', description: 'Requested settings operation.' }],
+        returns: 'Public pairing and preference state.',
+      },
+      {
+        signature: 'upsert(input: N.NotificationInput, growthKind?:\'todo\'|\'habit\'|\'task\'): Promise<N.NotificationUpsertResult>',
         description: 'Store the current source presentation while preserving original creation and read state.',
-        parameters: [{ name: 'input', description: 'Complete source-owned presentation and stable deduplication key.' }],
+        parameters: [{ name: 'growthKind', description: 'Domain classification of an organizer reminder.' }, { name: 'input', description: 'Complete source-owned presentation and stable deduplication key.' }],
         returns: 'durable acceptance, including suppressed delivery for a muted key.',
       },
       {
@@ -9937,6 +9949,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PermissionCatalog',
     declaration: 'export interface PermissionCatalog {\n    options: PresetOption[];\n    defaultOptions: PresetOption[];\n    defaultPreset: string;\n}',
+  },
+  {
+    name: 'PhoneStatus',
+    declaration: 'export interface PhoneStatus {\n    enabled: boolean;\n    address: string;\n    certificate: string;\n    fingerprint: string;\n    expires: string;\n    calendar: string;\n    calendarQr: string;\n    pairQr: string;\n    code: string;\n    pending: boolean;\n    paired: boolean;\n    disabled: string[];\n    failed: boolean;\n}',
   },
   {
     name: 'PiAiRequestHeaderContext',

@@ -24,11 +24,13 @@ import {
   growthNotificationSchema,
 } from './database.ts'
 import {
+  growthCalendar,
   applyGrowthMaintenance,
   readGrowthReminders,
   visibleGrowthNotifications,
   pendingGrowthNotifications,
 } from './reminders.ts'
+import { iosCalendar } from './ios-calendar.ts'
 import { GrowthMaintenanceWorker } from './maintenance.ts'
 import { GrowthNotificationDelivery } from './notification-delivery.ts'
 import type {} from '@deepseek-ai/dsh-true-north-notifications'
@@ -257,12 +259,27 @@ export class TrueNorthGrowth extends TypertRemoteService {
     this.startMaintenance()
     this.ctx.inject(['trueNorthNotifications'], (scope) => {
       const inbox = scope.trueNorthNotifications
+      scope.effect(()=>{
+        let cached: { date:string; value:Promise<string> } | undefined
+        const invalidate=()=>{cached=undefined}
+        this.changes.on('changed',invalidate)
+        const remove=inbox.registerCalendar(()=>{
+          const date=growthCalendar(new Date().toISOString(),this.config.timeZone).date
+          if(cached?.date!==date){
+            const value=this.snapshot().then(snapshot=>iosCalendar(snapshot,date))
+            cached={ date,value }
+            void value.catch(()=>{if(cached?.value===value)invalidate()})
+          }
+          return cached.value
+        })
+        return ()=>{remove();this.changes.off('changed',invalidate)}
+      }, 'Read-only todo subscription')
       scope.effect(() => {
         const delivery = new GrowthNotificationDelivery(
           {
             pending: () => this.pendingNotifications(),
             acknowledge: ids => this.acknowledgeNotifications(ids),
-            upsert: input => inbox.upsert(input),
+            upsert: (input,kind) => inbox.upsert(input,kind),
             report: (error) => {
               scope.logger.error(
                 new RemoteError(

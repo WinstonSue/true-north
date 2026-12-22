@@ -4851,7 +4851,7 @@ export interface RelayConfig {
 
 ## `@deepseek-ai/dsh-true-north-growth`
 
-- `source`: [`packages/true-north/true-north-growth/src/index.ts:40`](../packages/true-north/true-north-growth/src/index.ts)
+- `source`: [`packages/true-north/true-north-growth/src/index.ts:42`](../packages/true-north/true-north-growth/src/index.ts)
 
 ```ts config-catalog
 /** Product-owned storage and bounded overdue recovery. */
@@ -5091,11 +5091,12 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-true-north-notifications`
 
-- `source`: [`packages/true-north/true-north-notifications/src/index.ts:17`](../packages/true-north/true-north-notifications/src/index.ts)
+- `source`: [`packages/true-north/true-north-notifications/src/index.ts:18`](../packages/true-north/true-north-notifications/src/index.ts)
 
 ```ts config-catalog
 /** Independent fresh storage and the maximum number of visible inbox rows. */
 export interface Config {
+  /** LAN listener port, allocated only after opt-in. */ iosPort?: number
   /** Absolute path to a fresh independent SQLite file. */ databasePath: string
   /** Maximum rows in one observed or historical page. */ maxInboxItems: number
   /** Maximum title characters accepted from a source. */ maxTitleLength: number

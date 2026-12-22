@@ -121,12 +121,25 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 A source may disappear without deleting notifications, acknowledgements or mute preferences.
 
 ```ts cordis-catalog
+/** Register the organizer's read-only feed.
+ * @param read - Resolve one current calendar.
+ * @returns Registration disposer.
+ */
+registerCalendar(read:()=>Promise<string>):()=>void
+
+/** Manage LAN access from desktop Settings.
+ * @param action - Requested settings operation.
+ * @returns Public pairing and preference state.
+ */
+@Remote async phoneSettings(action:string):Promise<N.PhoneStatus>
+
 /**
  * Store the current source presentation while preserving original creation and read state.
+ * @param growthKind - Domain classification of an organizer reminder.
  * @param input - Complete source-owned presentation and stable deduplication key.
  * @returns durable acceptance, including suppressed delivery for a muted key.
  */
-upsert(input: N.NotificationInput): Promise<N.NotificationUpsertResult>
+upsert(input: N.NotificationInput, growthKind?:'todo'|'habit'|'task'): Promise<N.NotificationUpsertResult>
 
 /**
  * Acknowledge an existing notification after its owning source settles the underlying work.

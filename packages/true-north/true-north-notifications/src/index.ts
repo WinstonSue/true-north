@@ -11,10 +11,12 @@ import { Remote, RemoteError, remoteErrorOf, TypertRemoteService } from '@deepse
 import { DataSource, IsNull } from 'typeorm'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { NOTIFICATION_SCHEMA_SQL, muteSchema, notificationSchema, receiptSchema, type NotificationRow } from './database.ts'
+import { Phone } from './ios.ts'
 import type * as N from './types.ts'
 
 /** Independent fresh storage and the maximum number of visible inbox rows. */
 export interface Config {
+  /** LAN listener port, allocated only after opt-in. */ iosPort?: number
   /** Absolute path to a fresh independent SQLite file. */ databasePath: string
   /** Maximum rows in one observed or historical page. */ maxInboxItems: number
   /** Maximum title characters accepted from a source. */ maxTitleLength: number
@@ -67,7 +69,8 @@ function value(row: NotificationRow): N.NotificationRecord {
 
 /** A source may disappear without deleting notifications, acknowledgements or mute preferences. */
 export class TrueNorthNotifications extends TypertRemoteService {
-  static Config: z<Config> = z.object({ databasePath: z.string().required(), maxInboxItems: z.number().min(1).step(1).default(80),
+  static Config: z<Config> = z.object({ iosPort:z.number().min(1024).max(65535).step(1).default(38443),
+    databasePath: z.string().required(), maxInboxItems: z.number().min(1).step(1).default(80),
     maxTitleLength: z.number().min(1).step(1).default(240), maxBodyLength: z.number().min(1).step(1).default(16384),
     maxKeyLength: z.number().min(1).step(1).default(512),
     maxTargetLength: z.number().min(1).step(1).default(2048), maxInputBytes: z.number().min(1).step(1).default(65536),
@@ -75,15 +78,18 @@ export class TrueNorthNotifications extends TypertRemoteService {
   private readonly database: DataSource
   private readonly lifetime = new AbortController()
   private readonly changes = new EventEmitter()
+  private readonly phone: Phone
+  private delivery=Promise.resolve()
   private operations = Promise.resolve()
 
   /** @param ctx - Owner of database, streams and admitted operations. @param config - Fresh storage and visible-page limit. */
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'trueNorthNotifications')
+    this.phone=new Phone(ctx,config.databasePath,config.iosPort??38443)
     this.changes.setMaxListeners(0)
     if (!isAbsolute(config.databasePath)) throw new RemoteError('notifications/configuration', 'Notification database path must be absolute.', {})
     this.database = new DataSource({ type: 'sqlite', database: config.databasePath, entities: [notificationSchema, muteSchema, receiptSchema], synchronize: false })
-    ctx.effect(() => async () => { this.lifetime.abort(); await this.operations; if (this.database.isInitialized) await this.database.destroy() }, 'notifications: drain operations and close storage')
+    ctx.effect(() => async () => { this.lifetime.abort(); await this.operations; await this.delivery; await this.phone.close(); if (this.database.isInitialized) await this.database.destroy() }, 'notifications: drain operations and close storage')
   }
 
   private withDbLock<R>(work: () => Promise<R>): Promise<R> {
@@ -93,7 +99,18 @@ export class TrueNorthNotifications extends TypertRemoteService {
 
   /** Open only the current database generation or create a fresh one. */
   async [Service.init](): Promise<void> {
-    try { await this.withDbLock(() => this.openDatabase()) }
+    try {
+      await this.withDbLock(async()=>{
+        await this.openDatabase()
+        await this.database.query('CREATE TABLE IF NOT EXISTS notification_ios (id TEXT PRIMARY KEY, category TEXT NOT NULL, device TEXT NOT NULL, status TEXT NOT NULL)')
+      })
+      this.ctx.inject(['credentials'], (scope)=>{
+        scope.effect(()=>{
+          void this.phone.command('status').then(()=>this.drain(),()=>{this.phone.failed=true})
+          return ()=>this.phone.close()
+        },'Restore local iOS preferences')
+      })
+    }
     catch (error) {
       if (remoteErrorOf(error)) throw error
       throw new RemoteError('notifications/storage', 'Notification storage could not be opened.', {}, { cause: error })
@@ -139,6 +156,54 @@ export class TrueNorthNotifications extends TypertRemoteService {
     })
   }
 
+  /** Register the organizer's read-only feed.
+   * @param read - Resolve one current calendar.
+   * @returns Registration disposer.
+   */
+  registerCalendar(read:()=>Promise<string>):()=>void{
+    this.phone.calendar=read
+    return ()=>{if(this.phone.calendar===read)delete this.phone.calendar}
+  }
+
+  /** Manage LAN access from desktop Settings.
+   * @param action - Requested settings operation.
+   * @returns Public pairing and preference state.
+   */
+  @Remote
+  async phoneSettings(action:string):Promise<N.PhoneStatus>{
+    const operation = json.union([
+      json.enum(['status','enable','export','stop','calendar','revoke','pair','confirm','unlink','test']),
+      json.string().regex(/^(on|off):(todo|task|habit|expense|automation|workflow|other)$/),
+    ])
+    if (!operation.safeParse(action).success || this.lifetime.signal.aborted)
+      throw new RemoteError('notifications/invalid-request','Invalid phone operation.',{})
+    try{return await this.phone.command(action)}
+    catch(error){throw new RemoteError('notifications/configuration','Check network, credentials and local certificate settings.',{},{ cause:error })}
+  }
+
+  private drain(){
+    this.delivery=this.delivery.then(async()=>{
+      while(!this.lifetime.signal.aborted){
+        const row=await this.run(async()=>{
+          const rows:{ id:string;category:string;device:string;payload:string }[]=await this.database.query(
+            "SELECT q.id,q.category,q.device,n.payload FROM notification_ios q JOIN notification n ON q.id=n.id WHERE q.status='pending' ORDER BY q.rowid LIMIT 1")
+          const item=rows[0]
+          if(!item)return
+          const data=storedSchema.parse(JSON.parse(item.payload))
+          const muted=await this.database.getRepository(muteSchema).findOneBy({ id:identity(data.source,data.muteKey) })
+          await this.database.query("UPDATE notification_ios SET status='uncertain' WHERE id=?",[item.id])
+          return { ...item,data,muted }
+        })
+        if(!row)return
+        if(!row.muted&&row.device===this.phone.destination(row.category)){
+          try{await this.phone.send(row.category,row.id,row.data.title,row.data.body,row.device)}
+          catch(_error){this.phone.failed=true;continue}
+        }
+        await this.run(async()=>{await this.database.query('DELETE FROM notification_ios WHERE id=?',[row.id])})
+      }
+    }).catch(()=>{this.phone.failed=true})
+  }
+
   private run<R>(work: () => Promise<R>): Promise<R> {
     if (this.lifetime.signal.aborted) return Promise.reject(new RemoteError('notifications/closed', 'The notification inbox is stopping.', {}))
     const result = this.operations.then(() => this.withDbLock(work)).catch((error: unknown) => {
@@ -151,10 +216,11 @@ export class TrueNorthNotifications extends TypertRemoteService {
 
   /**
    * Store the current source presentation while preserving original creation and read state.
+   * @param growthKind - Domain classification of an organizer reminder.
    * @param input - Complete source-owned presentation and stable deduplication key.
    * @returns durable acceptance, including suppressed delivery for a muted key.
    */
-  upsert(input: N.NotificationInput): Promise<N.NotificationUpsertResult> {
+  upsert(input: N.NotificationInput, growthKind?:'todo'|'habit'|'task'): Promise<N.NotificationUpsertResult> {
     const parsed = inputSchema.safeParse(input)
     if (!parsed.success) return Promise.reject(new RemoteError('notifications/invalid-request', 'Notification fields are invalid.', {}))
     const data = {
@@ -177,9 +243,14 @@ export class TrueNorthNotifications extends TypertRemoteService {
             createdAt: previous?.createdAt ?? now, updatedAt: now, readAt: previous?.readAt ?? null,
           })
         }
-        return { status: 'stored' as const, id, changed: previous?.payload !== payload }
+        const category=data.source==='growth'?growthKind:data.source.startsWith('automation')?'automation':
+          ['expense','workflow'].includes(data.source)?data.source:'other'
+        const device=!previous&&category&&category!=='habit'&&this.phone.destination(category)
+        if(device)await manager.query("INSERT INTO notification_ios(id,category,device,status) VALUES(?,?,?,'pending')",[id,category,device])
+        return { status: 'stored' as const, id, changed: previous?.payload !== payload, queued:!!device }
       })
       if (result.changed) this.changes.emit('changed')
+      if(result.status==='stored'&&result.queued)this.drain()
       return { status: result.status, id: result.id }
     })
   }

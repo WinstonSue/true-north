@@ -8,6 +8,7 @@
     "src"
   ],
   "references": [
+    { "path": "../../client/ui-settings/tsconfig.client.json" },
     {
       "path": "../../../vendor/cordis"
     },

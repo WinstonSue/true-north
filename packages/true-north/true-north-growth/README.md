@@ -25,6 +25,8 @@ Organize linked goals, tasks, habits, recurring todos and focus history. Reviewe
 <a id="use-this-package"></a>
 ## Use this package
 
+The read-only calendar includes ordinary, recurring and habit to-dos. It omits tasks and abandoned items. Completed occurrences keep their planned time with a check mark and no alarms. Future dates follow the schedule without creating records. Chinese holiday adjustments stop at the last supported year. The feed uses local wall time.
+
 Mount the service with an absolute `databasePath` in the independent product data home. It creates schema generation three in an empty database, upgrades generations one and two additively, and refuses unsupported generations or unrelated tables. Generation-one receipts remain retryable without invented reversal history. `catchUpBatchSize` defaults to 200 recurring occurrences; `eventBatchSize` defaults to 100 pending facts.
 
 Read `snapshot` or follow `watch`. Submit an explicitly reviewed `execute(command, commandId)` operation, retaining its exact identity and input until the result settles. The service returns `applied`, an unchanged `noop` retry, or a domain refusal with no partial mutation. A storage error requires the same retry identity. Edits, lifecycle transitions, deletions and decompositions carry the version the user reviewed.
