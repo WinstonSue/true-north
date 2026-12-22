@@ -20,7 +20,7 @@
 | 工具包 | 模型可见名称 | 依赖 | 写入／影响 | 随产品发布的别名 | 部署说明 |
 | --- | --- | --- | --- | --- | --- |
 | `@deepseek-ai/dsh-true-north-expense-agent` | `read_expenses`, `suggest_transaction` | `ctx.tools`, `ctx.trueNorthExpense`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 建议需要用户明确确认后才会修改收支记录。读取结果在完整响应的 UTF-8 字节限制内提供分页信息和被省略记录的标识。 |
-| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_growth_goal`, `suggest_habit`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
+| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_growth_goal`, `suggest_growth_task`, `suggest_habit`, `suggest_repeat_todo`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
 | `@deepseek-ai/dsh-true-north-inventory-agent` | `read_inventory`, `suggest_item`, `suggest_movement` | `ctx.tools`, `ctx.trueNorthInventory`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 建议需要用户明确确认后才会修改库存。读取结果在完整响应的 UTF-8 字节限制内提供分页信息和被省略记录的标识。 |
 | `@deepseek-ai/dsh-true-north-library-agent` | `read_library`, `suggest_bookmark` | `ctx.tools`, `ctx.trueNorthLibrary`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
 | `@deepseek-ai/dsh-true-north-travel-agent` | `read_travel`, `suggest_trip` | `ctx.tools`, `ctx.trueNorthTravel`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | 读取上限按完整 UTF-8 响应计算。每条建议保留独立标识，明确获得用户确认后才会更改业务记录。 |
@@ -205,7 +205,7 @@
 
 ### `decompose_goal`
 
-准备一条或多条可独立编辑的目标拆解建议。优先使用可直接执行、暂停和继续的任务，并在理由中说明完成标准。仅将一次性事务或特定时机的提醒列为待办，避免重复安排同一工作或为每次执行生成待办。读取目标后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
+目标和任务按 STAR 写明已知背景、责任和可验证的预期结果，不虚构事实或把预期写成既成结果。行动放在确认后的子项中。简单待办把动作、对象、数量、金额和规格等简短信息写进标题，仅在有额外已知背景或后果时补备注，不为填满字段追问或假设期限。准备一条或多条可独立编辑的目标拆解建议。优先使用可直接执行、暂停和继续的任务，并在理由中说明完成标准。仅将一次性事务或特定时机的提醒列为待办，避免重复安排同一工作或为每次执行生成待办。读取目标后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
 
 ```json
 {
@@ -275,7 +275,7 @@
 
 ### `decompose_task`
 
-准备一条或多条可独立编辑的任务拆解建议。优先使用可直接执行、暂停和继续的任务，并在理由中说明完成标准。仅将一次性事务或特定时机的提醒列为待办，避免重复安排同一工作或为每次执行生成待办。读取任务后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
+目标和任务按 STAR 写明已知背景、责任和可验证的预期结果，不虚构事实或把预期写成既成结果。行动放在确认后的子项中。简单待办把动作、对象、数量、金额和规格等简短信息写进标题，仅在有额外已知背景或后果时补备注，不为填满字段追问或假设期限。准备一条或多条可独立编辑的任务拆解建议。优先使用可直接执行、暂停和继续的任务，并在理由中说明完成标准。仅将一次性事务或特定时机的提醒列为待办，避免重复安排同一工作或为每次执行生成待办。读取任务后在当前对话中生成建议；用户确认某条建议后才会创建对应子记录。
 
 ```json
 {
@@ -451,7 +451,7 @@
 
 ### `suggest_growth_goal`
 
-提出个人成长目标供审阅。独立目标使用愿景类型，成果目标需要通过 search_goals 找到已有父目标。不要更改对话目标。
+目标和任务按 STAR 写明已知背景、责任和可验证的预期结果，不虚构事实或把预期写成既成结果。行动放在确认后的子项中。提出个人成长目标供审阅。独立目标使用愿景类型，成果目标需要通过 search_goals 找到已有父目标。不要更改对话目标。
 
 ```json
 {
@@ -500,9 +500,52 @@
 
 来源：[`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
 
+### `suggest_growth_task`
+
+目标和任务按 STAR 写明已知背景、责任和可验证的预期结果，不虚构事实或把预期写成既成结果。行动放在确认后的子项中。用户明确要求创建可持续推进的任务时，先读取并确认上级目标或任务。拆解使用 decompose_goal 或 decompose_task。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "importance": {
+      "type": "integer",
+      "description": "1 to 5, default 3."
+    },
+    "difficulty": {
+      "type": "integer",
+      "description": "1 to 5, default 2."
+    },
+    "parentKind": {
+      "type": "string",
+      "enum": [
+        "goal",
+        "task"
+      ]
+    },
+    "parentId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "parentKind",
+    "parentId"
+  ]
+}
+```
+
+来源：[`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
 ### `suggest_habit`
 
-提出习惯和打卡周期供审阅。缺少频率时先询问用户。仅在用户要求关联目标时使用 search_goals。确认后生成首次打卡待办。
+培养行为使用习惯，周期性缴费等事务使用重复待办。提出习惯和打卡周期供审阅。缺少频率时先询问用户。仅在用户要求关联目标时使用 search_goals。确认后生成首次打卡待办。
 
 ```json
 {
@@ -565,11 +608,11 @@
     },
     "repeatTimes": {
       "type": "integer",
-      "description": "Stop after this many check-ins. Exclusive with repeatEndDate."
+      "description": "Stop after this many occurrences. Exclusive with repeatEndDate."
     },
     "repeatEndDate": {
       "type": "string",
-      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing habits."
+      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules."
     }
   },
   "required": [
@@ -582,9 +625,67 @@
 
 来源：[`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
 
+### `suggest_repeat_todo`
+
+简单待办把动作、对象、数量、金额和规格等简短信息写进标题，仅在有额外已知背景或后果时补备注，不为填满字段追问或假设期限。定期交租等周期事务需确认排期，缺少必要信息时先询问。养成行为使用 suggest_habit。确认后创建重复规则和首条待办。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional note."
+    },
+    "plannedTime": {
+      "type": "string",
+      "description": "Local HH:mm, defaults to 09:00."
+    },
+    "repeatStartDate": {
+      "type": "string",
+      "description": "First eligible local YYYY-MM-DD. Defaults to the logged call day."
+    },
+    "repeatMode": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekdays",
+        "weekend",
+        "workdays",
+        "restDay",
+        "weekly",
+        "monthly",
+        "yearly",
+        "custom"
+      ]
+    },
+    "repeatConfig": {
+      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+    },
+    "repeatTimes": {
+      "type": "integer",
+      "description": "Stop after this many occurrences. Exclusive with repeatEndDate."
+    },
+    "repeatEndDate": {
+      "type": "string",
+      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules."
+    }
+  },
+  "required": [
+    "title",
+    "repeatMode"
+  ]
+}
+```
+
+来源：[`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
 ### `suggest_todo`
 
-提出待办或提醒供用户审阅并确认。即使包含数量，购买提醒也仍是待办；票务、酒店、服务和订阅属于行动，不属于库存实物。
+简单待办把动作、对象、数量、金额和规格等简短信息写进标题，仅在有额外已知背景或后果时补备注，不为填满字段追问或假设期限。周期事务使用 suggest_repeat_todo。提出待办或提醒供用户审阅并确认。即使包含数量，购买提醒也仍是待办；票务、酒店、服务和订阅属于行动，不属于库存实物。
 
 ```json
 {

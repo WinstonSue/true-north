@@ -140,6 +140,8 @@ interface BusinessProposalChange {
 interface BusinessKind<Input> {
   id: BusinessKindId
   schema: ZodType<Input>
+  /** Build an independent next turn from a committed receipt. */
+  followup?: (id: string) => string
   /**
    * Execute a persisted, explicitly confirmed command.
    * @param input - Validated and frozen-by-log user input.

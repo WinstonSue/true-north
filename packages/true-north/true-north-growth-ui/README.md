@@ -45,6 +45,8 @@ Select Repeat when creating a standalone todo to use its planned date as the fir
 
 Tasks open grouped by goal. Start or resume work directly. Each group counts recorded task and subtask focus once, independently of visibility filters. The schedule groups open todos by overdue, today, tomorrow and later. Check a todo to complete it, reviewing the completion time for overdue items.
 
+Today's agenda shows ordinary todos up to three days ahead. Repeats and habits default to today for daily rules, through Saturday for weekly rules, seven days ahead for monthly rules and thirty days ahead for yearly rules. Settings allow a separate fixed window per category. Open All or choose a date to find later items.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

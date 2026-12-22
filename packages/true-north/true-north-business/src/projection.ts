@@ -26,10 +26,20 @@ function validTransition(previous: BusinessProposal | undefined, next: BusinessP
 
 /** Full-snapshot fold; unrelated events retain the published view reference. */
 export const businessProjection = {
-  key: 'trueNorthBusiness', stateVersion: 1, stateSchema,
-  init: (_header, inheritedEventCount) => ({ inheritedEventCount, view: { proposals: {}, failure: null }, pendingStatus: {} }),
+  key: 'trueNorthBusiness', stateVersion: 2, stateSchema,
+  init: (_header, inheritedEventCount) => ({
+    inheritedEventCount, view: { proposals: {}, failure: null }, followups: {}, pendingStatus: {},
+  }),
   apply(state, event) {
     if (event.seq < state.inheritedEventCount || state.view.failure !== null) return state
+    if (event.type === 'agent/inbox/spliced' || event.type === 'user/message') {
+      const messages = event.type === 'user/message' ? [event.data] : event.data.inserted
+      for (const { source } of messages) {
+        if (source.kind !== 'true-north-followup' || !Object.hasOwn(state.followups, source.commandId)) continue
+        const followups = Object.fromEntries(Object.entries(state.followups).filter(([id]) => id !== source.commandId))
+        state = { ...state, followups }
+      }
+    }
     if (event.type === 'user/message' && event.data.source.kind === 'true-north-business') {
       const through = event.data.source.through
       const pendingStatus = Object.fromEntries(Object.entries(state.pendingStatus).filter(([, seq]) => seq > through))
@@ -43,6 +53,8 @@ export const businessProjection = {
     return {
       ...state,
       view: { failure: null, proposals: { ...state.view.proposals, [proposal.id]: proposal } },
+      followups: proposal.phase === 'applied' && proposal.receipt.output.requestFollowup === true
+        ? { ...state.followups, [proposal.commandId]: proposal.id } : state.followups,
       pendingStatus: proposal.revision > 1 ? { ...state.pendingStatus, [proposal.id]: event.seq } : state.pendingStatus,
     }
   },

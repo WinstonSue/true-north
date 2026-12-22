@@ -16,7 +16,7 @@ This table connects model-visible tool names to the plugin package and service s
 | Tool package | Model-visible names | Requires | Writes / affects | Shipped aliases | Deployment note |
 | --- | --- | --- | --- | --- | --- |
 | `@deepseek-ai/dsh-true-north-expense-agent` | `read_expenses`, `suggest_transaction` | `ctx.tools`, `ctx.trueNorthExpense`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Suggestions require explicit user confirmation before money records change. Read results include pagination and omitted ids within a complete-response UTF-8 byte limit. |
-| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_growth_goal`, `suggest_habit`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
+| `@deepseek-ai/dsh-true-north-growth-agent` | `decompose_goal`, `decompose_task`, `get_growth_goal`, `get_growth_task`, `search_goals`, `search_tasks`, `suggest_growth_goal`, `suggest_growth_task`, `suggest_habit`, `suggest_repeat_todo`, `suggest_todo` | `ctx.tools`, `ctx.trueNorthGrowth`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
 | `@deepseek-ai/dsh-true-north-inventory-agent` | `read_inventory`, `suggest_item`, `suggest_movement` | `ctx.tools`, `ctx.trueNorthInventory`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Suggestions require explicit user confirmation before stock changes. Read results include pagination and omitted ids within a complete-response UTF-8 byte limit. |
 | `@deepseek-ai/dsh-true-north-library-agent` | `read_library`, `suggest_bookmark` | `ctx.tools`, `ctx.trueNorthLibrary`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
 | `@deepseek-ai/dsh-true-north-travel-agent` | `read_travel`, `suggest_trip` | `ctx.tools`, `ctx.trueNorthTravel`, `ctx.trueNorthBusiness` | `tool/call`, `tool/result`, `business/proposal` | - | Reads are bounded by the complete UTF-8 response. Suggestions retain independent identities and require explicit human confirmation before domain records change. |
@@ -201,7 +201,7 @@ Suggestions require explicit user confirmation before money records change. Read
 
 ### `decompose_goal`
 
-Prepare one or more independently editable goal decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Describe the completion criteria in reason. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.
+Prepare one or more independently editable goal decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Use reason as the saved description, including task completion criteria. For todos reason is an optional note, not a rationale. impact is review-only. Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.
 
 ```json
 {
@@ -271,7 +271,7 @@ Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages
 
 ### `decompose_task`
 
-Prepare one or more independently editable task decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Describe the completion criteria in reason. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.
+Prepare one or more independently editable task decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Use reason as the saved description, including task completion criteria. For todos reason is an optional note, not a rationale. impact is review-only. Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.
 
 ```json
 {
@@ -447,7 +447,7 @@ Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages
 
 ### `suggest_growth_goal`
 
-Propose a personal Growth goal for review. Use vision for standalone goals. A result requires an existing parent from search_goals. Do not change the conversation goal.
+Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. Propose a personal Growth goal for review. Use vision for standalone goals. A result requires an existing parent from search_goals. Do not change the conversation goal.
 
 ```json
 {
@@ -496,9 +496,52 @@ Propose a personal Growth goal for review. Use vision for standalone goals. A re
 
 Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
 
+### `suggest_growth_task`
+
+Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. For an explicit request to create a resumable task, read and confirm one existing parent goal or task first. For decomposition use decompose_goal or decompose_task instead.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "importance": {
+      "type": "integer",
+      "description": "1 to 5, default 3."
+    },
+    "difficulty": {
+      "type": "integer",
+      "description": "1 to 5, default 2."
+    },
+    "parentKind": {
+      "type": "string",
+      "enum": [
+        "goal",
+        "task"
+      ]
+    },
+    "parentId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "parentKind",
+    "parentId"
+  ]
+}
+```
+
+Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
 ### `suggest_habit`
 
-Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.
+Use for building a behavior, not recurring errands or bills. Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.
 
 ```json
 {
@@ -561,11 +604,11 @@ Propose a personal habit for review with its check-in schedule. Ask for missing 
     },
     "repeatTimes": {
       "type": "integer",
-      "description": "Stop after this many check-ins. Exclusive with repeatEndDate."
+      "description": "Stop after this many occurrences. Exclusive with repeatEndDate."
     },
     "repeatEndDate": {
       "type": "string",
-      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing habits."
+      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules."
     }
   },
   "required": [
@@ -578,9 +621,67 @@ Propose a personal habit for review with its check-in schedule. Ask for missing 
 
 Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
 
+### `suggest_repeat_todo`
+
+For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Propose a recurring obligation or errand for review, such as monthly rent. Ask for missing schedule details. Use suggest_habit for behavior tracking. Confirmation creates one schedule and its first occurrence.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional note."
+    },
+    "plannedTime": {
+      "type": "string",
+      "description": "Local HH:mm, defaults to 09:00."
+    },
+    "repeatStartDate": {
+      "type": "string",
+      "description": "First eligible local YYYY-MM-DD. Defaults to the logged call day."
+    },
+    "repeatMode": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekdays",
+        "weekend",
+        "workdays",
+        "restDay",
+        "weekly",
+        "monthly",
+        "yearly",
+        "custom"
+      ]
+    },
+    "repeatConfig": {
+      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+    },
+    "repeatTimes": {
+      "type": "integer",
+      "description": "Stop after this many occurrences. Exclusive with repeatEndDate."
+    },
+    "repeatEndDate": {
+      "type": "string",
+      "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules."
+    }
+  },
+  "required": [
+    "title",
+    "repeatMode"
+  ]
+}
+```
+
+Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages/true-north/true-north-growth-agent/src/index.ts)
+
 ### `suggest_todo`
 
-Propose a todo or reminder for user review and confirmation. Purchase reminders stay todos even when they mention quantities; tickets, hotels, services and subscriptions are actions, not stocked physical inventory.
+For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Propose a one-off todo or reminder for user review and confirmation. For recurring errands use suggest_repeat_todo. Purchase reminders stay todos even when they mention quantities; tickets, hotels, services and subscriptions are actions, not stocked physical inventory.
 
 ```json
 {

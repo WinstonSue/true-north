@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import { EmptyState, IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-import type { GrowthTodo } from '@deepseek-ai/dsh-true-north-growth/types'
+import type { GrowthSnapshot, GrowthTodo } from '@deepseek-ai/dsh-true-north-growth/types'
 import { GrowthCalendar } from './Calendar.tsx'
 import { todoAgendaGroups, type TodoAgendaGroup } from './todo-agenda.ts'
 import css from './Growth.module.css'
@@ -75,10 +75,10 @@ export function TodoCalendar(props: TodoCalendarProps) {
  * @param props - Shared calendar props and the existing manually confirmed row actions.
  * @returns the original day groups derived directly from the streamed records.
  */
-export function TodoAgenda(props: TodoCalendarProps & { renderTodo: (todo: GrowthTodo) => ReactNode }) {
+export function TodoAgenda(props: TodoCalendarProps & { data: GrowthSnapshot; renderTodo: (todo: GrowthTodo) => ReactNode }) {
   const label = (kind: TodoAgendaGroup['kind']) =>
     props.t(kind === 'scheduled' ? (props.day === props.today ? 'today' : 'taskScheduled') : kind)
-  const groups = todoAgendaGroups(props.todos, props.day, props.today, props.timeZone).filter(
+  const groups = todoAgendaGroups(props.todos, props.day, props.today, props.timeZone, props.data).filter(
     group => group.todos.length,
   )
   return (

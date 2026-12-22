@@ -140,8 +140,33 @@ export function GrowthPage(props: Props) {
       else actions.invalid('workflowUnavailable')
     }
   }, [workflowData, awaitingPending, batch, props.workflow, actions])
-  const today = new Date().toLocaleDateString('en-CA'),
-    needle = query.trim().toLocaleLowerCase()
+  const [today, setToday] = useState(() => new Date().toLocaleDateString('en-CA'))
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+    const refresh = () => {
+      clearTimeout(timer)
+      const now = new Date()
+      const next = now.toLocaleDateString('en-CA')
+      if (next !== today) {
+        if (date === today) {
+          setDate(next)
+          setMonth(next.slice(0, 7))
+        }
+        setToday(next)
+      }
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      timer = setTimeout(refresh, midnight.getTime() - now.getTime())
+    }
+    refresh()
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [date, today])
+  const needle = query.trim().toLocaleLowerCase()
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const taskRecords = useMemo(() => (data?.tasks ?? []).filter(
     task =>
@@ -529,7 +554,7 @@ export function GrowthPage(props: Props) {
       (collection === 'tasks' && (taskView === 'calendar' || (taskView === 'all' && view === 'board'))) ||
       (collection === 'todos' && todoView === 'calendar'))
   const isDelete = !review && editor?.action === 'delete'
-  const creation = { goals: 'goal', tasks: 'task', todos: 'todo', habits: 'habit', times: null, repeats: null } as const
+  const creation = { goals: 'goal', tasks: 'task', todos: 'todo', habits: 'habit', times: null, repeats: 'repeat' } as const
   const creationKind = creation[collection]
   const addLabel = t('addItem', { item: t(collection) })
   return (
@@ -903,6 +928,7 @@ export function GrowthPage(props: Props) {
                   ) : data && collection === 'todos' && todoView !== 'all' ? (
                     todoView === 'today' ? (
                       <TodoAgenda
+                        data={data}
                         todos={todoRecords}
                         day={date}
                         month={month}

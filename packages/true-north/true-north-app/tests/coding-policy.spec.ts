@@ -18,7 +18,7 @@ it('hides mounted True North business tools from coding presets while keeping co
       output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
       execute: async () => 'ok',
     })
-  const personalTools = ['read_expenses', 'suggest_todo', 'suggest_growth_goal', 'suggest_habit']
+  const personalTools = ['read_expenses', 'suggest_todo', 'suggest_growth_goal', 'suggest_growth_task', 'suggest_repeat_todo', 'suggest_habit']
   for (const name of personalTools) ctx.tools.register(makeTool(name))
   ctx.tools.register(makeTool('bash'))
 

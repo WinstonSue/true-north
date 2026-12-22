@@ -47,7 +47,7 @@ export class GrowthMutation {
    * @returns its committed resource and any newly created child identities.
    */
   async apply(
-    command: Exclude<T.GrowthCommand, { kind: 'reverse' | 'updateReminders' | 'syncDue' }>,
+    command: Exclude<T.GrowthCommand, { kind: 'reverse' | 'updateReminders' | 'updateAgenda' | 'syncDue' }>,
   ): Promise<T.GrowthReceipt> {
     switch (command.kind) {
       case 'createGoal':

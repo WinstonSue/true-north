@@ -17,7 +17,7 @@ import type {} from '@deepseek-ai/dsh-true-north-growth'
 import type { BusinessCommandResult, BusinessKindId, BusinessFields } from '@deepseek-ai/dsh-true-north-business/types'
 import type * as G from '@deepseek-ai/dsh-true-north-growth/types'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { goalInput, habitInput, decompositionDraft, decompositionInput, parentInput, todoInput, type DecompositionInput } from './schemas.ts'
+import { taskInput, repeatInput, goalInput, habitInput, decompositionDraft, decompositionInput, parentInput, todoInput, type DecompositionInput } from './schemas.ts'
 import { growthContext, growthSearch } from './read.ts'
 import {
   executeTodoConfirmation,
@@ -26,7 +26,7 @@ import {
   reviewDecompositionConfirmation,
   type TodoWorkflowPort,
 } from './workflow.ts'
-import { growthCallTimeProjection, type GrowthCallTimes } from './call-time.ts'
+import { growthCallTimeProjection, growthFollowupProjection, type GrowthCallTimes } from './call-time.ts'
 
 export const name = 'true-north-growth-agent'
 export const inject = ['trueNorthGrowth', 'trueNorthBusiness', 'tools', 'sessionProjections']
@@ -52,6 +52,29 @@ export const Config: configSchema<Config> = configSchema.object({
   timeZone: configSchema.string().default('Asia/Shanghai'),
 })
 const decompositionKind = brandString<BusinessKindId>('growth.decompose-item')
+const taskKind = brandString<BusinessKindId>('growth.create-task')
+const repeatKind = brandString<BusinessKindId>('growth.create-repeat')
+const star =
+  'Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation.'
+const concise =
+  'For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines.'
+const nextSteps = (kind: 'goal' | 'task') => (id: string) =>
+  `Read get_growth_${kind} for the newly confirmed Growth ${kind} id ${JSON.stringify(id)}. Check existing children and constraints. Propose only one level of distinct actions for this parent with decompose_${kind}, including actions the user gave. Never call creation tools or confirm items. Stop if no useful action remains. ${star} ${concise}`
+const scheduleFields = {
+  repeatStartDate: { type: 'string', required: true, description: 'First eligible local date YYYY-MM-DD.' },
+  repeatMode: {
+    type: 'string',
+    required: true,
+    enum: ['daily', 'weekdays', 'weekend', 'workdays', 'restDay', 'weekly', 'monthly', 'yearly', 'custom'],
+  },
+  repeatConfig: {
+    type: 'json',
+    description:
+      'Only for weekly {"weekdays":[1,3,5]} (Mon=1, Sun=7), monthly {"monthlyType":"day","day":15}, yearly {"yearlyType":"month","month":{"month":[5],"monthlyType":"day","day":1}} or custom {"interval":2,"intervalUnit":"day"}.',
+  },
+  repeatTimes: { type: 'integer', description: 'Stop after this many occurrences. Exclusive with repeatEndDate.' },
+  repeatEndDate: { type: 'string', description: 'Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules.' },
+} as const
 const goalKind = brandString<BusinessKindId>('growth.create-goal')
 const habitKind = brandString<BusinessKindId>('growth.create-habit')
 const creationFields = {
@@ -204,6 +227,25 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   new Intl.DateTimeFormat('en', { timeZone: config.timeZone }).format()
   const callTimes = await ctx.sessionProjections.register(growthCallTimeProjection)
   ctx.fiber.assertActive()
+  const followups = await ctx.sessionProjections.register(growthFollowupProjection)
+  ctx.fiber.assertActive()
+  ctx.tools.guard((execution) => {
+    if (!execution.agent) return
+    const { session } = execution.agent
+    const commands = followups.stateOf(session)
+    if (!commands.length) return
+    if (execution.name === 'search_goals' || execution.name === 'search_tasks') return
+    const args = execution.arguments
+    if (args && typeof args === 'object' && 'id' in args && !execution.parent) {
+      for (const proposal of Object.values(ctx.trueNorthBusiness.view(session).proposals)) {
+        if (proposal.phase !== 'applied' || !commands.includes(proposal.commandId) ||
+          proposal.receipt.output.id !== args.id) continue
+        const kind = proposal.kind === goalKind ? 'goal' : proposal.kind === taskKind ? 'task' : null
+        if (kind && (execution.name === `get_growth_${kind}` || execution.name === `decompose_${kind}`)) return
+      }
+    }
+    return 'Only read and propose children for the confirmed Growth parent in this automatic turn.'
+  })
   const dateFor = (execution: ToolRunContext): string => {
     if (!execution.agent)
       throw new ToolContextUnavailableError('Create Growth suggestions from a logged main-conversation tool call.')
@@ -251,6 +293,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.effect(() => ctx.trueNorthBusiness.registerKind({
     id: goalKind,
     schema: goalInput,
+    followup: nextSteps('goal'),
     async execute({ title, goalType, parentId, ...fields }, id) {
       return commandResult(await ctx.trueNorthGrowth.execute({
         kind: 'createGoal',
@@ -271,6 +314,66 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       }, brandString<G.GrowthCommandId>(id)))
     },
   }), 'Growth habit confirmation')
+  ctx.effect(
+    () =>
+      ctx.trueNorthBusiness.registerKind({
+        id: taskKind,
+        schema: taskInput,
+        followup: nextSteps('task'),
+        async execute({ parent, title, ...fields }, id) {
+          return commandResult(
+            await ctx.trueNorthGrowth.execute(
+              {
+                kind: 'decompose',
+                parent: {
+                  kind: parent.kind,
+                  id: brandString<G.GrowthId>(parent.id),
+                  expectedRevision: parent.revision,
+                },
+                children: [
+                  {
+                    kind: 'task',
+                    input: {
+                      ...fields,
+                      name: title,
+                      startAt: parent.startAt,
+                      endAt: parent.endAt,
+                      urgency: parent.urgency,
+                    },
+                  },
+                ],
+              },
+              brandString<G.GrowthCommandId>(id),
+            ),
+          )
+        },
+      }),
+    'Growth direct task confirmation',
+  )
+  ctx.effect(
+    () =>
+      ctx.trueNorthBusiness.registerKind({
+        id: repeatKind,
+        schema: repeatInput,
+        async execute({ title, reminder, ...fields }, id) {
+          const normalized = reminder && {
+            todayTimes: reminder.todayTimes,
+            overdueTimes: reminder.overdueTimes,
+            ...(reminder.beforeEndMinutes === undefined ? {} : { beforeEndMinutes: reminder.beforeEndMinutes }),
+          }
+          return commandResult(
+            await ctx.trueNorthGrowth.execute(
+              {
+                kind: 'createRepeat',
+                input: { ...fields, name: title, reminder: normalized },
+              },
+              brandString<G.GrowthCommandId>(id),
+            ),
+          )
+        },
+      }),
+    'Growth repeating todo confirmation',
+  )
   const todoPorts = { growth: ctx.trueNorthGrowth, workflow: () => workflow }
   ctx.effect(
     () =>
@@ -369,7 +472,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     ctx.tools.register(
       defineTool({
         name: kind === 'goal' ? 'decompose_goal' : 'decompose_task',
-        description: `Prepare one or more independently editable ${kind} decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Describe the completion criteria in reason. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the ${kind}; no child record is created until the user confirms its item.`,
+        description: `Prepare one or more independently editable ${kind} decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Use reason as the saved description, including task completion criteria. For todos reason is an optional note, not a rationale. impact is review-only. ${star} ${concise} Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the ${kind}; no child record is created until the user confirms its item.`,
         parameters: {
           id: { type: 'string', required: true, description: `Existing ${kind} id.` },
           analysisSummary: { type: 'string', description: 'Brief shared explanation for the review group.' },
@@ -512,7 +615,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.tools.register(
     defineTool({
       name: 'suggest_growth_goal',
-      description: 'Propose a personal Growth goal for review. Use vision for standalone goals. A result requires an existing parent from search_goals. Do not change the conversation goal.',
+      description: star + ' Propose a personal Growth goal for review. Use vision for standalone goals. A result requires an existing parent from search_goals. Do not change the conversation goal.',
       parameters: {
         ...creationFields,
         goalType: { type: 'string', enum: ['vision', 'result'], description: 'Defaults to vision.' },
@@ -532,24 +635,115 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   )
   ctx.tools.register(
     defineTool({
+      name: 'suggest_growth_task',
+      description:
+        star +
+        ' For an explicit request to create a resumable task, read and confirm one existing parent goal or task first. For decomposition use decompose_goal or decompose_task instead.',
+      parameters: {
+        ...creationFields,
+        parentKind: { type: 'string', enum: ['goal', 'task'], required: true },
+        parentId: { type: 'string', required: true },
+      },
+      output: suggestionOutput,
+      async execute(args, execution) {
+        const data = await ctx.trueNorthGrowth.snapshot()
+        const { parentKind, parentId, ...fields } = args
+        const selected = (parentKind === 'goal' ? data.goals : data.tasks).find(row => row.id === parentId)
+        if (!selected || (selected.status !== 'doing' && selected.status !== 'todo'))
+          throw new ToolArgsError(['Choose an active parent.'])
+        const parent = parentInput.parse({
+          kind: parentKind,
+          id: selected.id,
+          name: selected.name,
+          revision: selected.revision,
+          importance: selected.importance,
+          difficulty: selected.difficulty,
+          startAt: selected.startAt,
+          endAt: selected.endAt,
+          urgency: 'urgency' in selected ? (selected.urgency ?? 3) : 3,
+        })
+        const input = parsed(taskInput, {
+          ...fields,
+          parent,
+          importance: fields.importance ?? parent.importance,
+          difficulty: fields.difficulty ?? parent.difficulty,
+        })
+        const proposal = await ctx.trueNorthBusiness.propose(taskKind, input.title, input, execution)
+        return { suggestionId: proposal.id, state: 'awaiting_confirmation' as const }
+      },
+      presentCall: args => ({ card: 'generic', title: 'Suggest task', kind: 'other', rawInput: args.title }),
+      presentResult: () => ({ card: 'generic', title: 'Task ready for review' }),
+    }),
+  )
+  ctx.tools.register(
+    defineTool({
+      name: 'suggest_repeat_todo',
+      description:
+        concise +
+        ' Propose a recurring obligation or errand for review, such as monthly rent. Ask for missing schedule details. Use suggest_habit for behavior tracking. Confirmation creates one schedule and its first occurrence.',
+      parameters: {
+        title: { type: 'string', required: true },
+        description: { type: 'string', description: 'Optional note.' },
+        plannedTime: { type: 'string', description: 'Local HH:mm, defaults to 09:00.' },
+        ...scheduleFields,
+        repeatStartDate: {
+          type: 'string',
+          description: 'First eligible local YYYY-MM-DD. Defaults to the logged call day.',
+        },
+      },
+      output: suggestionOutput,
+      async execute(args, execution) {
+        const {
+          repeatStartDate,
+          repeatMode,
+          repeatConfig,
+          repeatTimes,
+          repeatEndDate,
+          plannedTime,
+          title,
+          description,
+        } = args
+        if (repeatTimes !== undefined && repeatEndDate !== undefined)
+          throw new ToolArgsError(['Choose one end condition.'])
+        const rule = {
+          repeatStartDate: repeatStartDate ?? dateFor(execution),
+          repeatMode,
+          ...(repeatConfig === undefined ? {} : { repeatConfig }),
+          ...(repeatTimes !== undefined
+            ? { repeatEndMode: 'forTimes', repeatTimes }
+            : repeatEndDate !== undefined
+              ? { repeatEndMode: 'toDate', repeatEndDate }
+              : { repeatEndMode: 'forever' }),
+        }
+        const input = parsed(repeatInput, {
+          title,
+          description,
+          rule,
+          planStartTime: plannedTime,
+          planEndTime: plannedTime,
+        })
+        const proposal = await ctx.trueNorthBusiness.propose(
+          repeatKind,
+          input.title,
+          { ...input, reminder: null },
+          execution,
+        )
+        return { suggestionId: proposal.id, state: 'awaiting_confirmation' as const }
+      },
+      presentCall: args => ({ card: 'generic', title: 'Suggest repeating todo', kind: 'other', rawInput: args.title }),
+      presentResult: () => ({ card: 'generic', title: 'Repeating todo ready for review' }),
+    }),
+  )
+  ctx.tools.register(
+    defineTool({
       name: 'suggest_habit',
-      description: 'Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.',
+      description: 'Use for building a behavior, not recurring errands or bills. Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.',
       parameters: {
         ...creationFields,
         goalIds: { type: 'array', items: { type: 'string' }, description: 'Existing active Growth goal IDs.' },
         tags: { type: 'array', items: { type: 'string' } },
         reminderTimes: { type: 'array', items: { type: 'string' }, description: 'Local HH:mm times. Omit for defaults, [] disables reminders.' },
-        repeatStartDate: { type: 'string', required: true, description: 'First eligible local date YYYY-MM-DD.' },
-        repeatMode: {
-          type: 'string', required: true,
-          enum: ['daily', 'weekdays', 'weekend', 'workdays', 'restDay', 'weekly', 'monthly', 'yearly', 'custom'],
-        },
-        repeatConfig: {
-          type: 'json',
-          description: 'Only for weekly {"weekdays":[1,3,5]} (Mon=1, Sun=7), monthly {"monthlyType":"day","day":15}, yearly {"yearlyType":"month","month":{"month":[5],"monthlyType":"day","day":1}} or custom {"interval":2,"intervalUnit":"day"}.',
-        },
-        repeatTimes: { type: 'integer', description: 'Stop after this many check-ins. Exclusive with repeatEndDate.' },
-        repeatEndDate: { type: 'string', description: 'Last eligible YYYY-MM-DD. Omit both limits for ongoing habits.' },
+        ...scheduleFields,
       },
       output: suggestionOutput,
       async execute(args, execution) {
@@ -574,7 +768,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     defineTool({
       name: 'suggest_todo',
       description:
-        'Propose a todo or reminder for user review and confirmation. Purchase reminders stay todos even when they mention quantities; tickets, hotels, services and subscriptions are actions, not stocked physical inventory.',
+        concise + ' Propose a one-off todo or reminder for user review and confirmation. For recurring errands use suggest_repeat_todo. Purchase reminders stay todos even when they mention quantities; tickets, hotels, services and subscriptions are actions, not stocked physical inventory.',
       parameters: {
         title: { type: 'string', required: true },
         planned: {

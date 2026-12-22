@@ -48,5 +48,6 @@ export const viewSchema = z.object({ proposals: z.record(z.string(), proposalSch
 export const stateSchema = z.object({
   inheritedEventCount: z.number().int().nonnegative().transform(SessionLogOffset),
   view: viewSchema,
+  followups: z.record(z.string(), z.string()),
   pendingStatus: z.record(z.string(), z.number().int().nonnegative()),
 }).strict()

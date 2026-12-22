@@ -65,7 +65,7 @@
     },
     {
       "name": "decompose_goal",
-      "description": "Prepare several independently editable goal decomposition suggestions for user review. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.",
+      "description": "Prepare one or more independently editable goal decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Use reason as the saved description, including task completion criteria. For todos reason is an optional note, not a rationale. impact is review-only. Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the goal; no child record is created until the user confirms its item.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -130,7 +130,7 @@
     },
     {
       "name": "decompose_task",
-      "description": "Prepare several independently editable task decomposition suggestions for user review. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.",
+      "description": "Prepare one or more independently editable task decomposition suggestions for user review. Prefer tasks for goal-directed work that can be started, paused and resumed directly. Use reason as the saved description, including task completion criteria. For todos reason is an optional note, not a rationale. impact is review-only. Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Use todos only for one-off actions or reminders with a specific occasion. Do not duplicate a task as a todo or turn each work session into a todo. Generate the suggestions in this conversation after reading the task; no child record is created until the user confirms its item.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -277,6 +277,35 @@
         "required": [
           "server"
         ]
+      }
+    },
+    {
+      "name": "read_automation_operation",
+      "description": "Read a personal or CodeNote project operation’s saved progress, result and waiting reason.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "description": "Operation identity returned when the task was accepted."
+          }
+        },
+        "required": [
+          "operationId"
+        ]
+      }
+    },
+    {
+      "name": "read_automation_rules",
+      "description": "Read enabled personal-affairs rules and CodeNote project targets before choosing a task.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "description": "Nonnegative result offset; defaults to zero. Use nextOffset to read another page."
+          }
+        }
       }
     },
     {
@@ -501,6 +530,36 @@
       }
     },
     {
+      "name": "run_automation",
+      "description": "Run an authorized personal-affairs rule using the internal assistant or a business workflow. Business confirmations remain required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "description": "Enabled rule identity from read_automation_rules."
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Retain this unique identity and unchanged input until acceptance is confirmed."
+          },
+          "matterKey": {
+            "type": "string",
+            "description": "Stable identity of the business matter."
+          },
+          "payload": {
+            "description": "Task material as a JSON object."
+          }
+        },
+        "required": [
+          "ruleId",
+          "requestId",
+          "matterKey",
+          "payload"
+        ]
+      }
+    },
+    {
       "name": "schedule_create",
       "description": "Create a scheduled task. Runs while the application is open. Returns its id and next time in UTC and the rule’s zone. After downtime, only the latest missed occurrence is triggered. Message delivery can repeat after a crash; registered executions retry the same invocation.",
       "parameters": {
@@ -700,6 +759,51 @@
       }
     },
     {
+      "name": "submit_automation_result",
+      "description": "Submit this personal-affairs operation’s result, business questions, notices, reviews and authorized follow-up events. A business question never approves project execution permissions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "description": "Object with outcome (done, nothing, failed), summary, output object, and arrays questions [{key,prompt,choices}], notices [{key,title,body}], rechecks [{key,at,reason}], events [{id,type,matterKey,payload}]. Empty arrays are required. Failed outcomes cannot request questions, reviews or events."
+          }
+        },
+        "required": [
+          "result"
+        ]
+      }
+    },
+    {
+      "name": "submit_project_task",
+      "description": "Submit a project coding or maintenance request to CodeNote using an authorized project rule. CodeNote manages the project and delegates coding to T3.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "description": "Enabled rule identity from read_automation_rules."
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Retain this unique identity and unchanged input until acceptance is confirmed."
+          },
+          "matterKey": {
+            "type": "string",
+            "description": "Stable identity of the business matter."
+          },
+          "payload": {
+            "description": "Task material as a JSON object."
+          }
+        },
+        "required": [
+          "ruleId",
+          "requestId",
+          "matterKey",
+          "payload"
+        ]
+      }
+    },
+    {
       "name": "suggest_bookmark",
       "description": "Propose saving a URL for the user to review and confirm. The suggestion leaves Library unchanged until confirmation.",
       "parameters": {
@@ -731,6 +835,167 @@
         "required": [
           "title",
           "url"
+        ]
+      }
+    },
+    {
+      "name": "suggest_growth_goal",
+      "description": "Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. Propose a personal Growth goal for review. Use vision for standalone goals. A result requires an existing parent from search_goals. Do not change the conversation goal.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "importance": {
+            "type": "integer",
+            "description": "1 to 5, default 3."
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "1 to 5, default 2."
+          },
+          "goalType": {
+            "type": "string",
+            "description": "Defaults to vision.",
+            "enum": [
+              "vision",
+              "result"
+            ]
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Existing Growth goal ID only for a requested parent."
+          },
+          "startAt": {
+            "type": "string",
+            "description": "Optional ISO 8601 start with timezone offset."
+          },
+          "endAt": {
+            "type": "string",
+            "description": "Optional ISO 8601 end with timezone offset."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    {
+      "name": "suggest_growth_task",
+      "description": "Use STAR for goals and tasks. Describe known situation, task and verifiable expected result concisely. Never claim future results as achieved or invent facts. Keep actions out of descriptions. Propose actions as separate children only after confirmation. For an explicit request to create a resumable task, read and confirm one existing parent goal or task first. For decomposition use decompose_goal or decompose_task instead.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "importance": {
+            "type": "integer",
+            "description": "1 to 5, default 3."
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "1 to 5, default 2."
+          },
+          "parentKind": {
+            "type": "string",
+            "enum": [
+              "goal",
+              "task"
+            ]
+          },
+          "parentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "parentKind",
+          "parentId"
+        ]
+      }
+    },
+    {
+      "name": "suggest_habit",
+      "description": "Use for building a behavior, not recurring errands or bills. Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "importance": {
+            "type": "integer",
+            "description": "1 to 5, default 3."
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "1 to 5, default 2."
+          },
+          "goalIds": {
+            "type": "array",
+            "description": "Existing active Growth goal IDs.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reminderTimes": {
+            "type": "array",
+            "description": "Local HH:mm times. Omit for defaults, [] disables reminders.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repeatStartDate": {
+            "type": "string",
+            "description": "First eligible local date YYYY-MM-DD."
+          },
+          "repeatMode": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekdays",
+              "weekend",
+              "workdays",
+              "restDay",
+              "weekly",
+              "monthly",
+              "yearly",
+              "custom"
+            ]
+          },
+          "repeatConfig": {
+            "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+          },
+          "repeatTimes": {
+            "type": "integer",
+            "description": "Stop after this many occurrences. Exclusive with repeatEndDate."
+          },
+          "repeatEndDate": {
+            "type": "string",
+            "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules."
+          }
+        },
+        "required": [
+          "title",
+          "repeatStartDate",
+          "repeatMode"
         ]
       }
     },
@@ -823,8 +1088,61 @@
       }
     },
     {
+      "name": "suggest_repeat_todo",
+      "description": "For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Propose a recurring obligation or errand for review, such as monthly rent. Ask for missing schedule details. Use suggest_habit for behavior tracking. Confirmation creates one schedule and its first occurrence.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional note."
+          },
+          "plannedTime": {
+            "type": "string",
+            "description": "Local HH:mm, defaults to 09:00."
+          },
+          "repeatStartDate": {
+            "type": "string",
+            "description": "First eligible local YYYY-MM-DD. Defaults to the logged call day."
+          },
+          "repeatMode": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekdays",
+              "weekend",
+              "workdays",
+              "restDay",
+              "weekly",
+              "monthly",
+              "yearly",
+              "custom"
+            ]
+          },
+          "repeatConfig": {
+            "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+          },
+          "repeatTimes": {
+            "type": "integer",
+            "description": "Stop after this many occurrences. Exclusive with repeatEndDate."
+          },
+          "repeatEndDate": {
+            "type": "string",
+            "description": "Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules."
+          }
+        },
+        "required": [
+          "title",
+          "repeatMode"
+        ]
+      }
+    },
+    {
       "name": "suggest_todo",
-      "description": "Propose a todo or reminder for user review and confirmation. Purchase reminders stay todos even when they mention quantities; tickets, hotels, services and subscriptions are actions, not stocked physical inventory.",
+      "description": "For simple todos put the action, object and concise details such as quantity, price or specification in the title. Leave notes empty unless known context or consequences add value. Never ask for filler or invent deadlines. Propose a one-off todo or reminder for user review and confirmation. For recurring errands use suggest_repeat_todo. Purchase reminders stay todos even when they mention quantities; tickets, hotels, services and subscriptions are actions, not stocked physical inventory.",
       "parameters": {
         "type": "object",
         "properties": {

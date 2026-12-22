@@ -35,6 +35,8 @@ When Workflow and Session Query are mounted, this service contributes the `busin
 
 -----
 
+Kinds can request a follow-up after the applied receipt is durable. The original session tracks the command until its attributed message enters the inbox or transcript. Existing receipts without this flag require no follow-up.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

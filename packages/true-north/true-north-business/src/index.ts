@@ -36,6 +36,8 @@ import type {
 export interface BusinessKind<Input> {
   id: BusinessKindId
   schema: ZodType<Input>
+  /** Build an independent next turn from a committed receipt. */
+  followup?: (id: string) => string
   /**
    * Execute a persisted, explicitly confirmed command.
    * @param input - Validated and frozen-by-log user input.
@@ -55,6 +57,7 @@ export interface BusinessKind<Input> {
 }
 
 interface RegisteredKind {
+  followup?: (id: string) => string
   active: boolean
   validate: (input: BusinessFields) => BusinessFields
   execute: (input: BusinessFields, commandId: BusinessCommandId) => Promise<BusinessCommandResult>
@@ -96,6 +99,15 @@ export class TrueNorthBusiness extends TypertRemoteService {
   async [Service.init](): Promise<void> {
     this.projection = await this.ctx.sessionProjections.register(businessProjection)
     if (this.isStopping()) return
+    this.ctx.on('agent/created', async ({ agent }) => {
+      if (agent.session.header.origin === 'subagent' || agent.session.header.isSeeded) return
+      const state = this.projection.stateOf(agent.session)
+      if (state.view.failure) return
+      for (const id of Object.values(state.followups)) {
+        const proposal = state.view.proposals[id]
+        if (proposal) await this.continueApplied(agent, proposal)
+      }
+    })
     this.ctx.inject(['trueNorthWorkflow', 'sessionQuery'], (inner) => {
       inner.effect(() =>
         registerBusinessWorkspaceSource(
@@ -183,6 +195,7 @@ export class TrueNorthBusiness extends TypertRemoteService {
     const entry: RegisteredKind = {
       active: true,
       operations: new Set(),
+      ...(kind.followup ? { followup: kind.followup } : {}),
       validate: (input) => {
         const parsed = kind.schema.safeParse(input)
         if (!parsed.success) throw new RemoteError('business/invalid-input', parsed.error.message, {})
@@ -351,6 +364,7 @@ export class TrueNorthBusiness extends TypertRemoteService {
       if (!current) return { status: 'unavailable', reason: 'missing' }
       if (current.phase === 'applied' || current.phase === 'dismissed') {
         await this.flush(agent.session)
+        await this.continueApplied(agent,current)
         return { status: 'updated', proposal: current }
       }
       if (this.ctx.sandboxPolicy.resolve({ session: agent.session }).mode === 'read-only')
@@ -382,11 +396,13 @@ export class TrueNorthBusiness extends TypertRemoteService {
               revision: pending.revision + 1,
               phase: 'applied',
               commandId: pending.commandId,
-              receipt: result,
+              receipt: kind.followup
+                ? { ...result,output:{ ...result.output,requestFollowup:true } } : result,
             }
             : { ...this.fieldsOf(pending), revision: pending.revision + 1, phase: 'draft', failure: result }
         this.append(agent.session, next)
         await this.flush(agent.session)
+        await this.continueApplied(agent, next)
         return { status: 'updated', proposal: next }
       } catch (error) {
         this.ctx.logger.warn('Business confirmation %s has an unconfirmed outcome: %s', pending.id, String(error))
@@ -605,6 +621,24 @@ export class TrueNorthBusiness extends TypertRemoteService {
       kind.operations.delete(operation)
     }
     void operation.then(release, release)
+  }
+
+  private async continueApplied(agent: Agent, proposal: BusinessProposal): Promise<void> {
+    if (proposal.phase !== 'applied' || this.isStopping()) return
+    const kind = this.kinds.get(proposal.kind)
+    const state = this.projection.stateOf(agent.session)
+    if (!kind?.active || !kind.followup || state.view.failure || state.followups[proposal.commandId] !== proposal.id) return
+    const id = proposal.receipt.output.id
+    if (typeof id !== 'string') return
+    try {
+      agent.followup(createUserMessage({
+        source: { kind: 'true-north-followup', commandId: proposal.commandId, form: 'notice', summary: 'Prepare next steps for review' },
+        content: [{ type: 'text', text: kind.followup(id) }],
+      }))
+      await this.flush(agent.session)
+    } catch (error) {
+      this.ctx.logger.warn('Business record saved. Follow-up could not be confirmed for %s: %s', proposal.id, String(error))
+    }
   }
 
   private isLiveRoot(agent: Agent): boolean {

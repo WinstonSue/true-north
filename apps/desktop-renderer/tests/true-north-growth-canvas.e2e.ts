@@ -113,6 +113,9 @@ it('acts on a selected task hierarchy from the calendar and marks the exact habi
   const second = await execute('organizer-second-child', {
     kind: 'createTask', input: { name: 'Buy paint', parentId },
   })
+  const near = await execute('organizer-near', {
+    kind: 'createTodo', input: { name: 'Pick up brushes', planDate: new Date(Date.parse(day) + 2 * 86400000).toISOString().slice(0, 10) },
+  })
   const errand = await execute('organizer-todo', {
     kind: 'createTodo', input: { name: 'Collect the paint', planDate: '2099-12-31' },
   })
@@ -135,8 +138,26 @@ it('acts on a selected task hierarchy from the calendar and marks the exact habi
   await plugin.getByRole('heading', { name: 'House projects', exact: true }).waitFor()
   await plugin.getByText('0 of 3 tasks done', { exact: true }).waitFor()
   await plugin.getByRole('button', { name: 'Todos', exact: true }).click()
+  const paint = plugin.getByRole('checkbox', { name: 'Complete Collect the paint' })
+  await plugin.getByRole('checkbox', { name: 'Complete Tidy the entryway' }).waitFor()
+  expect(await paint.count()).toBe(0)
   await plugin.getByRole('region', { name: 'Later', exact: true })
-    .getByRole('checkbox', { name: 'Complete Collect the paint' }).click()
+    .getByRole('checkbox', { name: 'Complete Pick up brushes' }).click()
+  await expect.poll(async () => (await growth.snapshot()).todos.find(row => row.id === near)?.status).toBe('done')
+  await plugin.getByRole('button', { name: 'Settings', exact: true }).click()
+  const settingsNav = plugin.getByRole('navigation', { name: 'Settings categories', exact: true })
+  await settingsNav.waitFor()
+  await settingsNav.getByRole('button', { name: 'Todo reminders', exact: true }).click()
+  await plugin.getByRole('form', { name: 'Reminder settings', exact: true }).waitFor()
+  await settingsNav.getByRole('button', { name: 'Upcoming todos', exact: true }).click()
+  const settings = plugin.getByRole('form', { name: 'Upcoming todos' })
+  await settings.getByRole('spinbutton', { name: 'Todos Days ahead' }).fill('0')
+  await settings.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(async () => (await growth.snapshot()).agendaSettings.settings.todo).toBe(0)
+  await plugin.getByRole('button', { name: 'Todos', exact: true }).click()
+  await plugin.getByRole('button', { name: 'All', exact: true }).click()
+  await plugin.getByRole('article').filter({ hasText: 'Collect the paint' }).getByRole('button', { name: 'Complete', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Confirm action' }).getByRole('button', { name: 'Confirm action' }).click()
   await expect.poll(async () => (await growth.snapshot()).todos.find(row => row.id === errand)?.status).toBe('done')
   await plugin.getByRole('button', { name: 'Tasks', exact: true }).click()
   await plugin.getByRole('button', { name: 'Task calendar', exact: true }).click()

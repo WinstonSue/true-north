@@ -3974,6 +3974,11 @@
     },
     {
       "doc": "docs/subsystems/true-north-growth.md",
+      "symbol": "AgendaSettings",
+      "source": "packages/true-north/true-north-growth/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/true-north-growth.md",
       "symbol": "GrowthSnapshot",
       "source": "packages/true-north/true-north-growth/src/types.ts"
     },

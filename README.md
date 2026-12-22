@@ -54,7 +54,7 @@ Start with the [development guide](docs/development.md) and [architecture docume
 
 `make help` lists the desktop launch and build commands. The [development guide](docs/development.md#application-commands) describes their build and watcher behavior.
 
-With the user-level `remote-test` CLI installed and this checkout registered in `~/.config/remote-test/config.json`, `pnpm test:remote -- path/to/spec.ts` submits the selected unit tests in a frozen source copy. Omit the file filter to run the unit suite. Use `remote-test run product` for the True North business tests. The configured executor creates a snapshot commit, installs dependencies and builds the repository before testing. `remote-test logs TASK_ID` retrieves the run log.
+Run unit tests locally with `pnpm exec vitest run path/to/spec.ts`. On a registered checkout with verified build outputs, use `remote-test run desktop -- --spec apps/desktop-renderer/tests/desktop-approval.snapshot.ts` for the Electron approval replay. Require one executed test and zero skips.
 
 For agents, follow [AGENTS.md](AGENTS.md).
 

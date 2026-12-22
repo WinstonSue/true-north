@@ -6919,6 +6919,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AfterScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'after\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly afterSeconds: number;\n    readonly scheduledAt: string;\n}',
   },
   {
+    name: 'AgendaSettings',
+    declaration: 'export interface AgendaSettings {\n    todo: number;\n    repeat: number | null;\n    habit: number | null;\n}',
+  },
+  {
     name: 'Agent',
     declaration: 'export interface Agent {\n    readonly id: SessionId;\n}',
   },
@@ -7440,7 +7444,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BusinessKind',
-    declaration: 'export interface BusinessKind<Input> {\n    id: BusinessKindId;\n    schema: ZodType<Input>;\n    execute(input: Input, commandId: BusinessCommandId): Promise<BusinessCommandResult>;\n    reviewPending?(originalInput: Input, replacementInput: Input, commandId: BusinessCommandId): Promise<void>;\n}',
+    declaration: 'export interface BusinessKind<Input> {\n    id: BusinessKindId;\n    schema: ZodType<Input>;\n    followup?: (id: string) => string;\n    execute(input: Input, commandId: BusinessCommandId): Promise<BusinessCommandResult>;\n    reviewPending?(originalInput: Input, replacementInput: Input, commandId: BusinessCommandId): Promise<void>;\n}',
   },
   {
     name: 'BusinessKindId',
@@ -8764,7 +8768,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'GrowthSnapshot',
-    declaration: 'export interface GrowthSnapshot {\n    goals: GrowthGoal[];\n    tasks: GrowthTask[];\n    todos: GrowthTodo[];\n    habits: GrowthHabit[];\n    repeats: GrowthRepeat[];\n    times: GrowthTime[];\n    reminderSettings: GrowthReminderState;\n    notifications: GrowthNotification[];\n}',
+    declaration: 'export interface GrowthSnapshot {\n    goals: GrowthGoal[];\n    tasks: GrowthTask[];\n    todos: GrowthTodo[];\n    habits: GrowthHabit[];\n    repeats: GrowthRepeat[];\n    times: GrowthTime[];\n    agendaSettings: {\n        revision: number;\n        settings: AgendaSettings;\n    };\n    reminderSettings: GrowthReminderState;\n    notifications: GrowthNotification[];\n}',
   },
   {
     name: 'GrowthStatus',

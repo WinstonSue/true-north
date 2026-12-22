@@ -12,6 +12,7 @@ import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 import type { BusinessProposal } from '@deepseek-ai/dsh-true-north-business/types'
 import { goalMindCellId } from '../src/client/mind-map.ts'
 import { GrowthPage } from '../src/client/Page.tsx'
+import { GrowthSettings } from '../src/client/GrowthSettings.tsx'
 import { WorkbenchRecordActions } from '../src/client/WorkbenchRecordActions.tsx'
 import { parseTrueNorthEntity } from '../../true-north-ui/src/client/navigation.ts'
 import { GrowthTimerOverlay } from '../src/client/Timer.tsx'
@@ -100,6 +101,7 @@ function data(): G.GrowthSnapshot {
     habits: [],
     repeats: [],
     times: [],
+    agendaSettings: { revision: 0, settings: { todo: 3, repeat: null, habit: null } },
     reminderSettings: {
       revision: 0,
       settings: {
@@ -552,6 +554,10 @@ it('prepares AI creation through the split dropdown action without executing a d
   fireEvent.click(screen.getByRole('button', { name: en.createOptions }))
   fireEvent.click(await screen.findByText(en.createWithAi))
   expect(f.props.prepareCreation).toHaveBeenCalledWith('todo')
+  fireEvent.click(screen.getByRole('button', { name: en.manageRepeats }))
+  fireEvent.click(screen.getByRole('button', { name: en.createOptions }))
+  fireEvent.click((await screen.findAllByText(en.createWithAi)).at(-1)!)
+  expect(f.props.prepareCreation).toHaveBeenLastCalledWith('repeat')
   fireEvent.click(screen.getByRole('button', { name: en.tasks }))
   fireEvent.click(screen.getByRole('button', { name: en.createOptions }))
   const items = await screen.findAllByText(en.createWithAi)
@@ -746,9 +752,9 @@ it('groups nested work by goal and starts focus directly without a todo', async 
   expect(screen.getByText('Logged 0h 30m')).toBeDefined()
   expect(screen.getByText('1 of 2 tasks done')).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: en.resumeTask }))
-  await waitFor(() =>{  expect(f.store.getSnapshot().timer?.resumedAt).toEqual(expect.any(Number)) })
+  await waitFor(() => { expect(f.store.getSnapshot().timer?.resumedAt).toEqual(expect.any(Number)) })
   expect(f.store.getSnapshot().timer?.source).toEqual({ kind: 'task', id: task.id })
-  act(() =>{  f.store.actions.startTimer({ kind: 'task', id: parent.id }, true, Date.now(), 'other' as G.GrowthCommandId) })
+  act(() => { f.store.actions.startTimer({ kind: 'task', id: parent.id }, true, Date.now(), 'other' as G.GrowthCommandId) })
   expect(f.store.getSnapshot().timer?.source).toEqual({ kind: 'task', id: task.id })
   expect(f.store.getSnapshot().error).toBe('focusOccupied')
   expect(f.dispatch.mock.calls.map(([r]) => r.command)).toEqual([
@@ -1197,7 +1203,7 @@ function suggestionEditor(
       key === 'trueNorthExpense.workflowTodoCompleteExpense' ? 'Review an expense' : fallback,
   }
   return {
-    ...render(proposal.kind === 'growth.create-goal' || proposal.kind === 'growth.create-habit'
+    ...render(proposal.kind === 'growth.create-goal' || proposal.kind === 'growth.create-habit' || proposal.kind === 'growth.create-repeat'
       ? <CreationSuggestionEditor {...props} />
       : decomposition ? <DecompositionSuggestionEditor {...props} /> : <TodoSuggestionEditor {...props} />),
     props,
@@ -1909,6 +1915,8 @@ it('edits custom monthly ordinal rules and removes old termination fields when c
 it('edits default reminder slots in the dedicated Settings page and submits their reviewed preference version', async () => {
   const f = mountPage()
   fireEvent.click(screen.getByRole('button', { name: en.settings }))
+  const nav = screen.getByRole('navigation', { name: en.settingsCategories })
+  fireEvent.click(within(nav).getByRole('button', { name: en.reminderTodoTitle }))
   const page = screen.getByRole('form', { name: en.reminderSettings }),
     todoSection = within(page).getByRole('region', { name: en.todos })
   fireEvent.click(
@@ -1962,4 +1970,187 @@ it('keeps the AI check-in schedule and reminder when editing an independent habi
   })
   fireEvent.click(screen.getByRole('checkbox', { name: t('weekdayNumber', { day: 3 }) }))
   expect(f.onChange).toHaveBeenCalledWith({ ...input, rule: { ...input.rule, repeatConfig: { weekdays: [1, 5] } } })
+})
+
+it('shows the first eligible occurrence when reviewing a recurring errand', () => {
+  const input = {
+    title: 'Rent', description: '', importance: null, urgency: null, reminder: null,
+    planStartTime: '09:00', planEndTime: '09:00',
+    rule: { repeatStartDate: '2027-01-01', repeatMode: 'monthly', repeatConfig: { monthlyType: 'day', day: 12 }, repeatEndMode: 'forever' },
+  }
+  const f = suggestionEditor(workflowSnapshot(), {
+    ...todoProposal(), kind: 'growth.create-repeat' as BusinessProposal['kind'], input,
+  })
+  expect(screen.getByText(en.firstOccurrence + ' 2027-01-12')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText(en.name), { target: { value: 'Rent 320' } })
+  expect(f.onChange).toHaveBeenCalledWith({ ...input, title: 'Rent 320' })
+})
+
+it('saves a separate agenda window and preserves automatic habit visibility', async () => {
+  const f = mountPage()
+  fireEvent.click(screen.getByRole('button', { name: en.settings }))
+  const form = within(screen.getByRole('form', { name: en.agendaTitle }))
+  fireEvent.click(within(form.getByRole('region', { name: en.repeats })).getByRole('switch'))
+  fireEvent.change(form.getByLabelText(en.repeats + ' ' + en.agendaDays), { target: { value: '0' } })
+  fireEvent.click(form.getByRole('button', { name: en.save }))
+  await waitFor(() => { expect(f.dispatch).toHaveBeenCalledOnce() })
+  expect(f.dispatch.mock.calls[0]?.[0].command).toEqual({
+    kind: 'updateAgenda', expectedRevision: 0, input: { todo: 3, repeat: 0, habit: null },
+  })
+})
+
+it('navigates settings categories, preserves cross-category drafts, and resets or discards per category', async () => {
+  const f = mountPage()
+  f.dispatch.mockImplementation(async (request) => {
+    f.store.actions.begin(request)
+    f.store.actions.settled({
+      status: 'applied',
+      resource: { uri: 'tn://growth/settings', revision: 1 },
+      output: { id: f.snapshot.goals[0]!.id },
+    })
+    return true
+  })
+  fireEvent.click(screen.getByRole('button', { name: en.settings }))
+  const nav = screen.getByRole('navigation', { name: en.settingsCategories })
+
+  // Edit agenda todos days ahead, switch away and back, verify draft survives
+  const agendaForm = within(screen.getByRole('form', { name: en.agendaTitle }))
+  fireEvent.change(agendaForm.getByLabelText(`${en.todos} ${en.agendaDays}`), { target: { value: '5' } })
+  fireEvent.click(within(nav).getByRole('button', { name: en.reminderTaskTitle }))
+  const taskForm = within(screen.getByRole('form', { name: en.reminderSettings }))
+  const taskSection = within(taskForm.getByRole('region', { name: en.tasks }))
+  fireEvent.click(taskSection.getByRole('switch'))
+  fireEvent.click(within(nav).getByRole('button', { name: en.reminderHabitTitle }))
+  const habitForm = within(screen.getByRole('form', { name: en.reminderSettings }))
+  const habitSection = within(habitForm.getByRole('region', { name: en.habits }))
+  fireEvent.click(
+    habitSection.getByRole('button', {
+      name: `${en.reminderTimes} — ${t('reminderRemoveTime', { time: '21:00' })}`,
+    }),
+  )
+  // Discard only habit changes, preserving task changes for save
+  fireEvent.click(habitForm.getByRole('button', { name: en.reminderDiscard }))
+  expect(habitForm.getByRole<HTMLButtonElement>('button', { name: en.reminderDiscard }).disabled).toBe(true)
+  fireEvent.click(habitForm.getByRole('button', { name: en.save }))
+  await waitFor(() => { expect(f.dispatch).toHaveBeenCalledOnce() })
+  expect(f.dispatch.mock.calls[0]?.[0].command).toMatchObject({
+    kind: 'updateReminders',
+    expectedRevision: 0,
+    input: {
+      task: { currentTimes: [], overdueTimes: ['08:00', '21:00'] },
+      habit: { times: ['21:00'] },
+    },
+  })
+
+  // Switch back to agenda and verify the unsaved draft is still intact, then reset defaults
+  fireEvent.click(within(nav).getByRole('button', { name: en.agendaTitle }))
+  const agendaAgain = within(screen.getByRole('form', { name: en.agendaTitle }))
+  expect(agendaAgain.getByLabelText<HTMLInputElement>(`${en.todos} ${en.agendaDays}`).value).toBe('5')
+  fireEvent.click(agendaAgain.getByRole('button', { name: en.reminderResetDefaults }))
+  expect(agendaAgain.getByLabelText<HTMLInputElement>(`${en.todos} ${en.agendaDays}`).value).toBe('3')
+})
+
+it('handles agenda/reminder conflicts, resets, discards, empty inputs, and committed revision sync', async () => {
+  const initial = data()
+  const dispatch = vi.fn<Parameters<typeof GrowthPage>[0]['dispatch']>()
+  const rendered = render(
+    <GrowthSettings
+      data={initial}
+      t={t}
+      busy={false}
+      request={null}
+      error={null}
+      dispatch={dispatch}
+    />,
+  )
+  const nav = screen.getByRole('navigation', { name: en.settingsCategories })
+  const agendaNav = within(nav).getByRole('button', { name: en.agendaTitle })
+  agendaNav.scrollIntoView = vi.fn()
+  fireEvent.focus(agendaNav)
+
+  // Agenda: empty number input, switch off & back on, discard, save success
+  const agendaForm = screen.getByRole('form', { name: en.agendaTitle })
+  const todoInput = within(agendaForm).getByLabelText<HTMLInputElement>(`${en.todos} ${en.agendaDays}`)
+  fireEvent.change(todoInput, { target: { value: '' } })
+  expect(todoInput.value).toBe('')
+  fireEvent.change(todoInput, { target: { value: '4' } })
+  const repeatSwitch = within(within(agendaForm).getByRole('region', { name: en.repeats })).getByRole('switch')
+  fireEvent.click(repeatSwitch)
+  const repeatInput = within(agendaForm).getByLabelText<HTMLInputElement>(`${en.repeats} ${en.agendaDays}`)
+  fireEvent.change(repeatInput, { target: { value: '' } })
+  expect(repeatInput.value).toBe('')
+  fireEvent.click(repeatSwitch)
+  fireEvent.click(within(agendaForm).getByRole('button', { name: en.reminderDiscard }))
+  expect(todoInput.value).toBe('3')
+
+  // Save agenda successfully and confirm saved notice
+  fireEvent.change(todoInput, { target: { value: '2' } })
+  dispatch.mockResolvedValueOnce(true)
+  fireEvent.submit(agendaForm)
+  await waitFor(() => { expect(screen.getByText(en.agendaSaved)).toBeTruthy() })
+
+  // Agenda conflict state & reviewLatest button, plus busy submit guard
+  fireEvent.change(todoInput, { target: { value: '6' } })
+  rendered.rerender(
+    <GrowthSettings data={initial} t={t} busy={true} request={null} error="conflict" dispatch={dispatch} />,
+  )
+  fireEvent.submit(screen.getByRole('form', { name: en.agendaTitle }))
+  expect(dispatch).toHaveBeenCalledTimes(1)
+  rendered.rerender(
+    <GrowthSettings data={initial} t={t} busy={false} request={null} error="conflict" dispatch={dispatch} />,
+  )
+  fireEvent.click(within(screen.getByRole('form', { name: en.agendaTitle })).getByRole('button', { name: en.reviewLatest }))
+
+  // Reminders: todo todayTimes, task overdueTimes, reset defaults, busy guard, save, external sync, conflict review
+  fireEvent.click(within(nav).getByRole('button', { name: en.reminderTodoTitle }))
+  const todoReminderSection = within(screen.getByRole('form', { name: en.reminderSettings })).getByRole('region', { name: en.todos })
+  fireEvent.click(within(todoReminderSection).getByRole('switch'))
+  fireEvent.click(within(screen.getByRole('form', { name: en.reminderSettings })).getByRole('button', { name: en.reminderResetDefaults }))
+
+  fireEvent.click(within(nav).getByRole('button', { name: en.reminderTaskTitle }))
+  const taskReminderSection = within(screen.getByRole('form', { name: en.reminderSettings })).getByRole('region', { name: en.tasks })
+  fireEvent.click(
+    within(taskReminderSection).getByRole('button', {
+      name: `${en.reminderOverdue} — ${t('reminderRemoveTime', { time: '21:00' })}`,
+    }),
+  )
+  // Busy guard prevents duplicate reminder submission
+  rendered.rerender(
+    <GrowthSettings data={initial} t={t} busy={true} request={null} error={null} dispatch={dispatch} />,
+  )
+  fireEvent.submit(screen.getByRole('form', { name: en.reminderSettings }))
+  expect(dispatch).toHaveBeenCalledTimes(1)
+
+  // Successful reminder save + committed snapshot update shows saved notice and syncs newer external revision
+  rendered.rerender(
+    <GrowthSettings data={initial} t={t} busy={false} request={null} error={null} dispatch={dispatch} />,
+  )
+  dispatch.mockResolvedValueOnce(true)
+  fireEvent.submit(screen.getByRole('form', { name: en.reminderSettings }))
+  await waitFor(() => { expect(dispatch).toHaveBeenCalledTimes(2) })
+  const updatedSnapshot = {
+    ...initial,
+    reminderSettings: {
+      revision: 1,
+      settings: {
+        ...initial.reminderSettings.settings,
+        task: { ...initial.reminderSettings.settings.task, overdueTimes: ['08:00'] },
+      },
+    },
+  }
+  rendered.rerender(
+    <GrowthSettings data={updatedSnapshot} t={t} busy={false} request={null} error={null} dispatch={dispatch} />,
+  )
+  expect(screen.getByText(en.reminderSaved)).toBeTruthy()
+  const externalSyncSnapshot = { ...updatedSnapshot, reminderSettings: { ...updatedSnapshot.reminderSettings, revision: 2 } }
+  rendered.rerender(
+    <GrowthSettings data={externalSyncSnapshot} t={t} busy={false} request={null} error={null} dispatch={dispatch} />,
+  )
+
+  // Reminder conflict view and reviewLatest action
+  rendered.rerender(
+    <GrowthSettings data={externalSyncSnapshot} t={t} busy={false} request={null} error="conflict" dispatch={dispatch} />,
+  )
+  expect(screen.getByRole('alert')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.reviewLatest }))
 })

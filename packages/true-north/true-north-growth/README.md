@@ -53,6 +53,8 @@ Read `receipt(commandId)` to inspect the original committed SQLite result withou
 
 Individual task and todo reminders accept an optional `beforeEndMinutes` lead time. A task uses its absolute deadline and a todo uses its local planned end. The scheduler admits a slot once, before the deadline, and skips completed records.
 
+Growth stores agenda preferences and reminders in separate revisioned settings. Changing visibility leaves occurrence generation, notifications and calendar counts intact.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

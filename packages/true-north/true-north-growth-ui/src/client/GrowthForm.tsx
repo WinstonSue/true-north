@@ -9,6 +9,7 @@ import {
   Textarea,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { firstOccurrence } from '@deepseek-ai/dsh-true-north-growth/recurrence'
 import type * as G from '@deepseek-ai/dsh-true-north-growth/types'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 import { localInput, type GrowthEditor } from './model.ts'
@@ -25,6 +26,7 @@ import css from './Growth.module.css'
  */
 export function GrowthForm({
   editor,
+  review = false,
   data,
   workflowData,
   workflowFailure,
@@ -34,6 +36,7 @@ export function GrowthForm({
   t,
 }: PropsLocale<'trueNorthGrowth'> & {
   editor: GrowthEditor
+  review?: boolean
   data: G.GrowthSnapshot
   workflowData: W.WorkflowSnapshot | undefined
   workflowFailure: boolean
@@ -41,6 +44,7 @@ export function GrowthForm({
   disabled: boolean
   onChange: (editor: GrowthEditor) => void
 }) {
+  const first = review && editor.collection === 'repeats' ? firstOccurrence(editor.rule) : null
   const change = (values: Partial<GrowthEditor>) => {
     onChange({ ...editor, ...values })
   }
@@ -249,7 +253,7 @@ export function GrowthForm({
           />
         </label>
       )}
-      {timed && !editor.record && !editor.source && (
+      {timed && !review && !editor.record && !editor.source && (
         <Checkbox
           label={t('repeatTodo')}
           checked={kind === 'repeats'}
@@ -298,7 +302,7 @@ export function GrowthForm({
           </label>
         </div>
       )}
-      {timed && (
+      {timed && !review && (
         <WorkflowSelectionField
           data={workflowData}
           failure={workflowFailure}
@@ -327,6 +331,8 @@ export function GrowthForm({
           }}
         />
       )}
+      {first && (first.ok ? <p className={css.help}>{t('firstOccurrence')} {first.value}</p>
+        : <p role="alert">{t('invalidRepeat')}</p>)}
       {(kind === 'todos' || kind === 'times') && (
         <label>
           {t('source')}
@@ -379,7 +385,7 @@ export function GrowthForm({
         </label>
       )}
       <label>
-        {t(kind === 'times' ? 'notes' : 'descriptionField')}
+        {t(kind === 'times' || timed ? 'notes' : 'descriptionField')}
         <Textarea
           value={editor.description}
           onChange={(event) => {

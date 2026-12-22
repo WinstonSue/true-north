@@ -17,6 +17,8 @@ export const TRUE_NORTH_BUSINESS_TOOLS = [
   'decompose_task',
   'suggest_todo',
   'suggest_growth_goal',
+  'suggest_growth_task',
+  'suggest_repeat_todo',
   'suggest_habit',
   'read_library',
   'suggest_bookmark',

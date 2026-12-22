@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/true-north/true-north-app/README.md
 /:
-  en: ba888621fe1d7523
-  zh: e534bd26baf74ee6
+  en: 652b3434b86b6a88
+  zh: 8c49171c81fbcabe
 /deepseek-ai-dsh-true-north-app:
   en: 4a4d6f7da74763e0
   zh: ada053f2ee520d07
 /deepseek-ai-dsh-true-north-app/summary:
-  en: e5c44cf4eadd96e6
-  zh: 2a52f0dab6f8de4c
+  en: 0f95e7d7ef67b647
+  zh: 55b00d642e068b76
 /deepseek-ai-dsh-true-north-app/table-of-contents:
   en: d152484eb41ac6b4
   zh: 5acc0d3807846b6e
@@ -18,8 +18,8 @@
   en: 8dff3b519468ca7b
   zh: 0118f738c7e4af48
 /deepseek-ai-dsh-true-north-app/understand-the-implementation:
-  en: 835dd0341377aa2f
-  zh: a6b5bf4e72a03173
+  en: 2307bab74fbf28d2
+  zh: 41b141d2f58d8709
 /deepseek-ai-dsh-true-north-app/further-exploration:
   en: 80bc5d1154f2612b
   zh: 2318eed23d4409ee

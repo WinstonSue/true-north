@@ -3,6 +3,9 @@ scenario: true-north-personal-tools
 profile: desktop
 composition: true-north-personal-tools
 recording: authored
+sessionFormat:
+  version: 4
+  coverage: [retired-tools]
 header:
   class: true-north-personal-tools
   pin: true

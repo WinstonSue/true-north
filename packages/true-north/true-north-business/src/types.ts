@@ -73,6 +73,10 @@ export interface BusinessProposalChange {
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
+    /** Follow-up requested by a committed business suggestion.
+     * @persistenceAttribution
+     */
+    'true-north-followup': { kind: 'true-north-followup'; commandId: BusinessCommandId } & ContextFormed
     /** User-confirmed business receipts acknowledged by the next model request.
      * @persistenceAttribution
      */

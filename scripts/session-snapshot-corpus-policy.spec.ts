@@ -126,19 +126,22 @@ describe('recorded-session corpus policy', () => {
   )
 
   it('bounds explicitly retained roles and requires a baseline/current majority', () => {
-    const retiredOffice = ['native', 'ptc'].map(mode => ({
-      key: `session/office-retired-${mode}`,
+    const retiredTools = [
+      'session/office-retired-native', 'session/office-retired-ptc',
+      'web/true-north-personal-tools', 'web/true-north-personal-plan',
+    ].map(key => ({
+      key,
       selectedVersions: [SESSION_FORMAT_VERSION],
       retained: { version: SESSION_FORMAT_VERSION, coverage: ['retired-tools'] as const },
     }))
     expect(assertSnapshotCorpusPolicy([
       baseline, current,
-      { ...completeV0, selectedVersions: Array<number>(9).fill(0) }, ...adjacent, ...retiredOffice,
-    ]).retainedRoles).toBe(13)
+      { ...completeV0, selectedVersions: Array<number>(9).fill(0) }, ...adjacent, ...retiredTools,
+    ]).retainedRoles).toBe(15)
     expect(() => assertSnapshotCorpusPolicy([
       baseline, current,
-      { ...completeV0, selectedVersions: Array<number>(10).fill(0) }, ...adjacent, ...retiredOffice,
-    ])).toThrow('Session corpus retains 14 historical roles; maximum is 13')
+      { ...completeV0, selectedVersions: Array<number>(10).fill(0) }, ...adjacent, ...retiredTools,
+    ])).toThrow('Session corpus retains 16 historical roles; maximum is 15')
     expect(() => assertSnapshotCorpusPolicy([
       { ...baseline, selectedVersions: [3] }, completeV0, ...adjacent,
     ])).toThrow(`Session corpus requires a baseline/current majority; baseline=1, current=0, retained=${1 + adjacent.length}`)

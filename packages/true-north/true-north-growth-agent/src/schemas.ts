@@ -124,3 +124,25 @@ export const habitInput = z.strictObject({
     return z.NEVER
   }),
 })
+
+/** Direct tasks retain the exact parent version reviewed by the user. */
+export const taskInput = z.strictObject({
+  ...creation,
+  parent: parentInput,
+})
+
+/** A recurring errand owns its schedule independently of goals and tasks. */
+export const repeatInput = z.strictObject({
+  title: creation.title,
+  description: creation.description,
+  rule: habitInput.shape.rule.refine(rule => rule.repeatMode !== 'none', 'Choose a recurring schedule.'),
+  planStartTime: todoInput.shape.plannedTime,
+  planEndTime: todoInput.shape.plannedTime,
+  importance: priority.nullable().default(null),
+  urgency: priority.nullable().default(null),
+  reminder: z.strictObject({
+    beforeEndMinutes: z.number().int().positive().max(525600).optional(),
+    todayTimes: z.array(z.string()),
+    overdueTimes: z.array(z.string()),
+  }).nullable().default(null),
+})

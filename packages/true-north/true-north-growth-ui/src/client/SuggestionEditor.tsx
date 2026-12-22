@@ -115,11 +115,12 @@ export function reviewedParent(input: BusinessFields, record: G.GrowthGoal | G.G
  * @returns independent item fields and its captured parent limits.
  */
 export function DecompositionFields({
+  directTask = false,
   input,
   disabled,
   onChange,
   t,
-}: Locale & { input: BusinessFields; disabled: boolean; onChange: (input: BusinessFields) => void }) {
+}: Locale & { directTask?: boolean; input: BusinessFields; disabled: boolean; onChange: (input: BusinessFields) => void }) {
   const parent = suggestionParent(input),
     change = (key: string, value: string, numeric = false) => {
       const next = { ...input, [key]: numeric ? Number(value) : value }
@@ -138,7 +139,7 @@ export function DecompositionFields({
           }}
         />
       </label>
-      <div className={css.pair}>
+      {!directTask && <div className={css.pair}>
         <label>
           {t('type')}
           <DesignSelect
@@ -166,7 +167,7 @@ export function DecompositionFields({
             />
           </label>
         )}
-      </div>
+      </div>}
       <div className={css.pair}>
         <label>
           {t('importance')}
@@ -194,15 +195,15 @@ export function DecompositionFields({
         </label>
       </div>
       <label>
-        {t(input.kind === 'task' ? 'completionCriteria' : 'reason')}
+        {t(directTask || input.kind === 'task' ? 'completionCriteria' : input.kind === 'todo' ? 'notes' : 'reason')}
         <textarea
-          value={text(input, 'reason')}
+          value={text(input, directTask ? 'description' : 'reason')}
           onChange={(event) => {
-            change('reason', event.target.value)
+            change(directTask ? 'description' : 'reason', event.target.value)
           }}
         />
       </label>
-      <label>
+      {!directTask && <label>
         {t('impact')}
         <textarea
           value={text(input, 'impact')}
@@ -210,7 +211,7 @@ export function DecompositionFields({
             change('impact', event.target.value)
           }}
         />
-      </label>
+      </label>}
       {exceedsParent(input) && (
         <p role="alert" className={css.notice}>
           {t('boundsConflict')}
@@ -265,7 +266,7 @@ export function DecompositionSuggestionEditor({
           </Button>
         </div>
       )}
-      <DecompositionFields input={input} disabled={disabled} onChange={onChange} t={t} />
+      <DecompositionFields directTask={rest.proposal.kind === 'growth.create-task'} input={input} disabled={disabled} onChange={onChange} t={t} />
       {input.kind === 'todo' && (
         <TodoSuggestionEditor
           {...rest}

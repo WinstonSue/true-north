@@ -26,6 +26,7 @@ import {
 import {
   growthCalendar,
   applyGrowthMaintenance,
+  readAgenda,
   readGrowthReminders,
   visibleGrowthNotifications,
   pendingGrowthNotifications,
@@ -374,6 +375,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
         habits: [],
         repeats: [],
         times: [],
+        agendaSettings: await readAgenda(this.database.manager),
         reminderSettings: await readGrowthReminders(this.database.manager),
         notifications: [],
       }
@@ -505,7 +507,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
             unavailableCycles.add(id)
           })
           let receipt: T.GrowthReceipt
-          const maintenance = command.kind === 'updateReminders' || command.kind === 'syncDue'
+          const maintenance = command.kind === 'updateAgenda' || command.kind === 'updateReminders' || command.kind === 'syncDue'
           if (command.kind === 'reverse') {
             const original = await receipts.findOneBy(
               command.sourceCommandId === undefined
@@ -519,7 +521,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
               command.expectedRevision,
               undoSchema.parse(JSON.parse(original.beforeImages)),
             )
-          } else if (command.kind === 'updateReminders' || command.kind === 'syncDue') {
+          } else if (command.kind === 'updateAgenda' || command.kind === 'updateReminders' || command.kind === 'syncDue') {
             receipt = await applyGrowthMaintenance(manager, command, commandId, mutation)
           } else receipt = await mutation.apply(command)
           // Idle maintenance ticks produce zero changes; omit receipt persistence to prevent unbounded table growth.

@@ -622,8 +622,10 @@ it('preserves legacy checkpoints and rejects unmarked or mismatched pending-revi
   await f.service.dismiss(f.agent, dismissed!)
   const checkpoint = f.ctx.sessionProjections.checkpoint(f.agent.session)
   const row = checkpoint.trueNorthBusiness!
-  expect(row.ver).toBe(1)
-  expect(legacyStateSchema.safeParse(row.val).success).toBe(true)
+  expect(row.ver).toBe(2)
+  const { followups, ...legacy } = stateSchema.parse(row.val)
+  expect(followups).toEqual({})
+  expect(legacyStateSchema.safeParse(legacy).success).toBe(true)
   const oldEvents = f.agent.session.snapshotEvents()
   for (const event of oldEvents) if (event.type === 'business/proposal') {
     expect(legacyProposalSchema.safeParse(event.data.proposal).success).toBe(true)

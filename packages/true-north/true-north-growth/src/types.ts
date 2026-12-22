@@ -203,6 +203,7 @@ export interface GrowthSnapshot {
   habits: GrowthHabit[]
   repeats: GrowthRepeat[]
   times: GrowthTime[]
+  agendaSettings: { revision: number; settings: AgendaSettings }
   reminderSettings: GrowthReminderState
   notifications: GrowthNotification[]
 }
@@ -297,6 +298,7 @@ export type GrowthCommand =
     children: GrowthDecomposeChild[]
   }
   | { kind: 'settleOverdue'; today: string }
+  | { kind: 'updateAgenda'; expectedRevision: number; input: AgendaSettings }
   | { kind: 'updateReminders'; expectedRevision: number; input: GrowthReminderSettings }
   | { kind: 'syncDue'; now: string; timeZone: string }
   | { kind: 'reverse'; uri: string; expectedRevision: number; sourceCommandId?: GrowthCommandId }
@@ -374,4 +376,11 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     /** The fixed-time maintenance command remains unchanged after storage uncertainty. */
     'growth/maintenance-failed': Record<string, never>
   }
+}
+
+/** Calendar days of advance visibility. Null follows the occurrence's recurrence unit. */
+export interface AgendaSettings {
+  todo: number
+  repeat: number | null
+  habit: number | null
 }

@@ -3,6 +3,9 @@ scenario: true-north-personal-plan
 profile: desktop
 composition: true-north-personal-plan
 recording: authored
+sessionFormat:
+  version: 4
+  coverage: [retired-tools]
 header:
   class: true-north-personal-plan
   pin: true

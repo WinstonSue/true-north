@@ -6,7 +6,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { rejectGrowth } from './decision.ts'
 import { calculateNextDate } from './recurrence/next.ts'
 import { parseRepeatRule } from './recurrence/parser.ts'
-import { isValidDate } from './recurrence/valid.ts'
+import { firstOccurrence } from './recurrence/entry.ts'
 import { decodeGrowthRecord } from './schema.ts'
 import type * as T from './types.ts'
 
@@ -159,19 +159,9 @@ export function buildGrowthSchedule(
 ): T.GrowthSchedule {
   const parsed = parseRepeatRule(rule)
   if (!parsed.ok) rejectGrowth('invalidRepeat', parsed.issues.map(issue => issue.message).join(' '))
-  let selected = currentDate && currentDate >= rule.repeatStartDate ? currentDate : rule.repeatStartDate
-  if (rule.repeatMode !== 'none') {
-    const valid = isValidDate(dayjs(selected), parsed.value)
-    if (!valid.ok) rejectGrowth('invalidRepeat', valid.issues.map(issue => issue.message).join(' '))
-    if (!valid.value) {
-      const next = calculateNextDate(dayjs(selected).subtract(1, 'day'), parsed.value)
-      if (!next.ok || !next.value) rejectGrowth('invalidRepeat', 'The recurrence has no valid first occurrence.')
-      selected = next.value.format('YYYY-MM-DD')
-    }
-  }
-  if (rule.repeatEndMode === 'toDate' && selected > rule.repeatEndDate)
-    rejectGrowth('invalidRepeat', 'The occurrence is later than the recurrence end date.')
-  return { rule: parsed.value, currentDate: selected, occurrenceCount }
+  const first = firstOccurrence(parsed.value, currentDate)
+  if (!first.ok) rejectGrowth('invalidRepeat', first.issues.map(issue => issue.message).join(' '))
+  return { rule: parsed.value, currentDate: first.value, occurrenceCount }
 }
 
 /**

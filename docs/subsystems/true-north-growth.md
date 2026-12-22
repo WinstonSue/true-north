@@ -358,6 +358,17 @@ interface GrowthRecords {
 }
 ```
 
+### `AgendaSettings`
+
+```ts type-equiv
+/** Calendar days of advance visibility. Null follows the occurrence's recurrence unit. */
+interface AgendaSettings {
+  todo: number
+  repeat: number | null
+  habit: number | null
+}
+```
+
 ### `GrowthSnapshot`
 
 ```ts type-equiv
@@ -369,6 +380,7 @@ interface GrowthSnapshot {
   habits: GrowthHabit[]
   repeats: GrowthRepeat[]
   times: GrowthTime[]
+  agendaSettings: { revision: number; settings: AgendaSettings }
   reminderSettings: GrowthReminderState
   notifications: GrowthNotification[]
 }
@@ -503,6 +515,7 @@ type GrowthCommand =
     children: GrowthDecomposeChild[]
   }
   | { kind: 'settleOverdue'; today: string }
+  | { kind: 'updateAgenda'; expectedRevision: number; input: AgendaSettings }
   | { kind: 'updateReminders'; expectedRevision: number; input: GrowthReminderSettings }
   | { kind: 'syncDue'; now: string; timeZone: string }
   | { kind: 'reverse'; uri: string; expectedRevision: number; sourceCommandId?: GrowthCommandId }

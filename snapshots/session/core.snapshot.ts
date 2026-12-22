@@ -1453,6 +1453,13 @@ describe('ACP core recorded-session snapshots', () => {
       }
 
       const actualContext = contextOf(actualLogs.map(log => log.content))
+      if (mode === 'record' && !fixtures.length) {
+        expect(actualLogs.length).toBeGreaterThan(0)
+        fixtures = await writeSessionFixtures(scenario, actualLogs, [], actualContext)
+        fixtureFiles = fixtures.map((_, index) => sessionFixtureName(index, SESSION_FORMAT_VERSION))
+        await Promise.all(fixtures.map((content, index) =>
+          writeFile(join(scenario.dir, fixtureFiles[index]!), content, { flag: 'wx' })))
+      }
       expect(actualLogs, `${scenario.name}: persisted session count`).toHaveLength(fixtures.length)
       if (scenario.manifest.sessionFormat?.coverage.includes('retired-tools')) {
         expect(['office-render-tools', 'office-render-tools-ptc']).toContain(scenario.name)

@@ -358,3 +358,16 @@ it('returns noop without inserting receipts during idle syncDue maintenance tick
     expect(db.prepare('SELECT count(*) AS count FROM growth_receipt').get()?.count).toBe(0)
   } finally { db.close() }
 })
+
+it('persists agenda visibility independently of reminders and rejects stale edits', async (test) => {
+  const f = await fixture(test)
+  const initial = await f.service.snapshot()
+  expect(initial.agendaSettings).toEqual({ revision: 0, settings: { todo: 3, repeat: null, habit: null } })
+  const input = { todo: 0, repeat: 5, habit: null }
+  await f.apply({ kind: 'updateAgenda', expectedRevision: 0, input })
+  const reopened = await fixture(test, f.path)
+  expect(await reopened.service.snapshot()).toMatchObject({
+    agendaSettings: { revision: 1, settings: input }, reminderSettings: initial.reminderSettings,
+  })
+  expect(await reopened.service.execute({ kind: 'updateAgenda', expectedRevision: 0, input }, key())).toMatchObject({ status: 'conflict' })
+})

@@ -688,7 +688,12 @@ it('creates a reviewed standalone goal and scheduled habit exactly once after co
   const saved = await f.ctx.trueNorthBusiness.saveDraft(f.handle.agent, goal!, { ...goal!.input, title: 'Run a 5K' })
   if (saved.status === 'unavailable') throw new Error('Expected editable goal.')
   await f.ctx.trueNorthBusiness.confirm(f.handle.agent, saved.proposal, saved.proposal.input)
+  await f.handle.agent.whenIdle()
+  await f.ctx.trueNorthBusiness.confirm(f.handle.agent, saved.proposal, saved.proposal.input)
+  await f.handle.agent.whenIdle()
   const [parent] = (await f.ctx.trueNorthGrowth.snapshot()).goals
+  expect(f.handle.agent.session.snapshotEvents().filter(event => event.type === 'user/message' &&
+    event.data.source.kind === 'true-north-followup')).toHaveLength(1)
   expect(parent).toMatchObject({ name: 'Run a 5K', parentId: null, type: 'vision' })
   const [habit] = await f.run('run-weekly', 'suggest_habit', {
     title: 'Jog', repeatStartDate: '2027-01-04', repeatMode: 'weekly', repeatConfig: { weekdays: [1, 3, 5] },
@@ -728,4 +733,70 @@ it('dismisses an independent habit without creating a check-in and rejects inval
   expect(await f.ctx.trueNorthGrowth.snapshot()).toMatchObject({
     goals: [], habits: [{ name: 'Walk', goalIds: [] }], todos: [{ name: 'Walk', source: { kind: 'habit' } }],
   })
+})
+
+it('creates one edited repeat and its first occurrence only after confirmation', async () => {
+  const f = await fixture()
+  const args = {
+    title: 'Pay rent', repeatMode: 'monthly', repeatStartDate: '2027-01-01',
+    repeatConfig: { monthlyType: 'day', day: 10 }, repeatTimes: 6,
+  }
+  const [ignored] = await f.run('ignore-rent', 'suggest_repeat_todo', args)
+  await f.ctx.trueNorthBusiness.dismiss(f.handle.agent, ignored!)
+  const [draft] = await f.run('rent', 'suggest_repeat_todo', args)
+  expect(await f.ctx.trueNorthGrowth.snapshot()).toMatchObject({ repeats: [], todos: [] })
+  const edited = {
+    ...draft!.input, title: 'Pay rent, 320', planStartTime: '08:00',
+    rule: {
+      repeatMode: args.repeatMode, repeatStartDate: args.repeatStartDate, repeatConfig: { monthlyType: 'day', day: 12 },
+      repeatEndMode: 'forTimes', repeatTimes: 6,
+    },
+  }
+  for (let i = 0; i < 2; i++) await f.ctx.trueNorthBusiness.confirm(f.handle.agent, draft!, edited)
+  expect(await f.ctx.trueNorthGrowth.snapshot()).toMatchObject({
+    repeats: [{ name: 'Pay rent, 320' }], todos: [{ planDate: '2027-01-12', planStartTime: '08:00', source: { kind: 'repeat' } }],
+  })
+  for (let month = 1; month <= 6; month++) {
+    const current = (await f.ctx.trueNorthGrowth.snapshot()).todos.filter(row => row.status === 'todo')
+    expect(current).toMatchObject([{ planDate: `2027-0${month}-12` }])
+    await f.apply({ kind: 'transition', collection: 'todos', id: current[0]!.id, expectedRevision: 1, action: 'complete' })
+  }
+  expect((await f.ctx.trueNorthGrowth.snapshot()).repeats[0]).toMatchObject({ status: 'ended', cycleTodoId: null })
+})
+
+it('targets the confirmed direct task in a single follow-up turn', async () => {
+  const f = await fixture()
+  const parentId = await f.parent()
+  const [draft] = await f.run('direct-task', 'suggest_growth_task', { title: 'Choose venue', parentKind: 'goal', parentId })
+  f.adapter.calls.push({ id: 'nested-task', tool: 'suggest_growth_task', input: { title: 'Bypass', parentKind: 'goal', parentId } })
+  await f.ctx.trueNorthBusiness.confirm(f.handle.agent, draft!, draft!.input)
+  await f.handle.agent.whenIdle()
+  expect(Object.values(f.ctx.trueNorthBusiness.view(f.handle.agent.session).proposals)).toHaveLength(1)
+  expect(f.handle.agent.session.snapshotEvents().some(event => event.type === 'tool/result' &&
+    event.data.message.toolCallId === 'nested-task' && event.data.message.isError)).toBe(true)
+  const [task] = (await f.ctx.trueNorthGrowth.snapshot()).tasks
+  expect(task?.name).toBe('Choose venue')
+  const messages = f.handle.agent.session.snapshotEvents().filter(event => event.type === 'user/message' &&
+    event.data.source.kind === 'true-north-followup')
+  expect(messages).toHaveLength(1)
+  expect(JSON.stringify(messages)).toContain(task!.id)
+})
+
+it('recovers a durable goal whose follow-up could not queue and does not repeat a consumed message', async () => {
+  const first = await fixture()
+  const [goal] = await first.run('resume-goal', 'suggest_growth_goal', { title: 'Publish a chapter' })
+  vi.spyOn(first.handle.agent, 'followup').mockImplementationOnce(() => { throw new Error('Interrupted before enqueue') })
+  expect(await first.ctx.trueNorthBusiness.confirm(first.handle.agent, goal!, goal!.input)).toMatchObject({
+    proposal: { phase: 'applied' },
+  })
+  await first.handle.dispose()
+  await first.ctx.fiber.dispose()
+  for (const count of [1, 0]) {
+    const restored = await fixture({ root: first.root, resume: true })
+    await restored.handle.agent.whenIdle()
+    expect(restored.adapter.requests).toHaveLength(count)
+    expect((await restored.ctx.trueNorthGrowth.snapshot()).goals).toHaveLength(1)
+    await restored.handle.dispose()
+    await restored.ctx.fiber.dispose()
+  }
 })

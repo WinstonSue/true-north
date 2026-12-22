@@ -120,6 +120,8 @@ If a required `gh`, `pnpm`, build, test, or generator command fails because the 
 
 ### Run relevant checks locally
 
+**本地开发实例。** 修改前用 CodeNote 检查当前工作目录的开发实例。默认不启动未运行的实例，纯文档等不影响运行的改动保持原状。相关测试和构建通过后，确认热更新已生效。若改动需要重启或热更新未生效，确认原实例仍在运行后主动通过 CodeNote 重启该实例。若可能丢失未保存内容或中断任务，先征得用户同意。交付前确认窗口和后台服务就绪、改动已加载，告知用户测试入口。无法验证时说明阻碍和未验证项。
+
 Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md); report only commands run. After `gh stack sync`, validate immediately; do not merge before checks pass.
 
 - Match evidence to the surface: focused behavior tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths, and real-API e2e for providers.

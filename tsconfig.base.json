@@ -429,7 +429,7 @@
       "@deepseek-ai/dsh-true-north-business/types": ["./packages/true-north/true-north-business/src/types.ts"],
       "@deepseek-ai/dsh-true-north-workflow/diagnostic": ["./packages/true-north/true-north-workflow/src/diagnostic.ts"],
       "@deepseek-ai/dsh-true-north-expense/types": ["./packages/true-north/true-north-expense/src/types.ts"],
-      "@deepseek-ai/dsh-true-north-growth/recurrence": ["./packages/true-north/true-north-growth/src/recurrence/parser.ts"],
+      "@deepseek-ai/dsh-true-north-growth/recurrence": ["./packages/true-north/true-north-growth/src/recurrence/entry.ts"],
       "@deepseek-ai/dsh-true-north-growth/types": ["./packages/true-north/true-north-growth/src/types.ts"],
       "@deepseek-ai/dsh-true-north-growth": ["./packages/true-north/true-north-growth/src"],
       "@deepseek-ai/dsh-true-north-library/types": ["./packages/true-north/true-north-library/src/types.ts"],

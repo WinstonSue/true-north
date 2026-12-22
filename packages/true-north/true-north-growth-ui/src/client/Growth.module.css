@@ -1269,11 +1269,106 @@
 }
 
 /* Standalone Growth Settings page & structured reminder slot editor. */
-.settingsPage {
-  max-width: 1440px;
+.settingsLayout {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  max-width: 1020px;
+}
+
+.settingsNav {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+  min-width: 0;
+}
+
+.settingsNavGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settingsNavGroupTitle {
+  padding: 0 12px 4px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.settingsNavList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settingsNavItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .settingsNavItem:hover:not([aria-current='page']) {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.settingsNavItem:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
+}
+
+.settingsNavItem[aria-current='page'] {
+  background: var(--dsw-alias-accent-fill);
+  color: var(--dsw-alias-accent);
+  font-weight: 500;
+}
+
+.settingsNavIcon {
+  display: flex;
+  flex: none;
+}
+
+.settingsNavLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.settingsNavDot {
+  flex: none;
+}
+
+.settingsPane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 720px;
 }
 
 .settingsIntro {
@@ -1286,7 +1381,13 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+.settingsIntroText {
+  flex: 1 1 260px;
+  min-width: 0;
 }
 
 .settingsSectionTitle {
@@ -1304,40 +1405,16 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.settingsCards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
-  align-items: start;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
 .settingsCard {
   display: flex;
   flex-direction: column;
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-card-fill);
-  overflow: hidden;
-}
-
-.settingsCardHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
-}
-
-.settingsCardTitle {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--dsw-alias-accent);
+  padding: 0;
+  min-width: 0;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-settings-card-fill);
+  overflow: hidden;
 }
 
 .settingsCardBody {
@@ -1345,11 +1422,101 @@
   flex-direction: column;
 }
 
+.agendaRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.agendaRow + .agendaRow {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.agendaRowMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.agendaRowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.agendaRowTitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.agendaRowDesc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.agendaRowControl {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.agendaToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.agendaFieldLabel {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.agendaDaysField {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agendaDaysField input {
+  width: 68px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.agendaUnit {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.agendaCustomRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
 .slotGroup {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 18px 20px;
 }
 
 .slotGroup + .slotGroup {
@@ -1371,7 +1538,7 @@
 }
 
 .slotTitle {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   font-weight: 500;
   color: var(--dsw-alias-label-primary);
@@ -1461,7 +1628,7 @@
   height: 16px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--dsw-radius-xs);
   background: transparent;
   color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
@@ -1509,6 +1676,82 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+@container (max-width: 719px) {
+  .settingsLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .settingsNav {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+
+  .settingsNav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settingsNavGroup {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
+
+  .settingsNavGroupTitle {
+    display: none;
+  }
+
+  .settingsNavList {
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .settingsNavItem {
+    width: auto;
+    flex: 0 0 auto;
+    padding: 0 12px;
+  }
+
+  .settingsNavLabel {
+    flex: none;
+  }
+}
+
+@container (max-width: 520px) {
+  .agendaRow {
+    padding: 14px 16px;
+  }
+
+  .agendaRowMain {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .agendaRowControl {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .slotGroup {
+    padding: 14px 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  .agendaDaysField input {
+    font-size: 16px;
+  }
 }
 
 .overrideCard {

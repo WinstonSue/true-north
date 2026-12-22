@@ -1,0 +1,13 @@
+version: 1
+scenario: true-north-growth-followup
+profile: acp
+composition: true-north-growth-followup
+recording: live
+header:
+  class: true-north-growth-followup
+  pin: true
+permission: workspace-write
+environment:
+  DEEPSEEK_API_KEY: snapshot-replay-key
+replay:
+  override: true

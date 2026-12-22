@@ -1,5 +1,5 @@
 ---
-description: "将 True North 作为个人事务桌面应用使用，提供原生会话、网页研究和本机业务页面。默认个人助手包含 Native 编码和 Office 工具。"
+description: "将 True North 作为个人事务桌面应用使用，提供原生会话、网页研究和本机业务页面。默认个人助手提供业务工具，按需加载 Office 工具。"
 kind: package-bundle
 ---
 
@@ -9,7 +9,7 @@ kind: package-bundle
 
 ## 概述
 
-将 True North 作为个人事务桌面应用使用，提供原生会话、网页研究和本机业务页面。默认个人助手包含 Native 编码和 Office 工具。
+将 True North 作为个人事务桌面应用使用，提供原生会话、网页研究和本机业务页面。默认个人助手提供业务工具，按需加载 Office 工具。
 
 ## 目录
 
@@ -47,7 +47,7 @@ kind: package-bundle
 
 在线备份和历史清理与业务连接共用同一个 `sqlite3` 库。同一进程内的另一套 SQLite 库关闭连接时可能移除仍在使用的 WAL 文件，导致后续提交在重启后丢失。
 
-补丁注册个人预设和原生业务插件，保留上游基础组合及 Web 组合的定义。产品数据使用独立的 True North 数据目录，功能选择由配置负责，无需修改 Agent 循环。个人助手声明 Standard Native 的插件分组，启用 `apply_patch` 并排除插件管理工具；PTC 保留独立执行器。正常提示词组装在个人事务 persona 周围加入工具、Skill、计划与 Office 指导，关闭 Harness 身份段。编程预设排除个人目标和习惯建议工具。业务建议仍需人工确认，账号找回提示不进入对话，沙箱权限保持不变。内部 `workflow-conflict` 预设保留受限策略，仅从用户选择入口隐藏。
+补丁注册个人预设和原生业务插件，保留上游基础组合及 Web 组合的定义。产品数据使用独立的 True North 数据目录，功能选择由配置负责，无需修改 Agent 循环。个人助手提供业务工具，通过 Office 技能启用 Office 工具。编程和计划审批使用 Standard 或 PTC 预设。定时任务在「自动化」中管理。在个人助手中回放旧的 `schedule_list` 和 `exit_plan_mode` 调用会返回 `UNKNOWN_TOOL`。编程预设排除个人目标和习惯建议工具。业务建议仍需人工确认，账号找回提示不进入对话，沙箱权限保持不变。内部 `workflow-conflict` 预设保留受限策略，仅从用户选择入口隐藏。
 
 </details>
 

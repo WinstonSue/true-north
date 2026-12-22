@@ -11,6 +11,21 @@ import type { GrowthMutation } from './mutation.ts'
 import type * as G from './types.ts'
 
 const slot = z.string().regex(/^(?:(?:[01]\d|2[0-3]):[0-5]\d|planStart)$/u)
+const days = z.number().int().nonnegative()
+const agendaSchema = z.strictObject({ todo: days, repeat: days.nullable(), habit: days.nullable() })
+
+/**
+ * Read visibility independently of reminder settings.
+ * @param manager - Admitted SQLite reader.
+ * @returns The saved preferences or revision zero for an existing installation.
+ */
+export async function readAgenda(manager: EntityManager): Promise<G.GrowthSnapshot['agendaSettings']> {
+  const row = await manager.getRepository(growthSettingsSchema).findOneBy({ id: 'agenda' })
+  return {
+    revision: row?.revision ?? 0,
+    settings: row ? agendaSchema.parse(JSON.parse(row.payload)) : { todo: 3, repeat: null, habit: null },
+  }
+}
 const settingsSchema = z
   .object({
     todo: z.object({ overdueTimes: z.array(slot), todayTimes: z.array(slot) }).strict(),
@@ -32,7 +47,7 @@ const notificationSchema = z
   })
   .strict()
 type DueRecords = Pick<G.GrowthSnapshot, 'todos' | 'tasks' | 'habits'>
-type Maintenance = Extract<G.GrowthCommand, { kind: 'updateReminders' | 'syncDue' }>
+type Maintenance = Extract<G.GrowthCommand, { kind: 'updateReminders' | 'updateAgenda' | 'syncDue' }>
 
 /**
  * Return fresh copies of the original product defaults.
@@ -192,10 +207,12 @@ export async function applyGrowthMaintenance(
   commandId: G.GrowthCommandId,
   mutation: GrowthMutation,
 ): Promise<G.GrowthReceipt> {
-  if (command.kind === 'updateReminders') {
-    const parsed = settingsSchema.safeParse(command.input)
+  if (command.kind !== 'syncDue') {
+    const agenda = command.kind === 'updateAgenda'
+    const id = agenda ? 'agenda' : 'reminders'
+    const parsed = (agenda ? agendaSchema : settingsSchema).safeParse(command.input)
     if (!parsed.success) rejectGrowth('invalidInput', parsed.error.message)
-    const current = await readGrowthReminders(manager)
+    const current = await (agenda ? readAgenda(manager) : readGrowthReminders(manager))
     if (current.revision !== command.expectedRevision)
       throw new GrowthDecision({
         status: 'conflict',
@@ -205,11 +222,11 @@ export async function applyGrowthMaintenance(
     const revision = current.revision + 1
     await manager
       .getRepository(growthSettingsSchema)
-      .save({ id: 'reminders', revision, payload: JSON.stringify(parsed.data) })
+      .save({ id, revision, payload: JSON.stringify(parsed.data) })
     return {
       status: 'applied',
-      resource: { uri: 'tn://growth/settings/reminders', revision },
-      output: { id: brandString<G.GrowthId>('reminders') },
+      resource: { uri: `tn://growth/settings/${id}`, revision },
+      output: { id: brandString<G.GrowthId>(id) },
     }
   }
   const repository = manager.getRepository(growthNotificationSchema)

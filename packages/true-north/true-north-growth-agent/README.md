@@ -33,13 +33,15 @@ A human todo review, including a decomposed todo, may include optional `workflow
 
 Decomposition favors goal-linked tasks with completion criteria. One-off actions and reminders use todos. A suggested task inherits its parent period and starts without an effort estimate.
 
+Use `suggest_growth_task` for an explicit task under a reviewed goal or task. Under STAR, descriptions give the situation, responsibility and expected result. Child items carry actions. Simple todo titles include the amount or quantity and leave notes empty unless known context adds value. Use `suggest_repeat_todo` for recurring errands and `suggest_habit` for practice. Confirming a repeat creates its first occurrence.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The current Agent authors each suggestion; the plugin makes no hidden model request. One logged call creates separately checkpointed Business items under stable item keys. Each item retains shared analysis and the exact parent revision. User confirmation creates only that item through the domain transaction; sibling creation leaves the parent version unchanged. Actual parent edits require renewed review. `get_growth_goal` and `get_growth_task` keep business hierarchies distinct from the native Session goal tools.
+Confirming a directly proposed goal or task starts one logged turn in the original conversation to suggest children. Adopting children leaves further decomposition to the user. One logged call creates separately checkpointed Business items under stable item keys. Each item retains shared analysis and the exact parent revision. User confirmation creates only that item through the domain transaction; sibling creation leaves the parent version unchanged. Actual parent edits require renewed review. `get_growth_goal` and `get_growth_task` keep business hierarchies distinct from the native Session goal tools.
 
 Omitted dates use the current call's logged timestamp. A private Host projection retains only pending Growth calls, releases them on results or step/turn settlement, and restores pending state before tools become available. Reusing a settled model call id uses its new timestamp; existing proposal identities still reject changed input.
 

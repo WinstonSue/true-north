@@ -1,0 +1,76 @@
+{
+  "patches": [
+    {
+      "at": 4,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_growth_context",
+            "name": "get_growth_goal",
+            "argumentsDelta": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\"}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_growth_context",
+              "name": "get_growth_goal",
+              "arguments": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\"}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": 5,
+      "entry": {
+        "kind": "chunks",
+        "chunks": [
+          {
+            "type": "block-start",
+            "index": 0,
+            "blockType": "tool-call"
+          },
+          {
+            "type": "tool-call-delta",
+            "index": 0,
+            "id": "call_growth_decompose",
+            "name": "decompose_goal",
+            "argumentsDelta": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\",\"analysisSummary\":\"Prepare the chapter for review.\",\"suggestions\":[{\"kind\":\"task\",\"title\":\"Prepare draft\",\"reason\":\"One complete chapter available for review.\"}]}"
+          },
+          {
+            "type": "block-end",
+            "index": 0,
+            "block": {
+              "type": "tool-call",
+              "id": "call_growth_decompose",
+              "name": "decompose_goal",
+              "arguments": "{\"id\":\"{{fromRequest:\\\"id\\\":\\\"([0-9a-f-]{36})\\\",\\\"name\\\":\\\"Snapshot Growth goal\\\"}}\",\"analysisSummary\":\"Prepare the chapter for review.\",\"suggestions\":[{\"kind\":\"task\",\"title\":\"Prepare draft\",\"reason\":\"One complete chapter available for review.\"}]}"
+            }
+          },
+          {
+            "type": "finish",
+            "reason": {
+              "kind": "tool-calls"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -242,6 +242,7 @@ export function apply(ctx: Context): void {
                 habit: 'createHabitPrompt',
                 task: 'createTaskPrompt',
                 todo: 'createTodoPrompt',
+                repeat: 'createRepeatPrompt',
               } as const)[kind]),
               whenDraftExists: { replacePrompt: 'growth.create' },
             })
@@ -328,7 +329,7 @@ export function apply(ctx: Context): void {
     ),
   )
   ctx.slots.inject('business.suggestion.editor', function* () {
-    for (const key of ['growth.create-goal', 'growth.create-habit']) {
+    for (const key of ['growth.create-goal', 'growth.create-habit', 'growth.create-repeat']) {
       yield ctx.slots.register(
         {
           name: 'business.suggestion.editor',
@@ -348,10 +349,10 @@ export function apply(ctx: Context): void {
       },
       TodoSuggestionEditor,
     )
-    yield ctx.slots.register(
+    for (const key of ['growth.decompose-item', 'growth.create-task']) yield ctx.slots.register(
       {
         name: 'business.suggestion.editor',
-        key: 'growth.decompose-item',
+        key,
         locale: 'trueNorthGrowth',
         inject: () => ({ workflowLabel: workflow.label }),
       },
@@ -429,6 +430,8 @@ export function apply(ctx: Context): void {
       'decompose_task',
       'suggest_todo',
       'suggest_growth_goal',
+      'suggest_growth_task',
+      'suggest_repeat_todo',
       'suggest_habit',
     ])
       yield ctx.slots.register({ name: 'tool.call.toolview', key, locale: 'trueNorthGrowth' }, GrowthToolRow)

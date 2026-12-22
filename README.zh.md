@@ -55,7 +55,7 @@ pnpm dev
 
 `make help` 列出桌面启动和构建命令。[开发指南](docs/development.zh.md#application-commands)说明其构建与监听行为。
 
-安装用户级 `remote-test` CLI 并在 `~/.config/remote-test/config.json` 注册当前 checkout 后，`pnpm test:remote -- path/to/spec.ts` 会在冻结的源码副本中运行所选单元测试。省略文件筛选则运行单元测试套件。`remote-test run product` 运行知止业务测试。配置的执行器会在副本内创建快照提交、安装依赖并完成构建，再运行测试。`remote-test logs TASK_ID` 读取运行日志。
+单元测试在本机运行 `pnpm exec vitest run path/to/spec.ts`。在已登记且构建产物已校验的工作区，使用 `remote-test run desktop -- --spec apps/desktop-renderer/tests/desktop-approval.snapshot.ts` 提交 Electron 审批回放。验收要求实际执行 1 项且跳过 0 项。
 
 面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
 

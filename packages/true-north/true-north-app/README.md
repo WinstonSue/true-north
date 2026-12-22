@@ -1,5 +1,5 @@
 ---
-description: "Use True North as a personal-affairs desktop distribution with native conversations, browser research and local business pages. The default personal assistant includes Native coding and Office tools."
+description: "Use True North as a personal-affairs desktop distribution with native conversations, browser research and local business pages. The default personal assistant offers business tools and loads Office tools on demand."
 kind: package-bundle
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use True North as a personal-affairs desktop distribution with native conversations, browser research and local business pages. The default personal assistant includes Native coding and Office tools.
+Use True North as a personal-affairs desktop distribution with native conversations, browser research and local business pages. The default personal assistant offers business tools and loads Office tools on demand.
 
 ## Table of Contents
 
@@ -47,7 +47,7 @@ Within one Cordis context, `ctx.trueNorthSqliteLock.serialize(databasePath, work
 
 Online backups and retention use the same `sqlite3` library as the domain connections. A separate SQLite library in the same process can unlink a live WAL on close and lose later commits on restart.
 
-The patch registers the personal preset and native business plugins while leaving the upstream base and Web bundle definitions intact. Product data uses the independent True North data home. The profile owns feature selection rather than modifying the Agent loop. Personal declares the Standard Native plugin groups with `apply_patch` enabled and plugin-management tools excluded; PTC keeps its separate executor. Normal prompt assembly contributes tool, Skill, plan and Office guidance around the personal persona, with the Harness identity section disabled. Coding presets exclude personal goal and habit suggestion tools. Business proposals still require human confirmation, account recovery hints stay outside conversations, and sandbox permissions remain unchanged. The internal `workflow-conflict` preset keeps its restricted policy and is hidden only from user selection.
+The patch registers the personal preset and native business plugins while leaving the upstream base and Web bundle definitions intact. Product data uses the independent True North data home. The profile owns feature selection rather than modifying the Agent loop. Personal exposes business tools and activates Office tools through the Office skill. Use Standard or PTC for coding and plan approval. Manage scheduled tasks through Automation. In Personal, historical calls to `schedule_list` and `exit_plan_mode` return `UNKNOWN_TOOL`. Coding presets exclude personal goal and habit suggestion tools. Business proposals still require human confirmation, account recovery hints stay outside conversations, and sandbox permissions remain unchanged. The internal `workflow-conflict` preset keeps its restricted policy and is hidden only from user selection.
 
 </details>
 

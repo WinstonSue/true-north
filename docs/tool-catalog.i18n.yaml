@@ -9,8 +9,8 @@
   en: 6cc2cd9ced70bb09
   zh: 1c0e6cb4ba2ed637
 /tool-schema-catalog/tool-package-map:
-  en: 6c19a8c34c280ce0
-  zh: fe0e6fd3dcce9dcb
+  en: 913021981726a97b
+  zh: 5fea70021548d949
 /tool-schema-catalog/deepseek-ai-dsh-true-north-expense-agent:
   en: afc836bd3654e375
   zh: afc836bd3654e375
@@ -24,11 +24,11 @@
   en: 08dfe53f4ae5056c
   zh: 08dfe53f4ae5056c
 /tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/decompose-goal:
-  en: efde057a20b6c06a
-  zh: e6d49d41c418f91f
+  en: 5b88f49610671d53
+  zh: a1c27a73af14141f
 /tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/decompose-task:
-  en: 18704e81350c5cc6
-  zh: a7cce06294fa43e0
+  en: 8bee6c0adefc0a8a
+  zh: 62892b81168d43b5
 /tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/get-growth-goal:
   en: e3374ca54e98ac7d
   zh: f322ab8ba7ad54ee
@@ -42,14 +42,20 @@
   en: 3f61c9760107b8d2
   zh: 43a7f51f1a88d394
 /tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/suggest-growth-goal:
-  en: 49eb3c141565928d
-  zh: 90aeae9705d72e6d
+  en: 9bd0a4700cdacb0a
+  zh: 22bcefdfd3b54bc8
+/tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/suggest-growth-task:
+  en: 6f76b6a8b26bd21d
+  zh: b6a2dd04a195bc28
 /tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/suggest-habit:
-  en: 27304ed4132e8a83
-  zh: e153378babbc1134
+  en: ae42c39d99b183bf
+  zh: fe0277a5356c3064
+/tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/suggest-repeat-todo:
+  en: 1c3960982a1947bc
+  zh: 3935e9e25e126c4e
 /tool-schema-catalog/deepseek-ai-dsh-true-north-growth-agent/suggest-todo:
-  en: cb3e0c287544aa69
-  zh: 09183c4499025fd9
+  en: 8f13a2dd3dd05252
+  zh: 1a35791eaa66f20c
 /tool-schema-catalog/deepseek-ai-dsh-true-north-inventory-agent:
   en: 3dd64ae1eb20bca2
   zh: 3dd64ae1eb20bca2

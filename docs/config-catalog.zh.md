@@ -4851,7 +4851,7 @@ export interface RelayConfig {
 
 ## `@deepseek-ai/dsh-true-north-growth`
 
-- `source`: [`packages/true-north/true-north-growth/src/index.ts:42`](../packages/true-north/true-north-growth/src/index.ts)
+- `source`: [`packages/true-north/true-north-growth/src/index.ts:43`](../packages/true-north/true-north-growth/src/index.ts)
 
 ```ts config-catalog
 /** Product-owned storage and bounded overdue recovery. */

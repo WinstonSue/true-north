@@ -1,15 +1,13 @@
 /** Published Chinese holiday adjustments supplement the dependency's retained historical years. */
 import dayjs, { type Dayjs } from 'dayjs'
 import { getSupportedYears, isWorkday } from 'chinese-holiday-calendar'
-import { HarnessError } from '@deepseek-ai/dsh-error'
 
 /** A missing annual announcement cannot safely become a weekday approximation. */
-export class CalendarYearUnavailable extends HarnessError {
+export class CalendarYearUnavailable extends RangeError {
   /** @param year - Year whose official workday adjustments are unavailable. */
   constructor(readonly year: number) {
     super(
       `Chinese calendar data for ${year} is unavailable. Update calendar data before scheduling that year.`,
-      'GROWTH_CALENDAR_YEAR_UNSUPPORTED',
     )
   }
 }

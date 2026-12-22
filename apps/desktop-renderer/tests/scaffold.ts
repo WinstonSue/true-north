@@ -1164,6 +1164,7 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string)
       let normalized = value
         .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
         // The checkout path and listener port differ per machine and run.
+        .replaceAll(`Base directory for this skill: ${join(REPO_ROOT, 'packages', 'skill')}`, 'Base directory for this skill: {{sourceRoot}}/packages/skill')
         .replace(/Current DeepSeek Harness implementation checkout: "(?:[^"\\]|\\.)*"\./g, 'Current DeepSeek Harness implementation checkout: "{{sourceRoot}}".')
         .replace(/Current DeepSeek Harness Web GUI URL: "(?:[^"\\]|\\.)*"\./g, 'Current DeepSeek Harness Web GUI URL: "{{webUrl}}".')
       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
@@ -1229,7 +1230,15 @@ async function assertReplaySession(
   const sessionCwd = session.header.cwd
   if (sessionCwd === undefined) throw new Error(`${fixturePath}: replayed session has no cwd`)
   const actual = rawSessionLog(session)
-  if (mode === 'refresh' && writesCurrentSessionFixtures(manifest, mode)) {
+  // Keep retired calls as replay input and compare their current rejection separately.
+  if (manifest.session === undefined && manifest.sessionFormat?.coverage.includes('retired-tools')) {
+    expectedPath = join(fixtureDir, 'writer.expected.jsonl')
+    if (mode === 'refresh') {
+      const prior = existsSync(expectedPath) ? await readFile(expectedPath, 'utf8') : ''
+      await writeFile(expectedPath, stableSessionFixture(session, prior, sessionCwd, harnessHome))
+    }
+    expected = await readFile(expectedPath, 'utf8')
+  } else if (mode === 'refresh' && writesCurrentSessionFixtures(manifest, mode)) {
     expected = stableSessionFixture(session, expected, sessionCwd, harnessHome)
     expectedPath = recordedSessionFixturePath(fixturePath, session.header.version)
     await writeFile(expectedPath, expected)

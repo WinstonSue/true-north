@@ -16,6 +16,7 @@ export const growthCallTimeProjection = {
       case 'tool/call':
         if (
           event.data.name !== 'suggest_todo' &&
+          event.data.name !== 'suggest_repeat_todo' &&
           event.data.name !== 'decompose_goal' &&
           event.data.name !== 'decompose_task'
         )
@@ -33,3 +34,18 @@ export const growthCallTimeProjection = {
     }
   },
 } satisfies ProjectionDefinition<'trueNorthGrowthCalls', GrowthCallTimes>
+
+/** Follow-up authority is confined to the turn consuming the attributed message. */
+export const growthFollowupProjection = {
+  key: 'trueNorthGrowthFollowup',
+  stateVersion: 1,
+  stateSchema: z.array(z.string()),
+  init: (): string[] => [],
+  apply(state, event) {
+    if (event.type === 'turn/end' || event.type === 'session/end-seed' || event.type === 'turn/start')
+      return state.length ? [] : state
+    if (event.type === 'user/message' && event.data.source.kind === 'true-north-followup')
+      return [...state, event.data.source.commandId]
+    return state
+  },
+} satisfies ProjectionDefinition<'trueNorthGrowthFollowup', string[]>
