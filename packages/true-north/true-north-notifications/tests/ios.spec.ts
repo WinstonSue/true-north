@@ -88,5 +88,35 @@ it('serves only the private feed and requires a fresh pairing code plus desktop 
   expect(phone.destination('task')).toBe('')
   await phone.command('unlink')
   expect(phone.deviceId).toBe('')
-  await phone.command('stop')
+  await phone.close()
+  const host = 'My-Mac.local'
+  const tls = await issueLocalCertificate(host)
+  saved = JSON.stringify({ ...JSON.parse(saved), host, tls })
+  const restored = new Phone(() => ctx.credentials, dir, 0, dir, '127.0.0.1')
+  test.onTestFinished(() => restored.close())
+  const status = await restored.command('status')
+  expect(new URL(status.address).hostname).toBe('my-mac.local')
+  expect(status.address).toBe(status.address.toLowerCase())
+  const port = new URL(status.address).port
+  for (const name of ['my-mac.local', host, 'other.local']) {
+    const response = await new Promise<number | undefined>((resolve, reject) => {
+      const req = request(
+        {
+          hostname: '127.0.0.1',
+          port,
+          servername: 'my-mac.local',
+          ca: tls.root,
+          headers: { host: name + ':' + port },
+        },
+        (res) => {
+          res.resume()
+          resolve(res.statusCode)
+        },
+      )
+      req.on('error', reject)
+      req.end()
+    })
+    expect(response).toBe(name === 'other.local' ? 403 : 200)
+  }
+  await restored.command('stop')
 })

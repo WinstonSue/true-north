@@ -25,7 +25,7 @@ Retain business reminders and statements in one inbox. Updates preserve original
 <a id="use-this-package"></a>
 ## Use this package
 
-Local access is opt-in. The desktop serves the private calendar and pairing page on a private IPv4 interface over HTTPS. The credential provider stores per-installation keys and one paired iPhone subscription. New, unmuted inbox entries enqueue eligible deliveries in the same transaction. An interrupted send remains uncertain and is never replayed automatically. Web Push requires Internet access to Apple. Stopping access revokes the calendar link and pairing.
+Local access is opt-in. The desktop serves the private calendar and pairing page on a private IPv4 interface over HTTPS. The advertised hostname is lowercase. Requests must match the configured hostname regardless of case and use the exact port. The credential provider stores per-installation keys and one paired iPhone subscription. New, unmuted inbox entries enqueue eligible deliveries in the same transaction. An interrupted send remains uncertain and is never replayed automatically. Web Push requires Internet access to Apple. Stopping access revokes the calendar link and pairing.
 
 Mount this service with an absolute `databasePath` in the independent product data home. It creates schema generation one only in an empty database and refuses unrelated or unsupported storage. The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-true-north-notifications) owns the accepted text, message-byte and page limits.
 

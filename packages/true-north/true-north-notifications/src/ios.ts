@@ -65,7 +65,7 @@ export class Phone {
     this.ref = credentialRef('TN_PHONE_' + createHash('sha256').update(path).digest('hex'))
   }
   private get origin() {
-    return 'https://' + this.state?.host + ':' + this.port
+    return 'https://' + this.state?.host.toLowerCase() + ':' + this.port
   }
   private async save(state: State) {
     await this.credentials().set(this.ref, JSON.stringify(state))
@@ -245,7 +245,7 @@ export class Phone {
     if (
       !state?.enabled ||
       !local.test(req.socket.remoteAddress ?? '') ||
-      'https://' + req.headers.host !== this.origin
+      'https://' + req.headers.host?.toLowerCase() !== this.origin
     ) {
       res.writeHead(403)
       res.end()
@@ -285,7 +285,7 @@ export class Phone {
     if (
       req.method === 'POST' &&
       req.url === '/pair' &&
-      req.headers.origin === this.origin &&
+      req.headers.origin?.toLowerCase() === this.origin &&
       req.headers['content-type'] === 'application/json'
     ) {
       let body = ''
