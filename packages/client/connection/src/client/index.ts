@@ -105,12 +105,9 @@ export interface ClientTransportHooks {
    */
   resolveAsset?(reference: string): string
   /**
-   * The transport owner declares the page owns the Host outright: the Host
-   * runs inside a worker this page spawned, so no other party can reach it and
-   * the loopback stand-in for "the owner's own machine" is vacuous.
-   * `ctx.connection.isLoopback` then reports the privileged surface reachable
-   * regardless of the page authority. Only a shell that assembles its own
-   * transport can set this; served pages never carry the global at all.
+   * Explicit carrier identity for local-only UI. A worker owning the Host sets true.
+   * A personal device sets false even when a proxy uses a loopback hostname.
+   * Omission uses the document hostname. The Host independently enforces authorization.
    */
   ownsHost?: boolean
   /** Authenticated WebSocket factory; omission uses the browser API and its cookie jar. */
@@ -150,9 +147,8 @@ export interface ConnectionHandle {
   /** Forwarded-event participation selected at installation. */
   readonly interactions: ConnectionInteractions
   /**
-   * Whether the privileged surface is reachable: the page authority is
-   * loopback, the transport declares the page owns the Host
-   * ({@link ClientTransportHooks.ownsHost}), or the context is not a browser.
+   * Whether to offer local controls, using the explicit carrier declaration
+   * ({@link ClientTransportHooks.ownsHost}) before the page hostname.
    */
   readonly isLoopback: boolean
   /** Current Remote event generation and the Host facts carried by its opening frame. */
@@ -271,7 +267,7 @@ export function installConnection(ctx: Context, options: ConnectionInstallOption
   const handle: ConnectionHandle = {
     interactions,
     openWebSocket: path => openConnectionWebSocket(path, transport?.createWebSocket, transport?.streamBaseUrl),
-    isLoopback: transport?.ownsHost === true || pageLocation === undefined || isLoopbackHostname(pageLocation.hostname),
+    isLoopback: transport?.ownsHost ?? (pageLocation === undefined || isLoopbackHostname(pageLocation.hostname)),
     generation: {
       getSnapshot: () => generation,
       subscribe: (listener) => {

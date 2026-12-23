@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+`upgradePeer` 接收其他监听器已验证的 Peer，仅向提供 `admitted` 处理函数并且路径完全匹配的升级路由分派请求。返回 false 时由调用方关闭连接。
+
 把 webserver 组合为面向浏览器宿主的 HTTP 传输，然后让功能插件认领各自的路由。激活即开始监听；注册顺序不影响请求处理，因为具名路由组合起来互不相交。添加 `tls` 即可让同一批路由以 HTTPS 而非明文 HTTP 提供。
 
 ### 最小配置

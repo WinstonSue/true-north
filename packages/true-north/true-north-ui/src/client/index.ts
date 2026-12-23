@@ -45,14 +45,16 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('trueNorth', { en, zh }), 'true-north: dictionaries')
   ctx.inject(['trueNorthNavigation', 'sidebarRight', 'sidebarRightTabs', 'chatLocalLinks'], registerWorkbenchResources)
   const productTitle = ctx.locale.bind('trueNorth')
+  const device = typeof document !== 'undefined' && !!document.querySelector('meta[name="tn-device"]')
   const toolSettings = createSnapshotStore<readonly AgentToolSettingsEntry[]>([])
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
+  if (!device) ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section', id: 'true-north-agent-tools', order: 45,
     label: () => productTitle('settings.agentTools'),
     children: { 'plugins.item': { kind: 'list', scope: 'root' } },
     inject: () => ({ hooks: { items: toolSettings } }),
   }, AgentToolsSettings))
   ctx.inject(['remote.trueNorthBusiness'], (scope) => {
+    if (device) return
     scope.slots.inject('settings.section', () => scope.slots.register({
       name: 'settings.section', id: 'true-north-data-backup', order: 50,
       locale: 'trueNorth',

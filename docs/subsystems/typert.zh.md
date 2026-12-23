@@ -440,8 +440,8 @@ interface TypertGateway {
   /** Carrier adapter shared by WebSocket and in-process transports. */
   readonly wireStream: TypertGatewayWireStream
   /**
-   * Check for an active owner Client event stream, the only kind that can answer forwarded waterfalls.
-   * @returns whether an owner stream is open and has not been cancelled.
+   * Check for an active Client event stream permitted to answer forwarded requests.
+   * @returns whether an answering stream is open and has not been cancelled.
    */
   hasLiveClient(): boolean
   /** @returns detached metadata for all unsettled forwarded events in arrival order. */
@@ -661,8 +661,8 @@ Resolve strict generated definitions or conservative SRC markers against current
 
 ```ts cordis-catalog
 /**
- * Check for an active owner Client event stream, the only kind that can answer forwarded waterfalls.
- * @returns whether an owner stream is open and has not been cancelled.
+ * Check for an active Client event stream permitted to answer forwarded requests.
+ * @returns whether an answering stream is open and has not been cancelled.
  */
 hasLiveClient(): boolean
 

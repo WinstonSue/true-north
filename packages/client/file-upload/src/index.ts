@@ -79,6 +79,7 @@ export class FileUploads extends TypertRemoteService {
     ctx.effect(
       () => ctx.connection.fetch.register({
         path: FILE_UPLOAD_PATH,
+        allowDevice: true,
         methods: ['POST'],
         requestBody: 'streaming',
         fetch: request => handleFileUploadHttp(this, request),

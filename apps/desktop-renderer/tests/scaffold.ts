@@ -417,6 +417,8 @@ export interface LaunchOptions {
    * 127.0.0.1; a non-resolving authority fails before Host trust is exercised.
    */
   remoteAuthority?: string
+  /** Use the real browser entry without the Electron test bridge. */
+  browserEntry?: boolean
   /**
    * Serve the same listener through the private plain-HTTP prefix-stripping
    * proxy in `./prefix-proxy.ts`, which owns the mount, upgrade, and cookie
@@ -825,6 +827,10 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       name: 'desktop-renderer-test-document',
       inject: ['webServer', 'connection'],
       apply(testContext: Context) {
+        if (options.browserEntry) {
+          frontend.apply(testContext, { distIndex: join(dirname(DIST_INDEX), 'browser.html') })
+          return
+        }
         testContext.effect(() => testContext.webServer.tapIndex(html => html.replace('<head>', `<head><script>
 globalThis.__DSH_BOOT_READY__ = Promise.withResolvers();
 globalThis.dshDesktopBoot = {

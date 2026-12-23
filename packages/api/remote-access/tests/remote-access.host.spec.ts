@@ -617,3 +617,17 @@ describe('remoteAccess/follow', () => {
     access.invalidate()
   })
 })
+
+it('applies only the selected global actions to every identity for an explicit Host-wide role', async () => {
+  const { ctx, access } = await setup()
+  const dispose = access.registerPolicy('test-guest', {
+    allResources: true,
+    bindings: () => [{ role: READER, resource: GLOBAL }],
+  })
+  expect(access.decide({ principal: GUEST, action: 'notes/read', resources: [ROOM, ROOM2] })).toEqual({ kind: 'allow' })
+  expect(access.decide({ principal: GUEST, action: 'notes/hidden', resources: [DESK] }).kind).toBe('deny')
+  expect(access.snapshotFor(GUEST)).toMatchObject({ owner: false, grants: [{ allResources: true }] })
+  expect(await call(ctx, GUEST, 'rooms')).toEqual(['r1', 'r2'])
+  dispose()
+  expect(access.decide({ principal: GUEST, action: 'notes/read', resources: [ROOM] }).kind).toBe('deny')
+})

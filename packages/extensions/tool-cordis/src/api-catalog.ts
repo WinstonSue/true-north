@@ -5538,9 +5538,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'hasLiveClient(): boolean',
-        description: 'Check for an active owner Client event stream, the only kind that can answer forwarded waterfalls.',
+        description: 'Check for an active Client event stream permitted to answer forwarded requests.',
         parameters: [],
-        returns: 'whether an owner stream is open and has not been cancelled.',
+        returns: 'whether an answering stream is open and has not been cancelled.',
       },
       {
         signature: 'getPendingRemoteEvents(): readonly PendingRemoteEventInfo[]',
@@ -5706,6 +5706,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read the response an HTTP request for the same URL would receive, as the resource computes it for `peer`, without an HTTP exchange. The request path picks the responder by the HTTP match order — exact, longest prefix, then the fallback — and only a resource answers. This method checks no cookie, Host, or Origin: the caller admits the reader before reading.',
         parameters: [{ name: 'request', description: 'the read; its URL path selects the responder.' }, { name: 'peer', description: 'the Peer the read speaks for, passed to the resource.' }],
         returns: 'the resource\'s response, without a body for HEAD as over HTTP; 405 with `Allow: GET, HEAD` for any other method, checked before matching, where over HTTP a handler route or an unmatched path answers such a method itself; 404 when the path matches a handler route, or reaches the fallback seat while it is unclaimed or holds a handler. A resource that throws rejects the read, where an HTTP request would receive 400.',
+      },
+      {
+        signature: 'upgradePeer(request: IncomingMessage, socket: Duplex, head: Buffer, peer: PeerScope): boolean',
+        description: 'Dispatch an authenticated upgrade only to routes accepting external Peers.',
+        parameters: [{ name: 'request', description: 'request from the admitting carrier.' }, { name: 'socket', description: 'client socket transferred to the registered handler.' }, { name: 'head', description: 'bytes read beyond the request headers.' }, { name: 'peer', description: 'identity authenticated by the carrier.' }],
+        returns: 'whether a handler took ownership of the socket.',
       },
       {
         signature: 'tapIndex(transform: (html: string) => string): () => void',
@@ -7712,7 +7718,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ConnectionFetchRoute',
-    declaration: 'export interface ConnectionFetchRoute {\n    readonly path: string;\n    readonly methods: readonly ConnectionFetchMethod[];\n    readonly requestBody: ConnectionRequestBodyMode;\n    readonly fetch: (request: Request) => Promise<Response>;\n}',
+    declaration: 'export interface ConnectionFetchRoute {\n    readonly allowDevice?: boolean;\n    readonly path: string;\n    readonly methods: readonly ConnectionFetchMethod[];\n    readonly requestBody: ConnectionRequestBodyMode;\n    readonly fetch: (request: Request) => Promise<Response>;\n}',
   },
   {
     name: 'ConnectionIndexRequest',
@@ -10376,11 +10382,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'RemoteAccessGrant',
-    declaration: 'export interface RemoteAccessGrant {\n    readonly resource: RemoteAccessResource;\n    readonly actions: readonly string[];\n}',
+    declaration: 'export interface RemoteAccessGrant {\n    readonly allResources?: boolean;\n    readonly resource: RemoteAccessResource;\n    readonly actions: readonly string[];\n}',
   },
   {
     name: 'RemoteAccessPolicy',
-    declaration: 'export interface RemoteAccessPolicy<P extends Principal> {\n    bindings(principal: P): readonly RemoteAccessBinding[];\n    explain?(request: RemoteAccessRequest<P>): string | undefined;\n}',
+    declaration: 'export interface RemoteAccessPolicy<P extends Principal> {\n    readonly allResources?: boolean;\n    bindings(principal: P): readonly RemoteAccessBinding[];\n    explain?(request: RemoteAccessRequest<P>): string | undefined;\n}',
   },
   {
     name: 'RemoteAccessRequest',
@@ -12688,7 +12694,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WebUpgradeRoute',
-    declaration: 'export interface WebUpgradeRoute {\n    path: string;\n    handler: (req: IncomingMessage, socket: Duplex, head: Buffer) => void | Promise<void>;\n}',
+    declaration: 'export interface WebUpgradeRoute {\n    path: string;\n    handler: (req: IncomingMessage, socket: Duplex, head: Buffer) => void | Promise<void>;\n    admitted?: (req: IncomingMessage, socket: Duplex, head: Buffer, peer: PeerScope) => void;\n}',
   },
   {
     name: 'WeeklyInput',

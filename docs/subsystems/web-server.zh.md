@@ -242,6 +242,16 @@ registerFallback(fallback: WebRoute['handler'] | Pick<WebResourceRoute, 'resourc
 async readResource(request: Request, peer: PeerScope): Promise<Response>
 
 /**
+ * Dispatch an authenticated upgrade only to routes accepting external Peers.
+ * @param request - request from the admitting carrier.
+ * @param socket - client socket transferred to the registered handler.
+ * @param head - bytes read beyond the request headers.
+ * @param peer - identity authenticated by the carrier.
+ * @returns whether a handler took ownership of the socket.
+ */
+upgradePeer(request: IncomingMessage, socket: Duplex, head: Buffer, peer: PeerScope): boolean
+
+/**
  * Register a raw-HTML index transform, the escape hatch for markup no
  * {@link IndexInjection} row expresses: {@link renderIndex} applies taps in
  * registration order after rendering the structured rows.

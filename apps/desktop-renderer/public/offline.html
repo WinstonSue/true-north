@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>True North</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center }
+      main { max-width: 30rem; padding: 2rem; text-align: center }
+      h1 { font-size: 1.4rem; font-weight: 500 }
+      a { color: inherit }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>True North</h1>
+      <p role="status">Host unavailable. Open True North on the host and check your network. Changes require a connection.</p>
+      <a href="/">Retry</a>
+    </main>
+    <script>
+      if (navigator.language.startsWith('zh')) {
+        document.documentElement.lang = 'zh'
+        document.querySelector('p').textContent = '无法连接主设备。请确认主设备上的知止正在运行，并检查网络。连接恢复后才能修改数据。'
+        document.querySelector('a').textContent = '重试'
+      }
+      document.querySelector('a').onclick = event => {
+        event.preventDefault()
+        location.reload()
+      }
+    </script>
+  </body>
+</html>

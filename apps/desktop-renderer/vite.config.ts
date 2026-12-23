@@ -135,6 +135,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: src('./index.html'),
+        browser: src('./browser.html'),
+        pair: src('./pair.html'),
       },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',

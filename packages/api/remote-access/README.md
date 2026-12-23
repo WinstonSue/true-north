@@ -24,6 +24,8 @@ Decides which Remote methods a non-owner Peer may call and which forwarded event
 <a id="host-service"></a>
 ## Host service: `RemoteAccessService` (ctx key: `remoteAccess`)
 
+An explicit `allResources: true` policy extends its global actions to every identity on that Host, including future sessions. The global grant carries this flag to the Client. Ordinary policies still require matching identities.
+
 Every composition that mounts [API Gateway](../gateway/README.md) mounts this service: the Gateway injects `remoteAccess` and does not start without it. [`bundle/base`](../../bundle/base/cordis.patch.yml) loads it beside `typert-gateway`. The owner (`{ kind: 'owner' }`) is never checked; every method below concerns non-owner principals.
 
 The released `share-viewer` principal remains declared in this package’s types for historical Session attribution, including its identity triple and optional display name. Keeping the value does not install LiveShare or register an access policy; an unregistered non-owner kind remains denied.

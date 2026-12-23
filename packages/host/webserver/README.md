@@ -25,6 +25,8 @@ Browsers reach the web GUI over HTTP through `dsh-host-webserver`: a `node:http`
 <a id="use-this-package"></a>
 ## Use this package
 
+`upgradePeer` accepts a Peer verified by another listener. It dispatches only to an exact upgrade route with an `admitted` handler and returns false when the caller must close the socket.
+
 Compose the webserver as the HTTP transport of a browser-facing host, then let the feature plugins claim their routes. Activation listens immediately; registration order carries no request-facing semantics because named routes compose to be disjoint. Add `tls` to carry those same routes over HTTPS instead of plain HTTP.
 
 ### Minimal configuration

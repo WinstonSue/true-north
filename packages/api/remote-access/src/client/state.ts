@@ -16,6 +16,7 @@ type AccessSnapshot =
   | { readonly kind: 'owner' }
   | {
     readonly kind: 'granted'
+    readonly allResources: boolean
     readonly global: ReadonlySet<string>
     readonly resources: ReadonlyMap<string, KindGrants>
   }
@@ -48,6 +49,7 @@ export function parseInjectedBaseline(value: unknown): Baseline | undefined {
 
 function isGrant(value: unknown): value is RemoteAccessGrant {
   if (!isRecord(value) || !isResource(value['resource'])) return false
+  if (value['allResources'] !== undefined && typeof value['allResources'] !== 'boolean') return false
   const actions = value['actions']
   return Array.isArray(actions) && actions.every(action => typeof action === 'string')
 }
@@ -105,11 +107,13 @@ export class ClientAccessState {
       this.publish(OWNER_SNAPSHOT)
       return
     }
+    let allResources = false
     let global: ReadonlySet<string> = new Set()
     const resources = new Map<string, Map<string, ReadonlySet<string>>>()
     // The baseline is unpublished, so its maps are filled in place.
-    for (const { resource, actions } of frame.grants) {
+    for (const { resource, actions, allResources: wide } of frame.grants) {
       if (resource.kind === 'global') {
+        allResources = wide === true
         global = new Set(actions)
         continue
       }
@@ -120,7 +124,7 @@ export class ClientAccessState {
       }
       grants.set(resource.id, new Set(actions))
     }
-    this.publish({ kind: 'granted', global, resources })
+    this.publish({ kind: 'granted', allResources, global, resources })
   }
 
   /**
@@ -182,6 +186,7 @@ function answer(snapshot: AccessSnapshot, kind: string, id: string, action: stri
     case 'owner':
       return true
     case 'granted': {
+      if (snapshot.allResources && snapshot.global.has(action)) return true
       const allowed = kind === GLOBAL_KEY ? snapshot.global : snapshot.resources.get(kind)?.get(id)
       return allowed?.has(action) ?? false
     }
@@ -193,7 +198,7 @@ function answer(snapshot: AccessSnapshot, kind: string, id: string, action: stri
 
 function withGrant(snapshot: GrantedSnapshot, grant: RemoteAccessGrant, remove = false): GrantedSnapshot {
   const resource = grant.resource
-  if (resource.kind === 'global') return { ...snapshot, global: new Set(grant.actions) }
+  if (resource.kind === 'global') return { ...snapshot, allResources: grant.allResources === true, global: new Set(grant.actions) }
   const resources = new Map(snapshot.resources)
   const grants = new Map(resources.get(resource.kind))
   if (remove) grants.delete(resource.id)

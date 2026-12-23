@@ -3,7 +3,7 @@
  * the composed filesystem provider. Paths and MIME types do not restrict access;
  * the connection service authenticates requests before this handler. A request
  * without the current `v` version is redirected, uncached, to the versioned URL,
- * whose response is cacheable indefinitely.
+ * whose response is immutable for local owners. Device responses are never cached.
  * @module @deepseek-ai/dsh-api-session-controller/media-references
  */
 
@@ -76,6 +76,7 @@ export const SessionMediaReferences = {
     const maxBytes = ctx.attachments.imageLimits.maxImageBytes
     ctx.effect(() => ctx.connection.fetch.register({
       path: '/api/file',
+      allowDevice: true,
       methods: ['GET', 'HEAD'],
       requestBody: 'buffered',
       fetch: request => serveFile(request, ctx.fs, maxBytes),

@@ -86,6 +86,10 @@ export class PresentedOpenController {
    */
   async loadHost(): Promise<void> {
     if (this.lifetime.signal.aborted) return
+    if (typeof document !== 'undefined' && document.querySelector('meta[name="tn-device"]')) {
+      this.host.set({ name: location.host, available: false, fileManager: null })
+      return
+    }
     if (this.loading !== undefined) return this.loading
     this.host.set(null)
     const task = this.readHost(AbortSignal.any([this.lifetime.signal, this.metadata.signal]))

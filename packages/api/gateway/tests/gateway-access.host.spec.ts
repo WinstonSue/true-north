@@ -1,4 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { RemoteDeviceId } from '@deepseek-ai/dsh-client-connection'
 import { Context, symbols } from '@deepseek-ai/cordis'
 import { apply as applyConnection, inject as connectionInject } from '@deepseek-ai/dsh-client-connection'
 import RemoteAccessService, {
@@ -1018,4 +1020,49 @@ describe('resource resolution', () => {
     expect(eventResources({ 'test-shelf': () => [] }, ['r1'])).toBeUndefined()
     expect(eventResources({ 'test-shelf': () => 7 }, ['r1'])).toBeUndefined()
   })
+})
+
+it('settles a granted approval once when a device and the owner both reply', async () => {
+  const { ctx } = await setup({ connection: true })
+  const push = eventSource(ctx)
+  const peer = ctx.connection.createPeer({ principal: { kind: 'remote-device', deviceId: brandString<RemoteDeviceId>('device') } })
+  ctx.remoteAccess.registerPolicy('remote-device', {
+    bindings: () => [{ resource: GLOBAL, role: {
+      resource: 'global', name: 'approval', actions: ['$events/result', 'event:approval/request'],
+    } }],
+  })
+  const controller = new AbortController()
+  const readers = await Promise.all([peer, ctx.connection.browserPeer].map(async (caller) => {
+    const stream = (await ctx.typertGateway.wireStream.open(
+      '$events', { args: {} }, (async function* () {})(), caller, controller.signal,
+    ))[Symbol.asyncIterator]()
+    const ready = await stream.next()
+    const clientId: unknown = Reflect.get(ready.value as object, 'clientId')
+    return { caller, stream, clientId }
+  }))
+  const settled = vi.fn()
+  const subject = {}
+  push({ event: 'fixture/notice', args: ['owner only'] })
+  push({
+    event: 'approval/request', request: { agent: subject },
+    context: { value: ctx.extend({}), subject, agentId: 'agent-1' }, resolve: settled, reject: settled,
+  })
+  const replies = await Promise.all(readers.map(async ({ caller, stream, clientId }) => {
+    if (caller === ctx.connection.browserPeer) expect((await stream.next()).value).toMatchObject({ event: 'fixture/notice' })
+    const frame = await stream.next()
+    expect(frame.value).toMatchObject({ event: 'approval/request' })
+    const eventId: unknown = Reflect.get(frame.value as object, 'eventId')
+    return () => ctx.connection.createSharedFetchHandler('/api').fetch(new Request('http://host/api/$events/result', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        type: 'client-request', rpcId: 'rpc-approval', method: '$events/result',
+        payload: { args: { clientId, eventId, outcome: { kind: 'result', value: caller === peer } } },
+      }),
+    }), caller)
+  }))
+  for (const reply of replies) expect(await (await reply()).json()).toMatchObject({ result: { ok: true } })
+  expect(settled).toHaveBeenCalledTimes(1)
+  expect(settled).toHaveBeenCalledWith({ kind: 'result', value: true })
+  controller.abort()
+  for (const { stream } of readers) await stream.return?.()
 })

@@ -1,8 +1,8 @@
 /** The original mind engine retains domain records through view controls and theme changes. */
+import { businessBrowser, businessUrl } from './device-listener.ts'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-true-north-growth'
@@ -29,12 +29,12 @@ it('keeps goal records through native folding, dark theme and a constrained canv
   if (!parent) throw new Error('The seeded root goal is unavailable')
   const child = await scaffold.ctx.trueNorthGrowth.execute({ kind: 'createGoal', input: { name: CHILD_TITLE, type: 'result', parentId: parent.id } }, brandString<GrowthCommandId>('mind-child'))
   if (child.status !== 'applied') throw new Error(JSON.stringify(child))
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser), tripwire = watchConsole(page)
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Growth')
   const growth = page.getByRole('region', { name: 'Growth', exact: true })
@@ -126,11 +126,11 @@ it('acts on a selected task hierarchy from the calendar and marks the exact habi
   })
   const cycle = (await growth.snapshot()).habits.find(row => row.id === habit)?.cycleTodoId
   if (!cycle) throw new Error('The fixture habit has no current occurrence')
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Growth')
   const plugin = page.getByRole('region', { name: 'Growth', exact: true })

@@ -42,3 +42,23 @@
   justify-content: space-between;
   font-size: 14px;
 }
+.remote {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.remote label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.remote input,
+.remote select {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-card-fill);
+  color: inherit;
+  font: inherit;
+}

@@ -362,6 +362,15 @@
     - id: true-north-sqlite-lock
       name: '@deepseek-ai/dsh-true-north-app/sqlite-lock'
 
+    - id: true-north-remote-access
+      name: '@deepseek-ai/dsh-true-north-app/remote-access'
+      config:
+        port: 8743
+        invitationMs: 300000
+        sessionMs: 2592000000
+        maxRequestBodyBytes: 314572800
+        refreshMs: 30000
+
     - id: true-north-maintenance
       name: '@deepseek-ai/dsh-true-north-app/maintenance'
       config:

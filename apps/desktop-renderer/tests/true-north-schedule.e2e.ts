@@ -1,8 +1,8 @@
 /** The personal distribution keeps Schedule global and preserves task edits across business navigation. */
+import { businessBrowser, businessUrl } from './device-listener.ts'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
 import { newEnglishPage, REPO_ROOT } from './support.ts'
@@ -17,10 +17,10 @@ it('creates and pauses a global automation task while retaining its unsaved inst
     agentPresets: { default: 'personal' },
   })
   onTestFinished(() => scaffold.close())
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser), tripwire = watchConsole(page)
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   const navigation = page.getByRole('navigation', { name: 'Global panels' })
   const launcher = page.getByRole('button', { name: 'Automation', exact: true })
   await launcher.click()

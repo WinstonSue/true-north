@@ -156,8 +156,8 @@ export interface TypertGateway {
   readonly wireStream: TypertGatewayWireStream
 
   /**
-   * Check for an active owner Client event stream, the only kind that can answer forwarded waterfalls.
-   * @returns whether an owner stream is open and has not been cancelled.
+   * Check for an active Client event stream permitted to answer forwarded requests.
+   * @returns whether an answering stream is open and has not been cancelled.
    */
   hasLiveClient(): boolean
 

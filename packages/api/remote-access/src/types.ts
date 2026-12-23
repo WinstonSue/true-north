@@ -111,6 +111,8 @@ export interface RemoteAccessRequest<P extends Principal> {
  * synchronously from state the business package holds in memory.
  */
 export interface RemoteAccessPolicy<P extends Principal> {
+  /** Apply global roles to every resource identity on this Host, including future sessions. */
+  readonly allResources?: boolean
   /**
    * List the principal's bindings. Called once per `decide()`, once per
    * `allows()`, and once per snapshot computation; never cached.
@@ -147,6 +149,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 
 /** The endpoint actions one principal may call on one resource. */
 export interface RemoteAccessGrant {
+  /** A global grant explicitly covering every resource identity. */
+  readonly allResources?: boolean
   readonly resource: RemoteAccessResource
   /**
    * Endpoint actions allowed on this resource without call arguments, sorted;

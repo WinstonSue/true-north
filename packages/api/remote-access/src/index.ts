@@ -198,7 +198,6 @@ export class RemoteAccessService extends TypertRemoteService {
    */
   decide(request: RemoteAccessRequest<Principal>): RemoteAccessDecision {
     const { principal, action } = request
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- other packages merge non-owner kinds into PrincipalMap.
     if (principal.kind === 'owner' || action === FOLLOW_ACTION) return ALLOW
     const entry = this.policies.get(principal.kind)
     if (entry === undefined) return NO_ALLOW
@@ -251,7 +250,6 @@ export class RemoteAccessService extends TypertRemoteService {
    * @returns the owner baseline for the owner; otherwise the principal's current grants.
    */
   snapshotFor(principal: Principal): RemoteAccessBaseline {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- other packages merge non-owner kinds into PrincipalMap.
     if (principal.kind === 'owner') return OWNER_BASELINE
     return { type: 'baseline', owner: false, grants: this.grantsFor(principal) }
   }
@@ -287,7 +285,7 @@ export class RemoteAccessService extends TypertRemoteService {
         sent = next
         for (const grant of next) {
           const before = previous.find(other => sameResource(other.resource, grant.resource))
-          if (before === undefined || !sameActions(before.actions, grant.actions)) yield { type: 'upsert', grant }
+          if (before === undefined || before.allResources !== grant.allResources || !sameActions(before.actions, grant.actions)) yield { type: 'upsert', grant }
         }
         for (const grant of previous) {
           if (!next.some(other => sameResource(other.resource, grant.resource))) yield { type: 'remove', resource: grant.resource }
@@ -319,11 +317,13 @@ export class RemoteAccessService extends TypertRemoteService {
   ): Evaluation {
     let refusal: Refusal | undefined
     for (const binding of bindings) {
-      if (!sameResource(binding.resource, resource) || !binding.role.actions.includes(action)) continue
+      const hostWide = entry.policy.allResources === true && isGlobal(binding.resource)
+      if (!hostWide && !sameResource(binding.resource, resource)) continue
+      if (!binding.role.actions.includes(action)) continue
       if (binding.condition === undefined) return ALLOWED
       let decision: RemoteAccessDecision
       try {
-        decision = binding.condition(args === undefined ? { action, resource } : { action, resource, args })
+        decision = binding.condition({ action, resource: binding.resource, ...args === undefined ? {} : { args } })
       } catch (error) {
         this.report(entry, `evaluate a condition for ${action}`, error)
         return FAILED
@@ -370,7 +370,10 @@ export class RemoteAccessService extends TypertRemoteService {
         }
       }
       const actions = [...candidates].filter(action => this.evaluate(entry, bindings, action, resource, undefined).kind === 'allow').sort()
-      if (actions.length > 0) grants.push(Object.freeze({ resource, actions: Object.freeze(actions) }))
+      if (actions.length > 0) grants.push(Object.freeze({
+        resource, actions: Object.freeze(actions),
+        ...entry.policy.allResources && isGlobal(resource) ? { allResources: true } : {},
+      }))
     }
     return grants
   }
@@ -399,6 +402,10 @@ function canonicalJson(value: unknown): string {
     return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(',')}}`
   }
   return JSON.stringify(value)
+}
+
+function isGlobal(resource: { kind: string }): boolean {
+  return resource.kind === 'global'
 }
 
 /** Resources are equal when their kinds and ids are; `global` carries no id. */

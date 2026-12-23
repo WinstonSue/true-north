@@ -24,6 +24,8 @@ kind: "package-reference"
 <a id="host-service"></a>
 ## Host 服务：`RemoteAccessService`（ctx key：`remoteAccess`）
 
+显式设置 `allResources: true` 的策略将全局操作权限扩展到该 Host 的全部资源，包括未来创建的会话。客户端从全局授权中读取此标志。普通策略仍要求资源标识匹配。
+
 挂载 [API Gateway](../gateway/README.zh.md) 的组合都要挂载本服务：Gateway 注入 `remoteAccess`，没有它就不启动。[`bundle/base`](../../bundle/base/cordis.patch.yml) 紧随 `typert-gateway` 装配它。owner（`{ kind: 'owner' }`）从不受检查；下列成员都只针对非 owner principal。
 
 已发行的 `share-viewer` principal 继续在本包类型中声明，供历史会话归属使用，包括身份三元组和可选显示名。保留该值不会安装 LiveShare 或注册访问策略；未注册的非 owner 种类仍被拒绝。

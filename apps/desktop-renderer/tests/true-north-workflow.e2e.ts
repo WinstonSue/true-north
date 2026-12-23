@@ -1,8 +1,8 @@
 /** Real business graph authoring, reviewed native ledger execution and inverse actions. */
+import { businessBrowser, businessUrl } from './device-listener.ts'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-true-north-workflow'
@@ -47,13 +47,13 @@ it('authors and publishes a paired workflow, reviews currency, executes once and
     brandString<ExpenseCommandId>('workflow-source'),
   )
   if (source.status !== 'applied' || !source.output.id) throw new Error(JSON.stringify(source))
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser),
     tripwire = watchConsole(page)
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Workflows')
   const workflow = page.getByRole('region', { name: 'Workflows', exact: true })
@@ -451,14 +451,14 @@ it('repairs an unavailable action draft and removes unsupported semantics before
     },
   })
   if (draft.status !== 'updated') throw new Error(JSON.stringify(draft))
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 1680, height: 1000 },
       locale: 'en-US', timezoneId: 'Asia/Shanghai', hasTouch: true }),
     tripwire = watchConsole(page)
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Workflows')
   const workflow = page.getByRole('region', { name: 'Workflows', exact: true })
@@ -556,12 +556,12 @@ it('adds a native connection, moves a node and drops a catalog event without exe
     agentPresets: { default: 'personal' },
   })
   onTestFinished(() => scaffold.close())
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser), tripwire = watchConsole(page)
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   await openTrueNorthPlugin(page, 'Workflows')
   const workflow = page.getByRole('region', { name: 'Workflows', exact: true })

@@ -97,6 +97,7 @@ export async function bridge(
   const response = await apiHandler.fetch(request, peer)
   const requestUnread = bodyMode === 'streaming' && !req.readableEnded
   const responseHeaders = Object.fromEntries(response.headers.entries())
+  if (peer.principal.kind === 'remote-device') responseHeaders['cache-control'] = 'private, no-store'
   res.writeHead(response.status, requestUnread ? { ...responseHeaders, connection: 'close' } : responseHeaders)
   if (response.body === null) {
     res.end()

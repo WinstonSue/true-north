@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-22-remote-device.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-22-remote-device.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-22-remote-device:
+  en: 98afcc50dd36b51e
+  zh: b23dd4f1774e2af1
+/2026-12-22-remote-device/summary:
+  en: e9770fdedb2e082a
+  zh: 9206ece84e28b969
+/2026-12-22-remote-device/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-22-remote-device/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-22-remote-device/compatibility:
+  en: 38540626c4921194
+  zh: 7d50f257379fb98c
+/2026-12-22-remote-device/verification:
+  en: b8f4f63128152c18
+  zh: a0d1023a4b19d7d8
+/2026-12-22-remote-device/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

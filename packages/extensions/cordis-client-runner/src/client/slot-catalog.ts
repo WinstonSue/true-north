@@ -4092,6 +4092,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-settings-general GeneralSection id \'general\'',
       'client-ui-settings-models ModelsSection id \'models\'',
       'client-ui-settings-plugins PluginsSettingsSection id \'plugins\'',
+      'true-north-notifications-ui RemoteSettings id \'true-north-remote\'',
       'true-north-notifications-ui PhoneSettings id \'true-north-phone\'',
       'true-north-ui AgentToolsSettings id \'true-north-agent-tools\'',
       'true-north-ui DataBackupSettings id \'true-north-data-backup\'',

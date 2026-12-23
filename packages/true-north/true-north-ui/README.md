@@ -25,6 +25,8 @@ Open built-in personal-affairs pages from one plugin directory inside the native
 <a id="use-this-package"></a>
 ## Use this package
 
+Only the host shows agent tool settings, data backup and maintenance controls. Enrolled browsers use the same business navigation.
+
 Record tabs use the palette of the selected resource’s domain, including actions contributed by plugins.
 
 The application bundle mounts this browser plugin beside the account service. Select All beside Favorites, then choose Accounts. Select a login URL to open it in a new Workbench Browser tab. Recovery hints are fetched only for a display or edit action, then cleared when the dialog closes.

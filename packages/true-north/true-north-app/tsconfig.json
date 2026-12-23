@@ -16,6 +16,18 @@
     },
     {
       "path": "../true-north-business"
+    },
+    {
+      "path": "../../client/connection/tsconfig.host.json"
+    },
+    {
+      "path": "../../bundle/desktop-app"
+    },
+    {
+      "path": "../../credentials/credentials"
+    },
+    {
+      "path": "../true-north-notifications"
     }
   ]
 }

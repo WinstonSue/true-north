@@ -41,6 +41,10 @@ export type {
 export type { PeerId, PeerScope, Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 export { RpcId, transportError } from './rpc.ts'
 export { Peer } from './peer.ts'
+export { DeviceAuth, type RemoteDevice, type RemoteDeviceId } from './device-auth.ts'
+export { DeviceHttp } from './device-http.ts'
+export { bridge as serveAuthenticatedApi } from './http-bridge.ts'
+export { DeviceSessions } from './device-sessions.ts'
 export type { PeerOptions } from './peer.ts'
 export { CONNECT_PATH, type ConnectionInteractions } from './connect-protocol.ts'
 export {

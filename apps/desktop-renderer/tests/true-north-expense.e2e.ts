@@ -1,4 +1,5 @@
 /** Native ledger composition: proposal authority, reviewed bill imports and budget totals. */
+import { businessBrowser, businessUrl } from './device-listener.ts'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -16,7 +17,6 @@ import type {
   WorkflowCompositionId,
 } from '@deepseek-ai/dsh-true-north-workflow/types'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
-import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import {
   captureStableAria,
@@ -122,13 +122,13 @@ it('preselects CNY for confirmation, imports reviewed rows once and keeps budget
   const adapter = new ExpenseAdapter()
   scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter(['expense-review-test'], adapter))
   await scaffold.ctx.agentDefaultModel.saveSelection({ provider: 'expense-review-test', model: 'expense-review' })
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   const settled = scaffold.whenTurnSettled()
   await page
@@ -589,13 +589,13 @@ it('creates and reconciles a cash balance independently of spending', async () =
     agentPresets: { default: 'personal' },
   })
   onTestFinished(() => scaffold.close())
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   page.setDefaultTimeout(10000)
   await openTrueNorthPlugin(page, 'Assets')
@@ -758,10 +758,10 @@ it('distinguishes spending and income across account activity, transactions and 
     }, brandString<ExpenseCommandId>(type))
     expect(result.status).toBe('applied')
   }
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser)
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor()
   await openTrueNorthPlugin(page, 'Assets')
   const ledger = page.getByRole('region', { name: 'Assets', exact: true })

@@ -1,4 +1,5 @@
 /** Keyless composer selection, user-message replay, and current-record navigation. */
+import { businessBrowser, businessUrl } from './device-listener.ts'
 import { join } from 'node:path'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk } from '@deepseek-ai/dsh-llm'
@@ -7,7 +8,6 @@ import type {} from '@deepseek-ai/dsh-true-north-growth'
 import type { GrowthCommandId } from '@deepseek-ai/dsh-true-north-growth/types'
 import type {} from '@deepseek-ai/dsh-true-north-travel'
 import type { TravelCommandId } from '@deepseek-ai/dsh-true-north-travel/types'
-import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
 import { newEnglishPage, REPO_ROOT } from './support.ts'
@@ -70,11 +70,11 @@ it('keeps the selected record identity in the draft and persisted user message',
     },
   }, brandString<TravelCommandId>('reference-pool-trip'))
   expect(trip.status).toBe('applied')
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
   const composer = page.locator('[data-composer-input]').first()
   await composer.pressSequentially('@Matchpool')

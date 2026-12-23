@@ -1,8 +1,8 @@
 /** Published time-trigger workflows use real task admission, confirmations and native business receipts. */
+import { businessBrowser, businessUrl } from './device-listener.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import type {} from '@deepseek-ai/dsh-true-north-workflow'
 import type {} from '@deepseek-ai/dsh-true-north-growth'
@@ -20,13 +20,13 @@ it('publishes a time trigger, schedules a fixed version and retains reviewed exe
     agentPresets: { default: 'personal' },
   })
   onTestFinished(() => scaffold.close())
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser), tripwire = watchConsole(page)
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
   try {
-    await page.goto(scaffold.authenticatedUrl)
+    await page.goto(await businessUrl(scaffold))
     const automation = page.getByRole('button', { name: 'Automation', exact: true })
     await openTrueNorthPlugin(page, 'Workflows')
     const workflow = page.getByRole('region', { name: 'Workflows', exact: true })
@@ -155,7 +155,7 @@ it('publishes a time trigger, schedules a fixed version and retains reviewed exe
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     if (artifacts) await page.screenshot({ path: join(artifacts, 'automation-dark-390.png'), animations: 'disabled' })
     const chinese = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 960 }, colorScheme: 'dark' })
-    await chinese.goto(scaffold.authenticatedUrl)
+    await chinese.goto(await businessUrl(scaffold))
     await chinese.getByRole('button', { name: '自动化', exact: true }).click()
     await chinese.getByRole('region', { name: '定时任务', exact: true }).waitFor()
     await chinese.getByRole('button', { name: '收起侧边栏', exact: true }).click()

@@ -79,6 +79,8 @@ export interface WebUpgradeRoute {
   path: string
   /** Owns protocol negotiation and the upgraded socket after dispatch. */
   handler: (req: IncomingMessage, socket: Duplex, head: Buffer) => void | Promise<void>
+  /** Optional entry for a separate carrier that already authenticated its Peer. */
+  admitted?: (req: IncomingMessage, socket: Duplex, head: Buffer, peer: PeerScope) => void
 }
 
 /**
@@ -507,6 +509,21 @@ export class WebServer extends Service {
     if (request.method === 'GET') return response
     await response.body?.cancel()
     return new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers })
+  }
+
+  /**
+   * Dispatch an authenticated upgrade only to routes accepting external Peers.
+   * @param request - request from the admitting carrier.
+   * @param socket - client socket transferred to the registered handler.
+   * @param head - bytes read beyond the request headers.
+   * @param peer - identity authenticated by the carrier.
+   * @returns whether a handler took ownership of the socket.
+   */
+  upgradePeer(request: IncomingMessage, socket: Duplex, head: Buffer, peer: PeerScope): boolean {
+    const accept = this.upgrades.get(request.url ?? '')?.admitted
+    if (!accept || peer.signal.aborted || socket.destroyed) return false
+    accept(request, socket, head, peer)
+    return true
   }
 
   /**

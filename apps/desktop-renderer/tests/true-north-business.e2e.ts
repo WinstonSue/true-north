@@ -11,7 +11,8 @@ import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { expandTurnProcesses, newEnglishPage, REPO_ROOT } from './support.ts'
+import { startDeviceListener } from './device-listener.ts'
+import { expandTurnProcesses, REPO_ROOT } from './support.ts'
 
 const NAME = 'Replacement water-filter cartridge for the household kitchen purifier'
 const EXPECTED = fileURLToPath(new URL('./expected/true-north-business', import.meta.url))
@@ -64,6 +65,7 @@ class InventoryAdapter extends LlmAdapter {
 
 it('reviews independent suggestions and applies only the edited, confirmed item across reload', async () => {
   const scaffold = await launchWebScaffold({
+    browserEntry: true,
     firstUse: true,
     extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
     extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
@@ -74,15 +76,29 @@ it('reviews independent suggestions and applies only the edited, confirmed item 
   await scaffold.ctx.agentDefaultModel.saveSelection({ provider: 'inventory-review-test', model: 'inventory-review' })
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
-  const page = await newEnglishPage(browser)
+  const { auth, origin } = await startDeviceListener(scaffold.ctx)
+  const page = await browser.newPage({
+    viewport: { width: 1680, height: 1000 }, locale: 'en-US', timezoneId: 'Asia/Shanghai', ignoreHTTPSErrors: true,
+  })
   const tripwire = watchConsole(page)
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(auth.invite(origin).url)
   await page.locator('[data-composer-input][contenteditable=true]').first().waitFor({ timeout: 10000 })
+  const callers: object[] = []
+  scaffold.ctx.on('session/event', (_session, event) => {
+    if (event.type === 'user/message' && event.data.source.kind === 'user' && 'principal' in event.data.source && event.data.source.principal)
+      callers.push(event.data.source.principal)
+  })
   const settled = scaffold.whenTurnSettled()
   const composer = page.locator('[data-composer-input]').first()
   await composer.fill('Suggest the kitchen filter cartridges and drinking water for review.')
   await composer.press('Enter')
-  await settled
+  const sessionId = await settled
+  const [device] = await auth.devices()
+  expect(callers).toEqual([{ kind: 'remote-device', deviceId: device?.id }])
+  const upload = await page.request.post(origin + '/api/session/uploadFileBinary?' + new URLSearchParams({
+    sessionId, name: 'device.txt',
+  }).toString(), { headers: { origin, 'content-type': 'application/octet-stream' }, data: Buffer.from('personal device') })
+  expect(await upload.json()).toMatchObject({ ok: true })
   const first = page.locator('[data-business-proposal="inventory-suggestion-1"]')
   await first.waitFor()
   expect(await page.locator('[data-business-proposal]').count()).toBe(2)

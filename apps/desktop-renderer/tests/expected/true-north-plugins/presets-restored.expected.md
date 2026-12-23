@@ -6,6 +6,8 @@
     - button "Agent presets"
     - button "Agent tools"
     - button "Data and backup"
+    - button "Calendar and notifications"
+    - button "Remote access"
   - button "Open configuration file"
   - button "Close"
   - heading "Agent presets" [level=2]

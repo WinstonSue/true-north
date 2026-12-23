@@ -514,3 +514,17 @@ describe('whenAllowed', () => {
     await root.fiber.dispose()
   })
 })
+
+it('clears Host-wide resource permissions when a global role becomes limited or disappears', () => {
+  const grant = { resource: { kind: 'global' }, allResources: true, actions: ['session/list'] } as const
+  const state = new ClientAccessState({ type: 'baseline', owner: false, grants: [grant] })
+  const canList = state.resource('test-shelf', 'future', 'session/list')
+  expect(canList.getSnapshot()).toBe(true)
+  expect(state.resource('test-shelf', 'future', 'session/delete').getSnapshot()).toBe(false)
+  state.update({ type: 'upsert', grant: { ...grant, allResources: false } })
+  expect(canList.getSnapshot()).toBe(false)
+  state.update({ type: 'upsert', grant })
+  expect(canList.getSnapshot()).toBe(true)
+  state.update({ type: 'remove', resource: grant.resource })
+  expect(canList.getSnapshot()).toBe(false)
+})

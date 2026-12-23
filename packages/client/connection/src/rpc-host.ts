@@ -48,6 +48,7 @@ interface ConnectionRpcInterceptor {
 }
 
 interface RegisteredFetchRoute {
+  readonly allowDevice: boolean
   readonly methods: ReadonlySet<string>
   readonly requestBody: ConnectionFetchRoute['requestBody']
   readonly fetch: ConnectionFetchRoute['fetch']
@@ -216,9 +217,9 @@ export class HostConnectionService extends Service implements HostConnectionHand
         const pathname = new URL(request.url).pathname
         const route = this.fetchRoutes.get(pathname)
         if (route?.methods.has(request.method) === true) {
-          // Exact routes bypass Gateway access checks, so only the owner reaches them.
-          // oxlint-disable-next-line typescript/no-unnecessary-condition -- other packages merge non-owner kinds into PrincipalMap.
-          if (peer.principal.kind !== 'owner') return Promise.resolve(new Response('forbidden', { status: 403 }))
+          const kind: string = peer.principal.kind
+          if (kind !== 'owner' && !(route.allowDevice && kind === 'remote-device'))
+            return Promise.resolve(new Response('forbidden', { status: 403 }))
           return route.fetch(request)
         }
         const endpoint = endpointFromPath(channel, pathname)
@@ -237,6 +238,7 @@ export class HostConnectionService extends Service implements HostConnectionHand
   ): () => Promise<void> {
     assertFetchRoute(route)
     const registered: RegisteredFetchRoute = {
+      allowDevice: route.allowDevice === true,
       methods: new Set(route.methods),
       requestBody: route.requestBody,
       fetch: route.fetch,

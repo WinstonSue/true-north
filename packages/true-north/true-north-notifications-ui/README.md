@@ -25,6 +25,8 @@ Read reminders and monthly statements in a shared native inbox. Open their desti
 <a id="use-this-package"></a>
 ## Use this package
 
+Remote access settings let the local owner configure listeners, export the public root and manage browser authorizations. Enrolled browsers can sign out. Only the host displays iPhone controls.
+
 Open Settings → Calendar and notifications on a trusted network. Transfer only the public certificate from Downloads, verify the fingerprint and enable trust on the iPhone. Add the private link as a subscription in Calendar. For push, scan the pairing code in Safari on iOS 16.4 or later, add the page to the Home Screen, open it, enter the desktop code and grant permission. Refresh and confirm on the desktop. Task push starts on and to-do push starts off. Calendar changes require a successful local refresh. Remove the calendar, Home Screen app and certificate profile when you retire the connection.
 
 The True North Client composition mounts this package after the notifications Remote, resources, native layout and product navigation services. The bell at the bottom of the sidebar shows the live unread count up to 99 and displays 99+ above that. Its accessible description retains the full count. The inbox reads bounded pages, localizes the Growth and Assets source names, and keeps loading and failed reads visible.

@@ -1,8 +1,9 @@
 /** Native built-in directory navigation preserves business identities and performs no domain writes. */
+import { businessBrowser, businessUrl } from './device-listener.ts'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { chromium, type Locator, type Page } from 'playwright'
+import { type Locator, type Page } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import type {} from '@deepseek-ai/dsh-true-north-accounts'
 import type {} from '@deepseek-ai/dsh-true-north-growth'
@@ -48,7 +49,7 @@ it('opens all six business pages and native automation, restores card focus and 
     agentPresets: { default: 'personal' },
   })
   onTestFinished(() => scaffold.close())
-  const browser = await chromium.launch()
+  const browser = await businessBrowser()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser), tripwire = watchConsole(page)
   const seeded = await scaffold.ctx.trueNorthGrowth.execute({ kind: 'createGoal', input: {
@@ -72,7 +73,7 @@ it('opens all six business pages and native automation, restores card focus and 
   const workflowBefore = await scaffold.ctx.trueNorthWorkflow.snapshot()
   const artifacts = process.env.DSH_TRUE_NORTH_UI_ARTIFACT_DIR
   if (artifacts) await mkdir(artifacts, { recursive: true })
-  await page.goto(scaffold.authenticatedUrl)
+  await page.goto(await businessUrl(scaffold))
   const navigation = page.getByRole('navigation', { name: 'Global panels' })
   await page.getByRole('button', { name: 'Automation', exact: true }).waitFor()
   expect(await navigation.getByRole('button', { name: 'More', exact: true }).count()).toBe(0)
@@ -135,6 +136,7 @@ it('opens all six business pages and native automation, restores card focus and 
     expect(await navigation.evaluate(node => getComputedStyle(node).getPropertyValue('--dsw-alias-accent'))).toBe('')
     if (name === 'Growth') {
       await surface.getByRole('button', { name: 'Settings', exact: true }).click()
+      await surface.getByRole('button', { name: 'Task reminders', exact: true }).click()
       const reminder = surface.getByRole('switch', { name: /Remind at planned start time/ }).first()
       const initial = await reminder.getAttribute('aria-checked')
       const track = () => reminder.evaluate(node => getComputedStyle(node).backgroundColor)
@@ -221,7 +223,7 @@ it('opens all six business pages and native automation, restores card focus and 
   await directory.getByRole('heading', { name: 'Modules', exact: true }).scrollIntoViewIfNeeded()
   if (artifacts) await page.screenshot({ path: join(artifacts, 'plugins-directory-dark-390.png'), animations: 'disabled' })
   const chinese = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 960 }, colorScheme: 'dark' })
-  await chinese.goto(scaffold.authenticatedUrl)
+  await chinese.goto(await businessUrl(scaffold))
   await chinese.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '功能', exact: true }).click()
   const localized = chinese.getByRole('region', { name: '功能', exact: true })
   await expect.poll(() => localized.getByRole('listitem').count()).toBe(6)
@@ -235,23 +237,28 @@ it('opens all six business pages and native automation, restores card focus and 
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-  await settings.getByRole('button', { name: 'Agent tools', exact: true }).click()
-  await settings.getByRole('heading', { name: 'Shell', exact: true }).waitFor()
-  await settings.getByRole('heading', { name: 'Subagent', exact: true }).waitFor()
-  await settings.getByRole('textbox', { name: 'Command timeout (ms)', exact: true }).waitFor()
-  if (artifacts) await page.screenshot({ path: join(artifacts, 'agent-tools-dark.png'), animations: 'disabled' })
-  await page.emulateMedia({ colorScheme: 'light' })
-  await page.setViewportSize({ width: 390, height: 844 })
-  if (artifacts) await page.screenshot({ path: join(artifacts, 'agent-tools-light-390.png'), animations: 'disabled' })
-  await page.setViewportSize({ width: 1440, height: 960 })
-  await page.emulateMedia({ colorScheme: 'dark' })
+  if (process.env.DSH_TEST_REMOTE === '1') {
+    expect(await settings.getByRole('button', { name: 'Agent tools' }).count()).toBe(0)
+    expect(await settings.getByRole('button', { name: 'Models' }).count()).toBe(0)
+  } else {
+    await settings.getByRole('button', { name: 'Agent tools', exact: true }).click()
+    await settings.getByRole('heading', { name: 'Shell', exact: true }).waitFor()
+    await settings.getByRole('heading', { name: 'Subagent', exact: true }).waitFor()
+    await settings.getByRole('textbox', { name: 'Command timeout (ms)', exact: true }).waitFor()
+    if (artifacts) await page.screenshot({ path: join(artifacts, 'agent-tools-dark.png'), animations: 'disabled' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    if (artifacts) await page.screenshot({ path: join(artifacts, 'agent-tools-light-390.png'), animations: 'disabled' })
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await page.emulateMedia({ colorScheme: 'dark' })
+  }
   await settings.getByRole('button', { name: 'Agent presets', exact: true }).click()
   for (const name of ['personal', 'Standard mode', 'PTC mode', 'Minimal mode']) {
     await settings.getByRole('button', { name: `${name === 'personal' ? 'New task default' : 'Set as new task default'}: ${name}`, exact: true }).waitFor()
   }
   expect(await settings.getByText('workflow-conflict', { exact: true }).count()).toBe(0)
   expect(await settings.getByText('Creator mode', { exact: true }).count()).toBe(0)
-  await compareOrRefreshGolden(join(EXPECTED, 'presets-restored.expected.md'),
+  await compareOrRefreshGolden(join(EXPECTED, process.env.DSH_TEST_REMOTE === '1' ? 'presets-device.expected.md' : 'presets-restored.expected.md'),
     await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), webSnapshotMode())
   if (artifacts) await page.screenshot({ path: join(artifacts, 'presets-restored-dark.png'), animations: 'disabled' })
   await page.emulateMedia({ colorScheme: 'light' })
@@ -260,10 +267,15 @@ it('opens all six business pages and native automation, restores card focus and 
   await chinese.setViewportSize({ width: 1440, height: 960 })
   await chinese.getByRole('button', { name: '设置', exact: true }).click()
   const chineseSettings = chinese.getByRole('dialog', { name: '设置', exact: true })
-  await chineseSettings.getByRole('button', { name: '智能体工具', exact: true }).click()
-  await chineseSettings.getByRole('heading', { name: '子智能体', exact: true }).waitFor()
-  await chinese.setViewportSize({ width: 390, height: 844 })
-  if (artifacts) await chinese.screenshot({ path: join(artifacts, 'agent-tools-zh-dark-390.png'), animations: 'disabled' })
+  if (process.env.DSH_TEST_REMOTE === '1') {
+    await chineseSettings.getByRole('button', { name: '远程访问', exact: true }).click()
+    await chineseSettings.getByRole('button', { name: '退出此浏览器' }).waitFor()
+  } else {
+    await chineseSettings.getByRole('button', { name: '智能体工具', exact: true }).click()
+    await chineseSettings.getByRole('heading', { name: '子智能体', exact: true }).waitFor()
+    await chinese.setViewportSize({ width: 390, height: 844 })
+    if (artifacts) await chinese.screenshot({ path: join(artifacts, 'agent-tools-zh-dark-390.png'), animations: 'disabled' })
+  }
   expect((await scaffold.ctx.trueNorthInventory.snapshot()).items).toEqual(inventoryBefore.items)
   expect((await scaffold.ctx.trueNorthInventory.snapshot()).movements).toEqual(inventoryBefore.movements)
   expect((await scaffold.ctx.trueNorthExpense.snapshot({})).transactions).toEqual(expenseBefore.transactions)

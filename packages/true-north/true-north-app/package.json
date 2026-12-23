@@ -30,7 +30,11 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./src/*": "./src/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./remote-access": {
+      "types": "./lib/types/remote-access.d.ts",
+      "default": "./lib/types/remote-access.js"
+    }
   },
   "files": [
     "lib/index.js",
@@ -112,7 +116,11 @@
     "@deepseek-ai/dsh-true-north-automation": "workspace:*",
     "@deepseek-ai/dsh-true-north-automation-ui": "workspace:*",
     "@deepseek-ai/dsh-true-north-codenote": "workspace:*",
-    "@deepseek-ai/dsh-true-north-notification-delivery": "workspace:*"
+    "@deepseek-ai/dsh-true-north-notification-delivery": "workspace:*",
+    "@deepseek-ai/dsh-client-connection": "workspace:*",
+    "@deepseek-ai/dsh-desktop-app": "workspace:*",
+    "@deepseek-ai/dsh-credentials": "workspace:*",
+    "zod": "4.6.6"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

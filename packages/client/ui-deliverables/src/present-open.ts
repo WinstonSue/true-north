@@ -24,7 +24,7 @@ export function registerPresentOpen(ctx: Context): void {
       { headers: { 'cache-control': 'no-store' } })),
   })
   ctx.connection.fetch.register({
-    path: CHANGED_FILES_PATH, methods: ['GET'], requestBody: 'buffered',
+    path: CHANGED_FILES_PATH, allowDevice: true, methods: ['GET'], requestBody: 'buffered',
     fetch: request => Promise.resolve(handleChangesSummary(ctx, request)),
   })
   const lifetime = new AbortController()
@@ -40,6 +40,7 @@ export function registerPresentOpen(ctx: Context): void {
     ctx.connection.fetch.register({
       path,
       methods: [...methods],
+      allowDevice: path === CHANGES_DIFF_PATH,
       requestBody: 'buffered',
       fetch: (request) => {
         const task = handler(ctx, new Request(request, {

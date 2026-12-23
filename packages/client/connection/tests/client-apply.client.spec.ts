@@ -129,6 +129,12 @@ describe('connection client apply', () => {
     expect(handle.isLoopback).toBe(true)
   })
 
+  it('keeps device controls remote through a loopback proxy', async () => {
+    ;(globalThis as Win).location = { hostname: 'localhost' }
+    ;(globalThis as Win).__DSH_TRANSPORT__ = { ownsHost: false }
+    expect((await mount()).isLoopback).toBe(false)
+  })
+
   it('reports non-loopback page authority through the connection handle', async () => {
     ;(globalThis as Win).location = { hostname: '192.0.2.20' }
     expect((await mount()).isLoopback).toBe(false)
