@@ -1,4 +1,5 @@
 /** Host HTTP bridge for browser-client RPC. */
+export type { DeviceSessions } from './device-sessions.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import z from '@deepseek-ai/schemastery'

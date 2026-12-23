@@ -1,4 +1,5 @@
 /** Local-only configuration for device listeners owned by the Desktop profile. */
+import type {} from '@deepseek-ai/dsh-client-connection'
 import { X509Certificate } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
