@@ -640,4 +640,4 @@ export class TrueNorthWorkflow extends TypertRemoteService {
 
 export default TrueNorthWorkflow
 export type * from './types.ts'
-export { OutboxRelay, type OutboxRelayOptions, type OutboxRelayPorts } from './relay.ts'
+export type { OutboxRelayOptions, OutboxRelayPorts } from './relay.ts'

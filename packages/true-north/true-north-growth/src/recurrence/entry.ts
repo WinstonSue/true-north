@@ -5,6 +5,7 @@ import { calculateNextDate } from './next.ts'
 import { parseRepeatRule, type ParseResult } from './parser.ts'
 import { isValidDate } from './valid.ts'
 export * from './parser.ts'
+export { parseGrowthRepeatRule } from '../repeat.ts'
 
 /**
  * Resolve the earliest permitted calendar day on or after the schedule cursor.

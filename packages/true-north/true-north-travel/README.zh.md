@@ -25,6 +25,8 @@ kind: package-reference
 <a id="use-this-package"></a>
 ## 使用本包
 
+从下列入口导入请求标识函数 `actionDispatchKey` 和 `purchasePostingKey`（`@deepseek-ai/dsh-true-north-travel/keys`）。
+
 通过绝对路径 `databasePath` 将服务挂载到独立产品数据目录。`maxTripComponents` 限制交通段、活动、采购和动作的合计数量；`eventBatchSize` 限制每批交付数量。服务创建自己的全新 SQLite 模式，并拒绝未知代次。
 
 调用 `execute` 时传入明确命令和稳定命令标识。数据变更与成功重试凭据一同提交。相同标识搭配不同输入会被拒绝。每次更新、创建子记录和删除都携带用户审阅过的资源或行程版本。调用方请用户确认删除前，可通过 `deletePreview` 查看依赖记录和外部资源链接数量。

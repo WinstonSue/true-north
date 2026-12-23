@@ -25,6 +25,8 @@ Publish business workflow graphs and retain exact execution identities across re
 <a id="use-this-package"></a>
 ## Use this package
 
+Import `OutboxRelay` from `@deepseek-ai/dsh-true-north-workflow/relay`.
+
 Mount this service with an absolute `databasePath` in the product's separate data home. The [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-true-north-workflow) documents recovery and diagnostic limits. Business plugins register command, event, confirmation and template contributions as Cordis effects through `registerProvider`. Write handlers must atomically retain their own retry receipts with the business mutation. A published write step requires a registered inverse command; inverse inputs contain the resource URI and reviewed revision.
 
 `associateReviewed` retains one exact user request identity, selection and known result in the same transaction as its association change. An unchanged retry returns that result after restart or later independent edits; changed values require a new reviewed identity and revision. These receipts grant no native inverse ownership. `associationReceipt` reads a known result only when the original selection matches; it never starts a retry. A completed source detachment accepts earlier reviewed revisions without changing the plan again; a new detachment still checks its current revision.

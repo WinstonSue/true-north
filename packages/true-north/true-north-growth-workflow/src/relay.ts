@@ -1,7 +1,7 @@
 /** Recoverable delivery of committed Growth facts through the native Workflow event log. */
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { GrowthCollection, GrowthDomainEvent, GrowthEventId } from '@deepseek-ai/dsh-true-north-growth/types'
-import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow'
+import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow/relay'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 
 /** Lifecycle-owned access to the two durable event owners. */

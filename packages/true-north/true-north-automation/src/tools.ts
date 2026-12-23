@@ -1,7 +1,8 @@
 /** Model tools invoke human-authorized rules and submit only the current assistant result. */
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { boundedPage, defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
+import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
+import { boundedPage } from '@deepseek-ai/dsh-tools/pipeline'
 import type { TrueNorthAutomation, Config } from './index.ts'
 import type * as T from './types.ts'
 import { resultSchema } from './schemas.ts'

@@ -3122,7 +3122,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-schedule`
 
 - `inject`: `agents` · `sessions` · `storageDomain` · `sessionPersistence`
-- `source`: [`packages/schedule/schedule/src/index.ts:85`](../packages/schedule/schedule/src/index.ts)
+- `source`: [`packages/schedule/schedule/src/index.ts:84`](../packages/schedule/schedule/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for the Host Schedule domain. */
@@ -4809,7 +4809,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-true-north-expense-agent`
 
 - `inject`: `trueNorthBusiness` · `trueNorthExpense` · `tools`
-- `source`: [`packages/true-north/true-north-expense-agent/src/index.ts:18`](../packages/true-north/true-north-expense-agent/src/index.ts)
+- `source`: [`packages/true-north/true-north-expense-agent/src/index.ts:19`](../packages/true-north/true-north-expense-agent/src/index.ts)
 
 ```ts config-catalog
 /** Deployment-owned budgets for complete financial query results. */
@@ -4849,7 +4849,7 @@ export interface RelayConfig {
 
 ## `@deepseek-ai/dsh-true-north-growth`
 
-- `source`: [`packages/true-north/true-north-growth/src/index.ts:43`](../packages/true-north/true-north-growth/src/index.ts)
+- `source`: [`packages/true-north/true-north-growth/src/index.ts:41`](../packages/true-north/true-north-growth/src/index.ts)
 
 ```ts config-catalog
 /** Product-owned storage and bounded overdue recovery. */
@@ -5025,7 +5025,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-true-north-library-agent`
 
 - `inject`: `tools` · `trueNorthLibrary` · `trueNorthBusiness`
-- `source`: [`packages/true-north/true-north-library-agent/src/index.ts:17`](../packages/true-north/true-north-library-agent/src/index.ts)
+- `source`: [`packages/true-north/true-north-library-agent/src/index.ts:18`](../packages/true-north/true-north-library-agent/src/index.ts)
 
 ```ts config-catalog
 /** Deployment-owned record and complete JSON response limits. */
@@ -5130,7 +5130,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-true-north-travel`
 
-- `source`: [`packages/true-north/true-north-travel/src/index.ts:14`](../packages/true-north/true-north-travel/src/index.ts)
+- `source`: [`packages/true-north/true-north-travel/src/index.ts:13`](../packages/true-north/true-north-travel/src/index.ts)
 
 ```ts config-catalog
 /** Deployment-owned fresh database and per-itinerary limits. */
@@ -5151,7 +5151,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-true-north-travel-agent`
 
 - `inject`: `trueNorthTravel` · `trueNorthBusiness` · `tools`
-- `source`: [`packages/true-north/true-north-travel-agent/src/index.ts:16`](../packages/true-north/true-north-travel-agent/src/index.ts)
+- `source`: [`packages/true-north/true-north-travel-agent/src/index.ts:17`](../packages/true-north/true-north-travel-agent/src/index.ts)
 
 ```ts config-catalog
 /** Deployment-owned complete model-result budgets. */
@@ -5170,7 +5170,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-true-north-travel-workflow`
 
 - `inject`: `trueNorthTravel` · `trueNorthWorkflow`
-- `source`: [`packages/true-north/true-north-travel-workflow/src/index.ts:22`](../packages/true-north/true-north-travel-workflow/src/index.ts)
+- `source`: [`packages/true-north/true-north-travel-workflow/src/index.ts:23`](../packages/true-north/true-north-travel-workflow/src/index.ts)
 
 ```ts config-catalog
 /** Deployment-owned retry pacing for durable travel fact delivery. */
@@ -5217,7 +5217,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-true-north-workflow-agent`
 
 - `inject`: `agents` · `tools` · `trueNorthBusiness` · `trueNorthWorkflow`
-- `source`: [`packages/true-north/true-north-workflow-agent/src/index.ts:17`](../packages/true-north/true-north-workflow-agent/src/index.ts)
+- `source`: [`packages/true-north/true-north-workflow-agent/src/index.ts:18`](../packages/true-north/true-north-workflow-agent/src/index.ts)
 
 ```ts config-catalog
 /** Deployment-owned bounds for complete capability-query results. */

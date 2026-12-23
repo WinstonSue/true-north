@@ -1,7 +1,7 @@
 /** Domain actions remain in Growth; Workflow owns their ordering, review and retry identities. */
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { assertNever, type JsonValue } from '@deepseek-ai/dsh-util-values'
-import { parseGrowthRepeatRule } from '@deepseek-ai/dsh-true-north-growth'
+import { parseGrowthRepeatRule } from '@deepseek-ai/dsh-true-north-growth/recurrence'
 import type TrueNorthGrowth from '@deepseek-ai/dsh-true-north-growth'
 import type * as G from '@deepseek-ai/dsh-true-north-growth/types'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'

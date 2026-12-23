@@ -181,6 +181,7 @@ export function readWorkspaceManifests(repositoryRoot: string): WorkspaceManifes
 }
 
 const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
+  '@deepseek-ai/dsh-true-north-automation': ['LICENSE.agent-autoloop', 'NOTICE.agent-autoloop'],
   // Tools entry points share error classes and invocation stages through runtime chunks.
   '@deepseek-ai/dsh-tools': ['lib/pipeline.js', 'lib/shared-*.js'],
   // The embedded OAR implementation retains its upstream license.
@@ -454,6 +455,11 @@ export function checkExperimentalNameExceptions(manifests: readonly WorkspaceMan
   return errors
 }
 
+// Desktop packs the other True North modules privately alongside the npm release.
+const publicProductPackages = new Set([
+  'true-north-automation', 'true-north-automation-ui', 'true-north-codenote', 'true-north-notification-delivery',
+])
+
 function isReleaseMemberDirectory(dir: string): boolean {
   // The SSH carrier is distributed as executable archives, never as an npm application.
   if (dir === 'packages/ssh/ssh-helper-runtime') return false
@@ -509,6 +515,20 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
       || manifest.repository.url !== publishedRepositoryUrl
       || manifest.repository.directory !== expectedDirectory) {
       errors.push(`${label}: published Landlock package repository must use ${publishedRepositoryUrl} with directory ${expectedDirectory}`)
+    }
+  } else if (dir.startsWith('packages/true-north/')) {
+    const product = dir.slice('packages/true-north/'.length)
+    if (manifest.name !== `@deepseek-ai/dsh-${product}` || !product.startsWith('true-north-')) {
+      errors.push(`${label}: True North package name must match its directory`)
+    }
+    if (manifest.repository?.type !== 'git' || manifest.repository.url !== 'git+https://github.com/WinstonSue/true-north.git'
+      || manifest.repository.directory !== dir) {
+      errors.push(`${label}: True North repository must identify the product repository and ${dir}`)
+    }
+    if (publicProductPackages.has(product)) {
+      if (manifest.private === true || manifest.publishConfig?.access !== 'public') errors.push(`${label}: expected a public True North package`)
+    } else if (manifest.private !== true || manifest.publishConfig !== undefined) {
+      errors.push(`${label}: desktop-only True North package must be private without publishConfig`)
     }
   } else if (isReleaseMemberDirectory(dir)) {
     // Release members state that they are publishable: npm refuses a private

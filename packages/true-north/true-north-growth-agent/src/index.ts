@@ -5,13 +5,13 @@ import configSchema from '@deepseek-ai/schemastery'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import {
-  boundedPage,
   defineTool,
   ToolArgsError,
   ToolContextUnavailableError,
   type ToolRunContext,
   type ParameterSchemaSpec,
 } from '@deepseek-ai/dsh-tools'
+import { boundedPage } from '@deepseek-ai/dsh-tools/pipeline'
 import type {} from '@deepseek-ai/dsh-true-north-business'
 import type {} from '@deepseek-ai/dsh-true-north-growth'
 import type { BusinessCommandResult, BusinessKindId, BusinessFields } from '@deepseek-ai/dsh-true-north-business/types'

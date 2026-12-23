@@ -33,7 +33,7 @@ Mount `dsh-tools` wherever agents call tools: it provides `ctx.tools`, the regis
 
 `defineTool` builds a typed tool definition: a model-facing name, description, and parameter schema, a canonical output declaration, and an `execute` body that returns only the declared JSON value. Model arguments are validated before execution; invalid input becomes a normal error result.
 
-`boundedPage` fits JSON record queries within a complete-response UTF-8 byte budget, including pagination metadata. An oversized first record returns its id in `omittedIds` and advances pagination; a budget too small for metadata or that id throws `ToolArgsError`. Consumers provide stable record order and validated offsets and limits.
+`boundedPage` from `@deepseek-ai/dsh-tools/pipeline` fits JSON record queries within a complete-response UTF-8 byte budget, including pagination metadata. An oversized first record returns its id in `omittedIds` and advances pagination; a budget too small for metadata or that id throws `ToolArgsError`. Consumers provide stable record order and validated offsets and limits.
 
 Canonical values belong to execution; the Session records rendered content and optional presentation metadata instead. Replacing or redacting that content does not remove the canonical value available to a programmatic caller; a policy that must deny that access must block execution or replace the value.
 

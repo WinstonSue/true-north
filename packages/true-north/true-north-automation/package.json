@@ -34,6 +34,8 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
+    "LICENSE.agent-autoloop",
+    "NOTICE.agent-autoloop",
     "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
@@ -43,9 +45,7 @@
     "lib/typert.remote-client.js",
     "lib/typert.remote-client.d.ts",
     "lib/typert.remote-client.d.ts.map",
-    "src",
-    "LICENSE.agent-autoloop",
-    "NOTICE.agent-autoloop"
+    "src"
   ],
   "license": "MIT",
   "dependencies": {

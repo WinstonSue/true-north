@@ -1,5 +1,5 @@
 /** Bounded model-facing stock summaries; full notes remain on the inventory page. */
-import { boundedPage } from '@deepseek-ai/dsh-tools'
+import { boundedPage } from '@deepseek-ai/dsh-tools/pipeline'
 import type { RecordPage } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { InventorySnapshot } from '@deepseek-ai/dsh-true-north-inventory/types'

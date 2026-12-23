@@ -1,7 +1,7 @@
 /** Instance-owned durable travel fact delivery with native Workflow causation. */
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { TravelDomainEvent, TravelEventId } from '@deepseek-ai/dsh-true-north-travel/types'
-import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow'
+import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow/relay'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 
 /** The authoritative domain and Workflow operations used by one continuing worker. */

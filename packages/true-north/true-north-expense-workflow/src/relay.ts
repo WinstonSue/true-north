@@ -1,7 +1,7 @@
 /** Lifecycle-owned delivery of ledger facts with exact identities and Workflow ancestry. */
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ExpenseDomainEvent, ExpenseEventId } from '@deepseek-ai/dsh-true-north-expense/types'
-import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow'
+import { OutboxRelay } from '@deepseek-ai/dsh-true-north-workflow/relay'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 
 /** Deployment pacing for a continuing durable delivery worker. */

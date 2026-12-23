@@ -25,6 +25,8 @@ Organize trips, transport legs, activities, purchases and preparation actions. R
 <a id="use-this-package"></a>
 ## Use this package
 
+Import `actionDispatchKey` and `purchasePostingKey` from `@deepseek-ai/dsh-true-north-travel/keys`.
+
 Mount the service with an absolute `databasePath` in the independent product data home. `maxTripComponents` limits the combined route, activity, purchase and action count; `eventBatchSize` bounds each delivery batch. The service opens its own fresh SQLite schema and refuses unknown generations.
 
 Call `execute` with an explicit command and stable command identity. Changes and successful retry receipts commit together. Reusing an identity with different input is rejected. Every update, child creation and deletion carries the resource or itinerary version the user reviewed. `deletePreview` reports dependent records and linked external resources before the caller asks the user to confirm removal.

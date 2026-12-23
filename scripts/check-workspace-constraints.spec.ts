@@ -645,3 +645,35 @@ it('requires the OAR license while rejecting unrelated payload files', () => {
       .toEqual([expect.stringContaining('package.json files must be')])
   }
 })
+
+describe('True North distribution', () => {
+  function product(name: string): WorkspaceManifest {
+    const dir = 'packages/true-north/true-north-' + name
+    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
+    return { dir, manifest }
+  }
+
+  it('keeps desktop-only packages private and checks their source identity', () => {
+    const { dir, manifest } = product('growth')
+    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
+    for (const patch of [
+      { private: false }, { publishConfig: { access: 'public' } }, { name: '@deepseek-ai/dsh-true-north-other' },
+      { repository: { ...manifest.repository, directory: 'packages/core/tools' } },
+      { repository: { ...manifest.repository, url: 'git+https://github.com/deepseek-ai/deepseek-harness.git' } },
+    ]) {
+      expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, ...patch } })).not.toEqual([])
+    }
+  })
+
+  it('requires public access and both upstream notices for automation', () => {
+    const { dir, manifest } = product('automation')
+    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
+    for (const patch of [{ private: true }, { publishConfig: { access: 'restricted' } }]) {
+      expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, ...patch } })).toEqual([expect.stringContaining('public True North')])
+    }
+    for (const notice of ['LICENSE.agent-autoloop', 'NOTICE.agent-autoloop']) {
+      const files = expectedDshPackageFiles(manifest).filter(file => file !== notice)
+      expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files } })).toEqual([expect.stringContaining('package.json files')])
+    }
+  })
+})

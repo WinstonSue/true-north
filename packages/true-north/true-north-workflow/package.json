@@ -27,6 +27,10 @@
       "types": "./lib/typert.remote-client.d.ts",
       "default": "./lib/typert.remote-client.js"
     },
+    "./relay": {
+      "types": "./lib/types/relay.d.ts",
+      "default": "./lib/types/relay.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",

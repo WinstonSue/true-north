@@ -37,8 +37,6 @@ import { GrowthNotificationDelivery } from './notification-delivery.ts'
 import type {} from '@deepseek-ai/dsh-true-north-notifications'
 import type * as T from './types.ts'
 
-export { parseGrowthRepeatRule } from './repeat.ts'
-
 /** Product-owned storage and bounded overdue recovery. */
 export interface Config {
   /** Absolute path to a fresh, independent Growth SQLite database. */

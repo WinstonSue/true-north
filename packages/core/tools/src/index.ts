@@ -410,4 +410,4 @@ export * from './schema.ts'
 export * from './json-schema.ts'
 export * from './presentation.ts'
 export { ToolsService as ToolRuntime }
-export { boundedPage, type RecordPage } from './record-page.ts'
+export type { RecordPage } from './record-page.ts'

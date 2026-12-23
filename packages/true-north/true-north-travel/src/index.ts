@@ -9,7 +9,6 @@ import { Remote, RemoteError, remoteErrorOf, TypertRemoteService } from '@deepse
 import { applyTravelCommand } from './mutations.ts'
 import { TravelStore } from './store.ts'
 import type * as T from './types.ts'
-export { actionDispatchKey, purchasePostingKey } from './keys.ts'
 /** Deployment-owned fresh database and per-itinerary limits. */
 export interface Config {
   /** Absolute path within the independent True North data home. */

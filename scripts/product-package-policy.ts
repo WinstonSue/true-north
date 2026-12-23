@@ -19,6 +19,8 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/client/ui-account-notifications': { category: 'optional', reason: 'Account notifications are available when the account UI is explicitly selected.' },
   'packages/client/ui-brand-official': { category: 'optional', reason: 'The upstream brand is disabled by the True North desktop identity.' },
   'packages/client/ui-settings-account': { category: 'optional', reason: 'The upstream account settings are disabled by the True North distribution.' },
+  'packages/client/ui-settings-agent-loop': { category: 'optional', reason: 'True North disables the Desktop tool concurrency settings page.' },
+  'packages/client/ui-settings-session-log': { category: 'optional', reason: 'True North disables the Desktop session log settings page.' },
   'packages/client/ui-settings-plugin-inventory': { category: 'optional', reason: 'Plugin inventory settings remain available for explicitly selected plugin management.' },
   'packages/client/ui-settings-plugins': { category: 'optional', reason: 'Plugin settings are disabled by the default True North profile.' },
   'packages/extensions/ui-cordis': { category: 'optional', reason: 'Cordis inspection UI is available through explicit developer configuration.' },

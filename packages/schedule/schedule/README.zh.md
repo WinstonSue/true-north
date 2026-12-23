@@ -25,6 +25,8 @@ Schedule 在指定时间或按重复计划发送指令。可以请 Agent 创建�
 <a id="use-this-package"></a>
 ## 使用本包
 
+从下列入口导入创建重试标识的 `ScheduleRequestId` 函数（`@deepseek-ai/dsh-schedule/client`）。
+
 告诉 Agent 要做什么，以及何时执行。例如：“每个工作日北京时间 09:00 提醒我检查部署状态。”检查返回任务中的名称、重复规则和投递目标。
 
 | Agent 可见工具 | 用途 |

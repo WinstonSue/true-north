@@ -19,8 +19,9 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericCallView, ToolRunContext } from '@deepseek-ai/dsh-tools'
 import {
   DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT, MAX_TITLE_LENGTH, MIN_EVERY_INTERVAL_SECONDS, ScheduleId, ScheduleInputError,
-  formatScheduleLocalTime, ScheduleRequestId,
+  formatScheduleLocalTime,
 } from '@deepseek-ai/dsh-schedule'
+import { ScheduleRequestId } from '@deepseek-ai/dsh-schedule/client'
 import type {
   InternalScheduleError, ScheduleEditRequest, ScheduleTargetRequest, ScheduleToolError,
   ScheduleCatalogEntry, ScheduleDeliveryReceipt, ScheduleRecord, SubagentSessionError, ScheduleEntry, ScheduleExecutionEntry, ScheduleRule,

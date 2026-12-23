@@ -27,6 +27,10 @@
       "types": "./lib/typert.remote-client.d.ts",
       "default": "./lib/typert.remote-client.js"
     },
+    "./keys": {
+      "types": "./lib/types/keys.d.ts",
+      "default": "./lib/types/keys.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",

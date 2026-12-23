@@ -25,6 +25,8 @@ Schedule sends instructions at a chosen time or on a repeating schedule. Ask an 
 <a id="use-this-package"></a>
 ## Use this package
 
+Import the `ScheduleRequestId` constructor from `@deepseek-ai/dsh-schedule/client`.
+
 Tell the Agent what to do and when to do it. For example: “Remind me every weekday at 09:00 in Asia/Shanghai to review the deployment status.” Check the task name, repeat rule, and destination in the returned task.
 
 | Agent-visible tool | Use |

@@ -25,6 +25,8 @@ kind: package-reference
 <a id="use-this-package"></a>
 ## 使用本包
 
+从下列入口导入事件投递类 `OutboxRelay`（`@deepseek-ai/dsh-true-north-workflow/relay`）。
+
 通过绝对路径 `databasePath` 将本服务挂载到产品独立的数据目录。[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-true-north-workflow) 说明恢复和诊断信息的限制。业务插件通过 `registerProvider` 以 Cordis effect 注册命令、事件、确认表单和模板。写入处理器必须将自己的重试回执与业务变更原子保存。发布写入步骤时必须注册逆向命令；逆向输入包含资源 URI 和用户审阅过的版本号。
 
 `associateReviewed` 在关联变更的同一事务中保存用户请求标识、确切选择及确定结果。重启或其他独立编辑后，原样重试仍返回该结果；修改选择需要新的审阅标识与版本。这些回执不授予原生命令的逆向归属权限。`associationReceipt` 仅在原选择匹配时读取确定结果，不启动重试。已完成的来源脱离接受较早的审阅版本，不再改变计划；新的脱离操作仍检查当前版本。
