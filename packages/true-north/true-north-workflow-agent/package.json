@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-workflow-agent",
   "description": "Propose one-off workflows over existing business suggestions for human review",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",
