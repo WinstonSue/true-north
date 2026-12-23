@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-automation",
   "description": "Durable personal-affairs automation with native execution and CodeNote project requests",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

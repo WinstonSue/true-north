@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-business-ui",
   "description": "Native conversation suggestions and durable confirmation sidebar",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",
