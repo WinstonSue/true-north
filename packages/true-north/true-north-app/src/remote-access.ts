@@ -5,10 +5,10 @@ import { createRequire } from 'node:module'
 import { networkInterfaces, homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import { DeviceAuth, DeviceSessions, type RemoteDeviceId } from '@deepseek-ai/dsh-client-connection'
+import { DeviceAuth, DeviceSessions, type RemoteDeviceId } from '@deepseek-ai/dsh-client-connection/devices'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
-import { listenForDevices, type DeviceListenerConfig } from '@deepseek-ai/dsh-desktop-app'
-import { issueLocalCertificate } from '@deepseek-ai/dsh-true-north-notifications'
+import { listenForDevices, type DeviceListenerConfig } from '@deepseek-ai/dsh-desktop-app/remote-listener'
+import { issueLocalCertificate } from '@deepseek-ai/dsh-true-north-notifications/ios-tls'
 import { z } from 'zod'
 
 /** Stable Loader name for the local management service. */

@@ -15,6 +15,7 @@
     "src/device-auth.ts",
     "src/device-http.ts",
     "src/device-sessions.ts",
+    "src/devices.ts",
     "src/http-bridge.ts",
     "src/index.ts",
     "src/loopback-hostname.ts",

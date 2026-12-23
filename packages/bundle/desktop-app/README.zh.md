@@ -25,6 +25,8 @@ Desktop 配置在 `dsh-base` 之后加载本组合包，提供对话、设置、
 <a id="use-this-package"></a>
 ## 使用此包
 
+桌面配置通过以下入口的 `listenForDevices` 启动设备监听（`@deepseek-ai/dsh-desktop-app/remote-listener`）。
+
 `listenForDevices` 通过独立接口和明确配置的 HTTPS 来源提供浏览器访问。Tailscale Serve 上游只能绑定回环地址。每次 API 请求和 WebSocket 升级都要验证设备授权。关闭监听器会断开连接，本机 Desktop Host 继续运行。
 
 Desktop 按顺序使用 `dsh-base`、本组合包和 `dsh-true-north-app` 初始化并维护其专属配置。通过[桌面应用](../../../apps/desktop/README.zh.md)运行；CLI、SDK 和 ACP 配置保留各自的应用。配置补丁可以覆盖本组合包贡献的条目。

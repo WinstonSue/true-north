@@ -12,7 +12,6 @@ import { DataSource, IsNull } from 'typeorm'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { NOTIFICATION_SCHEMA_SQL, muteSchema, notificationSchema, receiptSchema, type NotificationRow } from './database.ts'
 import { Phone } from './ios.ts'
-export { issueLocalCertificate } from './ios-tls.ts'
 import type * as N from './types.ts'
 
 /** Independent fresh storage and the maximum number of visible inbox rows. */

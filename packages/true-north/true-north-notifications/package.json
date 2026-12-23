@@ -27,6 +27,10 @@
       "types": "./lib/typert.remote-client.d.ts",
       "default": "./lib/typert.remote-client.js"
     },
+    "./ios-tls": {
+      "types": "./lib/types/ios-tls.d.ts",
+      "default": "./lib/types/ios-tls.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"

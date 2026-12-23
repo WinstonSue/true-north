@@ -7,7 +7,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import { onTestFinished } from 'vitest'
-import { issueLocalCertificate } from '@deepseek-ai/dsh-true-north-notifications'
+import { issueLocalCertificate } from '@deepseek-ai/dsh-true-north-notifications/ios-tls'
 import { REPO_ROOT, requireBuilt } from './support.ts'
 
 /**
@@ -16,9 +16,9 @@ import { REPO_ROOT, requireBuilt } from './support.ts'
  * @returns grants, admission manager and HTTPS origin.
  */
 export async function startDeviceListener(ctx: Context) {
-  const { listenForDevices } = requireBuilt('@deepseek-ai/dsh-desktop-app') as typeof import('@deepseek-ai/dsh-desktop-app')
+  const { listenForDevices } = requireBuilt('@deepseek-ai/dsh-desktop-app/remote-listener') as typeof import('@deepseek-ai/dsh-desktop-app/remote-listener')
   const load = createRequire(join(REPO_ROOT, 'packages/bundle/desktop-app/package.json'))
-  const { DeviceAuth, DeviceSessions } = load('@deepseek-ai/dsh-client-connection') as typeof import('@deepseek-ai/dsh-client-connection')
+  const { DeviceAuth, DeviceSessions } = load('@deepseek-ai/dsh-client-connection/devices') as typeof import('@deepseek-ai/dsh-client-connection/devices')
   const auth = new DeviceAuth(ctx.credentials, 300000, 86400000)
   const sessions = new DeviceSessions(ctx, auth)
   onTestFinished(() => sessions.stop())

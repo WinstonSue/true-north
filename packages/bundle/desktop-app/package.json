@@ -20,6 +20,10 @@
     },
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./presets/*.patch.yml": "./presets/*.patch.yml",
+    "./remote-listener": {
+      "types": "./lib/types/remote-listener.d.ts",
+      "default": "./lib/types/remote-listener.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
@@ -27,6 +31,7 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
+    "lib/types/remote-listener.js",
     "cordis.patch.yml",
     "presets/standard.patch.yml",
     "presets/ptc.patch.yml",

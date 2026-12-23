@@ -25,6 +25,8 @@ Retain business reminders and statements in one inbox. Updates preserve original
 <a id="use-this-package"></a>
 ## Use this package
 
+Local HTTPS listeners import `issueLocalCertificate` from `@deepseek-ai/dsh-true-north-notifications/ios-tls`.
+
 `issueLocalCertificate` issues a server certificate for a local host name or IPv4 address. Keep the signer and server private key on the Host. Only the public root may be transferred to a client.
 
 Local access is opt-in. The desktop serves the private calendar and pairing page on a private IPv4 interface over HTTPS. The advertised hostname is lowercase. Requests must match the configured hostname regardless of case and use the exact port. The credential provider stores per-installation keys and one paired iPhone subscription. New, unmuted inbox entries enqueue eligible deliveries in the same transaction. An interrupted send remains uncertain and is never replayed automatically. Web Push requires Internet access to Apple. Stopping access revokes the calendar link and pairing.

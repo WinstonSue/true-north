@@ -6,7 +6,7 @@ import { createServer as httpsServer } from 'node:https'
 import { isIP, type Socket } from 'node:net'
 import { extname, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import { DeviceHttp, serveAuthenticatedApi, type DeviceAuth, type DeviceSessions } from '@deepseek-ai/dsh-client-connection'
+import { DeviceHttp, serveAuthenticatedApi, type DeviceAuth, type DeviceSessions } from '@deepseek-ai/dsh-client-connection/devices'
 import { isLoopbackHost, isWildcardHost } from '@deepseek-ai/dsh-host-webserver'
 
 /** One concrete interface, with TLS terminated locally or by a loopback Tailscale Serve proxy. */

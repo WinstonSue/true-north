@@ -9,7 +9,7 @@ export const name = 'desktop-auth'
 
 /** Services owning the local listener and signed session cookies. */
 export const inject = ['webServer', 'connection']
-export { listenForDevices, type DeviceListenerConfig } from './remote-listener.ts'
+export type { DeviceListenerConfig } from './remote-listener.ts'
 
 /**
  * Exchange the process token for the Electron-owned cookie without serving a browser application.
