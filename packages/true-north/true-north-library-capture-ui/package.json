@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-library-capture-ui",
   "description": "Review captures from the active native browser before saving managed library documents",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

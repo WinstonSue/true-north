@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-accounts",
   "description": "Local account directory with explicit recovery-hint access",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",
