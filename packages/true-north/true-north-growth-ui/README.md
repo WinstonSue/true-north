@@ -25,6 +25,8 @@ Manage goals, tasks, todos, habits, repeats and focus history in native organize
 <a id="use-this-package"></a>
 ## Use this package
 
+In All to-dos, restore any abandoned or completed occurrence to its planned date. You can also complete an abandoned item directly or edit a recorded completion time. Open a grouped reminder to see outstanding overdue occurrences from that source.
+
 The decomposition workbench uses the growth palette for pending suggestions, selection and actions.
 
 Open Growth from Plugins in the sidebar.

@@ -6,6 +6,7 @@ import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult }
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { DESKTOP_IPC, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
 import { PLATFORM_IPC } from './platform-ipc.ts'
+import { installDevicePicker } from './device-picker.ts'
 import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
 import { syncNativeTheme } from './preload-theme.ts'
 import { syncWindowsAppearance } from './preload-windows.ts'
@@ -137,6 +138,7 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
   })
 }
 
+if (process.isMainFrame && location.protocol === `${SCHEME}:` && location.hostname === 'app') installDevicePicker(false)
 markDocumentPlatform()
 syncWindowFullscreen()
 syncNativeTheme()

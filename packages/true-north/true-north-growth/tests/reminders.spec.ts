@@ -371,3 +371,24 @@ it('persists agenda visibility independently of reminders and rejects stale edit
   })
   expect(await reopened.service.execute({ kind: 'updateAgenda', expectedRevision: 0, input }, key())).toMatchObject({ status: 'conflict' })
 })
+
+it('groups seven overdue repeat occurrences per source and slot and excludes corrected items', async (test) => {
+  const f = await fixture(test)
+  for (const name of ['Walk', 'Read']) {
+    await f.apply({ kind: 'createRepeat', input: { name, rule: {
+      repeatMode: 'daily', repeatStartDate: '2026-11-01', repeatEndMode: 'forever',
+    }, reminder: { todayTimes: [], overdueTimes: ['08:00', '21:00'] } } })
+  }
+  await f.sync('2026-11-08T04:00:00Z')
+  await f.sync('2026-11-08T04:01:00Z')
+  const snapshot = await f.service.snapshot()
+  expect(snapshot.todos).toHaveLength(16)
+  expect(snapshot.notifications.map(row => row.title).sort()).toEqual(['Read × 7', 'Walk × 7'])
+  for (const row of snapshot.todos.filter(t => t.name === 'Walk' && t.planDate < '2026-11-03')) {
+    await f.apply({ kind: 'transition', collection: 'todos', action: 'complete', id: row.id, expectedRevision: row.revision })
+  }
+  await f.sync('2026-11-08T13:00:00Z')
+  const updated = await f.service.snapshot()
+  expect(updated.notifications.map(row => row.title).sort()).toEqual(['Read × 7', 'Walk × 5'])
+  expect(updated.todos).toHaveLength(16)
+})

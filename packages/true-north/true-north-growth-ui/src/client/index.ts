@@ -280,6 +280,8 @@ export function apply(ctx: Context): void {
       return row ? { collection, row } : null
     }
     yield ctx.trueNorthNavigation.register('growth', panelId, async (target, signal) => {
+      if (target.collection === 'todos' && /^overdue-(habit|repeat)-.+$/u.test(target.id))
+        return () => { ctx.slots.rootActions(store).openTarget('todos', target.id) }
       const record = await read(target, signal)
       return record ? () => { ctx.slots.rootActions(store).openTarget(record.collection, record.row.id) } : null
     }, async (target, signal) => {

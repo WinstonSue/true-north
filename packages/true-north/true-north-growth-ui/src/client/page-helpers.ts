@@ -36,7 +36,7 @@ export function growthStatusTone(status: string): TagTone {
  */
 export function transitions(collection: G.GrowthCollection, row: GrowthRecord): GrowthTransition[] {
   if (!('status' in row)) return []
-  if (collection === 'todos') return row.status === 'todo' ? ['complete', 'miss'] : ['restore']
+  if (collection === 'todos') return row.status === 'todo' ? ['complete', 'miss'] : ['complete', 'restore']
   if (collection === 'goals' || collection === 'tasks')
     return row.status === 'todo' || row.status === 'doing'
       ? [

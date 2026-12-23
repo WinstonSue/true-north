@@ -179,8 +179,11 @@ export function GrowthPage(props: Props) {
   const duration = (seconds: number) => t('focusLength', {
     hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60,
   })
+  const backlog = collection === 'todos' && target.id?.startsWith('overdue-') ? target.id : null
   const todoRecords = (data?.todos ?? []).filter(
     row =>
+      (!backlog || (row.source.kind !== 'none' && row.status === 'todo' && row.planDate < today &&
+        backlog === `overdue-${row.source.kind}-${row.source.id}`)) &&
       (!status || row.status === status) &&
       (!needle || `${row.name} ${row.description}`.toLocaleLowerCase().includes(needle)) &&
       (todoView !== 'all' || matchesTodoFilters(row, todoFilters)),
@@ -239,10 +242,10 @@ export function GrowthPage(props: Props) {
       action === 'complete' &&
       row &&
       'planDate' in row &&
-      isOverdue(row)
+      (isOverdue(row) || row.status !== 'todo')
     ) {
-      next.completionTime = 'planned'
-      next.doneAt = `${row.planDate}T${row.planEndTime}`
+      next.completionTime = row.doneAt ? 'custom' : 'planned'
+      next.doneAt = row.doneAt ? new Date(Date.parse(row.doneAt) - new Date(row.doneAt).getTimezoneOffset() * 60000).toISOString().slice(0, 19) : `${row.planDate}T${row.planEndTime}`
     }
     actions.edit(next)
   }
@@ -356,14 +359,8 @@ export function GrowthPage(props: Props) {
     </Button>
   )
   const renderTransitions = (row: Record, cycle?: HabitOccurrence) => transitions(collection, row)
-    .filter(action => !(collection === 'todos' && todoView === 'today' && action === 'complete'))
+    .filter(action => !(collection === 'todos' && todoView === 'today' && 'status' in row && row.status === 'todo' && action === 'complete'))
     .filter(action => !(work && action === 'start'))
-    .filter(action => !(
-      collection === 'todos' &&
-      'planDate' in row &&
-      (row.source.kind === 'habit' || row.source.kind === 'repeat') &&
-      action === 'restore'
-    ))
     .map(action => (
       <Button
         size="sm"
@@ -374,7 +371,7 @@ export function GrowthPage(props: Props) {
           open(row, action)
         }}
       >
-        {t(collection === 'habits' && action === 'miss' ? 'missHabitCycle' : action)}
+        {t(collection === 'todos' && action === 'complete' && 'status' in row && row.status === 'done' ? 'editDoneAt' : collection === 'habits' && action === 'miss' ? 'missHabitCycle' : action)}
       </Button>
     ))
   const renderDelete = (row: Record) => (
@@ -760,6 +757,7 @@ export function GrowthPage(props: Props) {
                                 if (mode === 'manageRepeats') navigate('repeats')
                                 else {
                                   if (section === 'repeats') navigate('todos')
+                                  if (backlog) actions.openTarget('todos')
                                   setTodoView(mode)
                                 }
                               }}

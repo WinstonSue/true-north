@@ -31,6 +31,8 @@ Desktop runs the Harness workspace in a native application. This reference cover
 
 ## Application overview
 
+Select the device name at the top of the sidebar (the monitor icon when collapsed) to switch between this computer and remote hosts. Copy a one-time invitation from Settings → Remote access on the host and paste it into Add or reconnect device on the other computer. Each host has an isolated session. Switching keeps hidden windows and local jobs running. Startup restores the last selection and retries offline hosts. Pair again after authorization expires. Save drafts before removing a device, which clears its local login. The host can revoke access separately.
+
 The product uses the independent `app.truenorth.desktop` application identifier, `true-north-desktop` packaged identity and `true-north-*` installer filenames. Its updater cache follows that packaged identity. Release icons, the welcome mark and Windows installer banners reuse the original True North vector. Regenerate installer SVG/PNG assets with `node apps/desktop/scripts/render-installer-artwork.mjs`. Core, SDK and internal `dsh-app` protocol names retain their Harness meaning.
 
 Desktop reads the effective application theme from the Host startup settings response before showing the workspace window. Missing or invalid optional theme settings use system appearance; invalid values are logged. Windows workspace backgrounds remain opaque and follow the effective light/dark theme, including runtime changes; custom palettes use the built-in light/dark background approximation. macOS windows use a transparent background with sidebar vibrancy.

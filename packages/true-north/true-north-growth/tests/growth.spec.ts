@@ -216,6 +216,34 @@ describe('native Growth', () => {
     })
   })
 
+  it('retains overdue cycles and recounts actual days without spawning another cycle', async (test) => {
+    const { service } = await open(test)
+    const parent = await goal(service)
+    await apply(service, { kind: 'createHabit', input: { name: 'Walk', goalIds: [parent.id], rule: daily(5) } })
+    await apply(service, { kind: 'syncDue', now: '2026-11-03T04:00:00Z', timeZone: 'Asia/Shanghai' })
+    const initial = await service.snapshot()
+    expect(initial.todos).toHaveLength(3)
+    expect(initial.todos.every(row => row.status === 'todo')).toBe(true)
+    expect(initial.notifications.filter(row => row.title === 'Walk × 2')).toHaveLength(1)
+    const change = async (date: string, action: 'complete' | 'restore' | 'miss', day?: string) => {
+      const todo = (await service.snapshot()).todos.find(t => t.planDate === '2026-11-' + date)!
+      await apply(service, { kind: 'transition', collection: 'todos', id: todo.id, expectedRevision: todo.revision,
+        action, ...(day ? { doneAt: '2026-11-' + day + 'T04:00:00Z' } : {}) })
+    }
+    await change('01', 'miss')
+    await change('01', 'restore')
+    await change('01', 'miss')
+    await change('01', 'complete', '01')
+    await change('02', 'complete', '02')
+    expect((await service.snapshot()).habits[0]).toMatchObject({ longestStreak: 2, completedCount: 2 })
+    await change('01', 'complete', '02')
+    expect((await service.snapshot()).habits[0]).toMatchObject({ longestStreak: 1, completedCount: 2 })
+    await change('01', 'restore')
+    const after = await service.snapshot()
+    expect(after.habits[0]).toMatchObject({ completedCount: 1, cycleTodoId: initial.habits[0]!.cycleTodoId })
+    expect(after.todos).toHaveLength(3)
+  })
+
   it('settles habit occurrences atomically with streaks and the terminal count', async (test) => {
     const { service } = await open(test),
       parent = await goal(service)
@@ -251,7 +279,7 @@ describe('native Growth', () => {
     })
     await settle('miss')
     expect((await service.snapshot()).habits[0]).toMatchObject({
-      currentStreak: 0,
+      currentStreak: 1,
       longestStreak: 1,
       completedCount: 1,
     })
@@ -335,14 +363,14 @@ describe('native Growth', () => {
     expect(result.output.affected).toBe(2)
     let snapshot = await service.snapshot()
     expect(snapshot.repeats[0]?.schedule).toMatchObject({ currentDate: '2026-11-03', occurrenceCount: 3 })
-    expect(snapshot.todos.filter(row => row.status === 'abandoned')).toHaveLength(2)
+    expect(snapshot.todos.filter(row => row.status === 'todo')).toHaveLength(3)
     const repeat = snapshot.repeats[0]!,
       current = snapshot.todos.find(row => row.id === repeat.cycleTodoId)!
     const deletion = await apply(service, { kind: 'delete', collection: 'repeats', id: repeat.id, expectedRevision: repeat.revision })
     snapshot = await service.snapshot()
     expect(snapshot.repeats).toHaveLength(0)
     expect(snapshot.todos).toHaveLength(3)
-    expect(snapshot.todos.filter(row => row.status === 'abandoned')).toHaveLength(2)
+    expect(snapshot.todos.filter(row => row.status === 'todo')).toHaveLength(3)
     const detached = snapshot.todos.find(row => row.id === current.id)!
     expect(detached).toEqual({
       ...current,

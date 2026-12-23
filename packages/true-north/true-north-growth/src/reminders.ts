@@ -128,6 +128,9 @@ async function records(manager: EntityManager): Promise<DueRecords> {
   return result
 }
 function active(value: G.GrowthNotification, snapshot: DueRecords): boolean {
+  if (value.kind === 'todo' && value.entityId.startsWith('overdue-'))
+    return snapshot.todos.some(todo => todo.source.kind !== 'none' && todo.status === 'todo' &&
+      todo.planDate < value.slotDate && value.entityId === `overdue-${todo.source.kind}-${todo.source.id}`)
   if (value.kind === 'todo')
     return snapshot.todos.some(
       todo => todo.id === value.entityId && todo.status === 'todo' && todo.source.kind !== 'habit',
@@ -283,8 +286,17 @@ export async function applyGrowthMaintenance(
       queued++
     }
   }
+  const groups = new Map<string, G.GrowthTodo[]>()
   for (const todo of snapshot.todos) {
-    if (todo.status !== 'todo' || todo.source.kind === 'habit') continue
+    if (todo.status !== 'todo') continue
+    if (todo.planDate < now.date && (todo.source.kind === 'habit' || todo.source.kind === 'repeat')) {
+      const key = `overdue-${todo.source.kind}-${todo.source.id}`
+      const group = groups.get(key) ?? []
+      group.push(todo)
+      groups.set(key, group)
+      continue
+    }
+    if (todo.source.kind === 'habit') continue
     if (todo.reminder?.beforeEndMinutes) {
       // Todo deadlines are local wall-clock values, independent of the host timezone.
       const end = todo.planDate + 'T' + todo.planEndTime
@@ -301,6 +313,19 @@ export async function applyGrowthMaintenance(
       todo.planDate < now.date ? rule.overdueTimes : rule.todayTimes,
       todo.planStartTime,
     )
+  }
+  for (const [key, group] of groups) {
+    const first = group[0]
+    if (!first) continue
+    const source = first.source
+    const habit = source.kind === 'habit' ? snapshot.habits.find(item => item.id === source.id) : undefined
+    if (habit?.status === 'paused' || habit?.status === 'abandoned') continue
+    const times = new Set<string>()
+    for (const todo of group) {
+      const slots = (todo.reminder ?? defaults.todo).overdueTimes
+      for (const time of slots) times.add(time === 'planStart' ? todo.planStartTime : time)
+    }
+    await enqueue('todo', { ...first, id: brandString<G.GrowthId>(key), name: `${first.name} × ${group.length}` }, now.date, [...times])
   }
   for (const task of snapshot.tasks) {
     if (task.status !== 'todo' && task.status !== 'doing') continue

@@ -92,6 +92,23 @@ it('shares committed inbox changes across independent devices and deduplicates c
   }
   const devices = await auth.devices()
   expect(devices).toHaveLength(2)
+  const growth = (page: typeof first, command: object) =>
+    desktopRemote(page, 'trueNorthGrowth/execute', { commandId: randomUUID(), command })
+  const created = await growth(owner, { kind: 'createTodo', input: { name: 'Shared overdue item', planDate: '2020-01-01' } })
+  expect(created).toMatchObject({ status: 'applied' })
+  const todo = (await scaffold.ctx.trueNorthGrowth.snapshot()).todos.find(row => row.name === 'Shared overdue item')
+  if (!todo) throw new Error('Missing shared todo')
+  const change = { kind: 'transition', collection: 'todos', id: todo.id, action: 'complete' }
+  const doneAt = '2020-01-02T01:00:00.000Z'
+  expect(await growth(first, { ...change, expectedRevision: 1, doneAt })).toMatchObject({ status: 'applied' })
+  expect(await growth(second, { ...change, expectedRevision: 1 })).toMatchObject({ status: 'conflict' })
+  expect(await growth(second, { ...change, expectedRevision: 2, doneAt: '2020-01-01T01:00:00.000Z' })).toMatchObject({ status: 'applied' })
+  expect(await growth(owner, { ...change, expectedRevision: 3, action: 'restore' })).toMatchObject({ status: 'applied' })
+  for (const page of pages) {
+    expect(await desktopRemote(page, 'trueNorthGrowth/snapshot', {})).toMatchObject({
+      todos: [{ id: todo.id, revision: 4, status: 'todo', doneAt: null }],
+    })
+  }
   const inbox = scaffold.ctx.trueNorthNotifications
   await desktopRemote(owner, 'trueNorthNotifications/markAllRead', { commandId: randomUUID() })
   expect((await inbox.snapshot()).unreadCount).toBe(0)

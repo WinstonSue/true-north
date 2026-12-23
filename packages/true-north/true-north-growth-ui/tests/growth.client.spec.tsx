@@ -365,6 +365,16 @@ it.each(['missing', 'done', 'abandoned'] as const)(
   },
 )
 
+it.each(['done', 'abandoned'] as const)('allows restoring and correcting a %s habit occurrence', (status) => {
+  const snapshot = habitCycle(status)
+  const f = mountPage(snapshot)
+  fireEvent.click(screen.getByRole('button', { name: en.all }))
+  expect(screen.getByRole('button', { name: en.restore })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: status === 'done' ? en.editDoneAt : en.complete }))
+  expect(screen.getByRole('radio', { name: en.completedCustom })).toBeDefined()
+  expect(f.dispatch).not.toHaveBeenCalled()
+})
+
 it('keeps completed habits terminal instead of offering an unsupported restore', () => {
   const snapshot = habitCycle('done')
   snapshot.habits = snapshot.habits.map(habit => ({

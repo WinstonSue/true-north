@@ -23,6 +23,19 @@
         document.querySelector('p').textContent = '无法连接主设备。请确认主设备上的知止正在运行，并检查网络。连接恢复后才能修改数据。'
         document.querySelector('a').textContent = '重试'
       }
+      async function retryHost() {
+        try {
+          const response = await fetch('/auth/session', { cache: 'no-store', redirect: 'error' })
+          if (response.status === 204 || response.status === 401) {
+            location.replace('/')
+            return
+          }
+        } catch (error) {
+          // Keep the offline page while the selected host is unavailable.
+        }
+        setTimeout(retryHost, 5000)
+      }
+      setTimeout(retryHost, 5000)
       document.querySelector('a').onclick = event => {
         event.preventDefault()
         location.reload()

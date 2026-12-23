@@ -1,5 +1,6 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
+import { DeviceWindows } from './device-windows.ts'
 import { installFileActions } from './file-actions.ts'
 import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
 import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
@@ -1310,6 +1311,9 @@ async function main(): Promise<void> {
       { role: 'hideOthers', label: currentDesktopLocale().messages.hideOtherApplications },
       { role: 'unhide', label: currentDesktopLocale().messages.showAllApplications }, { type: 'separator' }]
     : []
+  const devices = new DeviceWindows(join(app.getPath('userData'), 'desktop', 'devices.json'),
+    () => mainWindow, () => currentDesktopLocale().id === 'zh-CN',
+    () => quitting || isMandatory() || !enteredWorkspace)
   const applicationItems = (): MenuItemConstructorOptions[] => [
     // Windows has no system About panel; Electron's fallback is a plain
     // message box, so the shell shows its own dimmed dialog instead.
@@ -1345,8 +1349,10 @@ async function main(): Promise<void> {
         label: darwin ? app.name : currentDesktopLocale().messages.application,
         submenu: [...applicationItems(), devToolsF12Shortcut],
       }, ...platformMenus()]))
+    devices.refresh()
     tray?.relabel()
   }
+  await devices.initialize()
   refreshApplicationMenu()
   const trayIconPath = development ? join(app.getAppPath(), 'resources', 'true-north', 'app.ico') : join(process.resourcesPath, 'tray.ico')
   if (process.platform === 'win32') {
@@ -1482,15 +1488,18 @@ async function main(): Promise<void> {
     await navigateMain(applicationUrl)
     if (isQuitting() || recovery.active || window.isDestroyed()) return
     if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
-    if (activate) window.show()
-    else window.showInactive()
     enteredWorkspace = true
+    const remote = await devices.restore()
+    if (!remote) {
+      if (activate) window.show()
+      else window.showInactive()
+    }
     if (welcomeWindow !== undefined) {
       welcomeWindow.close()
       window.webContents.send(DESKTOP_IPC.enterWorkspace)
     }
     welcomeWindow = undefined
-    if (raiseAfterUpdate) {
+    if (!remote && raiseAfterUpdate) {
       raiseAfterUpdate = false
       window.moveTop()
       window.focus()
@@ -1576,6 +1585,7 @@ async function main(): Promise<void> {
   focusPrimaryWindow = () => {
     if (quitting) return
     if (isMandatory()) { mandatoryUI?.focus(); return }
+    if (!welcomeWindow && devices.focus()) return
     const window = welcomeWindow ?? mainWindow
     if (window === undefined || window.isDestroyed()) {
       try { createMainWindow() } catch (error) { reportFatal(error, 'main'); return }
@@ -1604,6 +1614,7 @@ async function main(): Promise<void> {
   const finishQuit = (): void => {
     quitting = true
     shuttingDown = true
+    devices.dispose()
     updateJournal?.action('quit-requested')
     quitConfirmation.dispose()
     backgroundNotice?.dispose()
@@ -1630,6 +1641,7 @@ async function main(): Promise<void> {
       shuttingDown = true
       quitConfirmation.dispose()
       backgroundNotice?.dispose()
+      devices.dispose()
       updateJournal?.action('quit-requested')
       tray?.dispose()
       updateDialog.dispose()

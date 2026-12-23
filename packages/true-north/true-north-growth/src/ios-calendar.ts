@@ -28,18 +28,19 @@ type Month = Extract<GrowthRepeatRule, { repeatMode: 'monthly' }>['repeatConfig'
 function monthly(m: Month) {
   if (m.monthlyType === 'ordinalWeek') {
     const { ordinalWeek, ordinalWeekdays } = m.ordinalWeek
-    if (!ordinalWeekdays.length) throw new Error('Missing recurrence weekday')
-    return 'BYDAY=' + (ordinalWeek === 5 ? 1 : ordinalWeek) + weekdays[ordinalWeekdays[0] ?? 0]
+    const first = ordinalWeekdays[0]
+    if (first === undefined) throw new Error('Missing recurrence weekday')
+    return 'BYDAY=' + String(ordinalWeek === 5 ? 1 : ordinalWeek) + String(weekdays[first])
   }
   if (m.monthlyType === 'ordinalDay')
     return m.ordinalDay.ordinalDayType === 'day'
-      ? 'BYMONTHDAY=' + m.ordinalDay.ordinalDay
+      ? 'BYMONTHDAY=' + String(m.ordinalDay.ordinalDay)
       : 'BYDAY=' +
           (m.ordinalDay.ordinalDayType === 'workday' ? 'MO,TU,WE,TH,FR' : 'SA,SU') +
           ';BYSETPOS=' +
-          m.ordinalDay.ordinalDay
+          String(m.ordinalDay.ordinalDay)
   // The organizer clamps the 29th–31st to the last available day.
-  return 'BYMONTHDAY=' + m.day + (m.day > 28 ? ',-1;BYSETPOS=1' : '')
+  return 'BYMONTHDAY=' + String(m.day) + (m.day > 28 ? ',-1;BYSETPOS=1' : '')
 }
 
 function pattern(r: GrowthRepeatRule) {
@@ -65,24 +66,23 @@ function pattern(r: GrowthRepeatRule) {
     }
     case 'custom': {
       const c = r.repeatConfig
-      if (c.intervalUnit === 'day') return 'DAILY;INTERVAL=' + c.interval
-      if (c.intervalUnit === 'week') return 'WEEKLY;INTERVAL=' + (c.interval * new Set(c.week.weekdays).size + 1)
+      if (c.intervalUnit === 'day') return 'DAILY;INTERVAL=' + String(c.interval)
+      if (c.intervalUnit === 'week') return 'WEEKLY;INTERVAL=' + String(c.interval * new Set(c.week.weekdays).size + 1)
       if (c.intervalUnit === 'month') {
         const part = monthly(c.month)
-        return part && 'MONTHLY;INTERVAL=' + (c.interval + 1) + ';' + part
+        return part && 'MONTHLY;INTERVAL=' + String(c.interval + 1) + ';' + part
       }
-      if (c.intervalUnit === 'year') {
+      {
         const y = c.year
         if (y.yearlyType === 'ordinalWeek')
           return (
             'MONTHLY;INTERVAL=' +
-            12 * (c.interval + 1) +
+            String(12 * (c.interval + 1)) +
             ';' +
             monthly({ monthlyType: 'ordinalWeek', ordinalWeek: y.ordinalWeek })
           )
-        return 'MONTHLY;INTERVAL=' + 12 * (c.interval * new Set(y.month.month).size + 1) + ';' + monthly(y.month)
+        return 'MONTHLY;INTERVAL=' + String(12 * (c.interval * new Set(y.month.month).size + 1)) + ';' + monthly(y.month)
       }
-      return null
     }
     default:
       return null
@@ -122,9 +122,9 @@ function* future(schedule: GrowthSchedule, time: string) {
         r.repeatEndMode === 'toDate'
           ? ';UNTIL=' + date(r.repeatEndDate) + 'T235959'
           : Number.isFinite(remaining)
-            ? ';COUNT=' + Math.ceil(remaining / phases)
+            ? ';COUNT=' + String(Math.ceil(remaining / phases))
             : ''
-      yield { key, suffix: phases === 1 ? '' : '-' + phase, lines: ['RRULE:FREQ=' + freq + end] }
+      yield { key, suffix: phases === 1 ? '' : '-' + String(phase), lines: ['RRULE:FREQ=' + freq + end] }
       remaining--
       if (++phase >= phases) return
       continue
@@ -172,7 +172,7 @@ export function iosCalendar(snapshot: GrowthSnapshot, today: string): string {
           'BEGIN:VALARM',
           'ACTION:DISPLAY',
           'DESCRIPTION:' + escapeText(t.name),
-          'TRIGGER:' + (offset < 0 ? '-' : '') + 'PT' + Math.abs(offset) + 'M',
+          'TRIGGER:' + (offset < 0 ? '-' : '') + 'PT' + String(Math.abs(offset)) + 'M',
           'END:VALARM',
         )
     }
@@ -189,7 +189,7 @@ export function iosCalendar(snapshot: GrowthSnapshot, today: string): string {
         t,
         t.id,
         [],
-        habit ? (t.planDate < today ? [] : times) : t.planDate < today ? rule.overdueTimes : rule.todayTimes,
+        habit ? (t.planDate < today ? [] : times) : t.planDate < today ? (t.source.kind === 'repeat' ? [] : rule.overdueTimes) : rule.todayTimes,
         habit ? undefined : t.reminder?.beforeEndMinutes,
       )
     if (!owner || owner.status !== 'active') continue

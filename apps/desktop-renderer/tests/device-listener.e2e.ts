@@ -350,3 +350,57 @@ it.runIf(process.env.DSH_TEST_PWA)('launches the installed PWA with the existing
     await session.send('PWA.uninstall', { manifestId })
   }
 })
+
+it.runIf(process.platform === 'darwin')('keeps a disconnected device selected until the user switches back', async () => {
+  const { application, page } = await isolatedDesktop()
+  expect(await application.evaluate(({ Menu }) =>
+    Menu.getApplicationMenu()?.items.some(item => /^(Device|设备) ·/u.test(item.label)))).toBe(false)
+  const choose = async (owner: typeof page, index: number) => {
+    await application.evaluate(({ Menu }, index) => {
+      const popup = Object.getOwnPropertyDescriptor(Menu.prototype, 'popup')
+      if (!popup) throw new Error('Missing popup')
+      Menu.prototype.popup = function () {
+        Object.defineProperty(Menu.prototype, 'popup', popup)
+        const item = this.items[index]
+        if (!item) throw new Error('Missing device action')
+        const click = item.click as () => void
+        click.call(item)
+      }
+    }, index)
+    await owner.locator('[data-device-picker]').click({ timeout: 5000 })
+  }
+  const picker = page.locator('[data-device-picker]')
+  await picker.waitFor({ timeout: 6000 })
+  expect(await picker.innerText()).toMatch(/This computer|本机/u)
+  await page.locator('[data-sidebar-toggle]').click()
+  await expect.poll(() => picker.locator('span').isVisible()).toBe(false)
+  expect(await picker.isVisible()).toBe(true)
+  const prompt = application.waitForEvent('window')
+  await choose(page, 2)
+  const form = await prompt
+  await form.locator('input').fill('https://127.0.0.1:1/pair#' + 'x'.repeat(43))
+  const remote = application.waitForEvent('window')
+  await form.evaluate(() => { setTimeout(() => { document.querySelector('form')!.requestSubmit() }, 20) })
+  const view = await remote
+  const win = await application.browserWindow(view)
+  await expect.poll(() => win.evaluate((w: { getTitle(): string }) => w.getTitle())).toMatch(/Offline|离线/)
+  const local = await application.browserWindow(page)
+  expect(await local.evaluate((w: { isVisible(): boolean }) => w.isVisible())).toBe(false)
+  const secondPrompt = application.waitForEvent('window')
+  await choose(view, 3)
+  const secondForm = await secondPrompt
+  await secondForm.locator('input').fill('https://127.0.0.1:7/pair#' + 'y'.repeat(43))
+  const secondRemote = application.waitForEvent('window')
+  await secondForm.evaluate(() => { setTimeout(() => { document.querySelector('form')!.requestSubmit() }, 20) })
+  const secondPage = await secondRemote
+  const second = await application.browserWindow(secondPage)
+  const visible = (w: { isVisible(): boolean }) => w.isVisible()
+  await expect.poll(() => second.evaluate(visible)).toBe(true)
+  expect(await win.evaluate(visible)).toBe(false)
+  await choose(secondPage, 1)
+  await expect.poll(() => win.evaluate(visible)).toBe(true)
+  expect(await second.evaluate(visible)).toBe(false)
+  await choose(view, 0)
+  await expect.poll(() => local.evaluate((w: { isVisible(): boolean }) => w.isVisible())).toBe(true)
+  expect(await win.evaluate((w: { isVisible(): boolean }) => w.isVisible())).toBe(false)
+}, 90000)

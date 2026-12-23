@@ -503,7 +503,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
           }
           const mutation = new GrowthMutation(manager, commandId, this.config.catchUpBatchSize, (id) => {
             unavailableCycles.add(id)
-          })
+          }, this.config.timeZone)
           let receipt: T.GrowthReceipt
           const maintenance = command.kind === 'updateAgenda' || command.kind === 'updateReminders' || command.kind === 'syncDue'
           if (command.kind === 'reverse') {

@@ -1,4 +1,5 @@
 /** Atomic Growth hierarchy, occurrence and focus rules over one SQLite transaction. */
+import { growthCalendar } from './reminders.ts'
 import { randomUUID } from 'node:crypto'
 import type { EntityManager } from 'typeorm'
 import dayjs from 'dayjs'
@@ -32,6 +33,7 @@ export class GrowthMutation {
    * @param manager - Writer shared by records, event facts and the eventual command receipt.
    * @param commandId - Stable identity of this reviewed operation.
    * @param catchUpBatchSize - Maximum overdue occurrences settled by one command.
+   * @param timeZone - Calendar zone for completion dates.
    * @param unavailableCycle - Collect an unverified cycle for reporting after the transaction.
    */
   constructor(
@@ -39,6 +41,7 @@ export class GrowthMutation {
     private readonly commandId: T.GrowthCommandId,
     private readonly catchUpBatchSize: number,
     private readonly unavailableCycle: (repeatId: T.GrowthId) => void,
+    private readonly timeZone: string,
   ) {}
 
   /**
@@ -603,48 +606,69 @@ export class GrowthMutation {
   }
   private async settleTodo(todo: T.GrowthTodo, action: Transition['action'], doneAt = this.now): Promise<T.GrowthTodo> {
     const source = todo.source
-    if (action === 'restore') {
-      if (source.kind === 'habit' || source.kind === 'repeat')
-        rejectGrowth('cycleOwned', 'Recurring occurrence history cannot be reopened. Continue its owner cycle.')
-      if (todo.status === 'todo') rejectGrowth('invalidState', 'The todo is already open.')
-      return this.put('todos', { ...this.changed(todo), status: 'todo', doneAt: null, abandonedAt: null })
+    const restore = action === 'restore'
+    const complete = action === 'complete'
+    const abandon = action === 'abandon' || action === 'miss'
+    if (!(restore && todo.status !== 'todo' || complete || abandon && todo.status === 'todo'))
+      rejectGrowth('invalidState', 'Choose a valid todo transition.')
+    const habit = source.kind === 'habit' ? (await this.all('habits')).find(row => row.id === source.id) : undefined
+    const owner = source.kind === 'repeat' ? (await this.all('repeats')).find(row => row.id === source.id) : habit
+    const current = owner?.cycleTodoId === todo.id
+    if (current && owner.status !== 'active')
+      rejectGrowth('cycleOwned', 'Resume the owner before settling its current occurrence.')
+    const value = await this.put('todos', {
+      ...this.changed(todo),
+      status: restore ? 'todo' : complete ? 'done' : 'abandoned',
+      doneAt: complete ? doneAt : null,
+      abandonedAt: restore || complete ? null : this.now,
+    }, false, complete ? doneAt : this.now)
+    if (habit) {
+      const updated = this.changed(habit)
+      await this.recount(updated)
+      if (current && !restore) await this.advanceHabit(updated)
+      else await this.put('habits', updated)
+    } else if (current && !restore && source.kind === 'repeat') {
+      await this.advanceRepeat(await this.get('repeats', source.id))
     }
-    if (todo.status !== 'todo' || !['complete', 'abandon', 'miss'].includes(action))
-      rejectGrowth('invalidState', 'Only an open todo can be completed or missed.')
-    if (source.kind === 'habit' || source.kind === 'repeat') {
-      const owner = await this.get(source.kind === 'habit' ? 'habits' : 'repeats', source.id)
-      if (owner.status !== 'active' || owner.cycleTodoId !== todo.id)
-        rejectGrowth('cycleOwned', 'Only the active owner occurrence can be settled.')
-    }
-    const value = await this.put(
-      'todos',
-      {
-        ...this.changed(todo),
-        status: action === 'complete' ? 'done' : 'abandoned',
-        doneAt: action === 'complete' ? doneAt : null,
-        abandonedAt: action === 'complete' ? null : this.now,
-      },
-      false,
-      action === 'complete' ? doneAt : this.now,
-    )
-    if (source.kind === 'habit' || source.kind === 'repeat')
-      await this.advance(source.kind, source.id, action === 'complete')
     return value
   }
-  private async advance(kind: 'habit' | 'repeat', id: T.GrowthId, completed: boolean): Promise<void> {
-    if (kind === 'habit') {
-      const value = this.changed(await this.get('habits', id))
-      value.cycleTodoId = null
-      value.currentStreak = completed ? value.currentStreak + 1 : 0
-      value.longestStreak = Math.max(value.longestStreak, value.currentStreak)
-      value.completedCount += completed ? 1 : 0
-      if (advanceGrowthSchedule(value.schedule)) await this.cycle(value, 'habit')
-      else {
-        value.status = 'completed'
-        value.doneAt = this.now
+  private async recount(habit: T.GrowthHabit, today = growthCalendar(this.now, this.timeZone).date): Promise<void> {
+    const rows = (await this.all('todos')).filter(t => t.source.kind === 'habit' && t.source.id === habit.id)
+    const days = new Set<string>()
+    habit.completedCount = 0
+    for (const row of rows) {
+      if (row.status !== 'done' || !row.doneAt) continue
+      habit.completedCount++
+      days.add(growthCalendar(row.doneAt, this.timeZone).date)
+    }
+    const rule = habit.schedule.rule
+    const daily = rule.repeatMode === 'daily'
+    const calendar = new Set([...days, ...rows.map(row => row.planDate)])
+    let last: string | undefined
+    let streak = 0
+    habit.longestStreak = 0
+    for (const date of [...calendar].sort()) {
+      if (!days.has(date)) {
+        if (date < today && !daily) streak = 0
+        continue
       }
-      await this.put('habits', value)
-    } else await this.advanceRepeat(await this.get('repeats', id))
+      if (daily && last && dayjs(date).diff(dayjs(last), 'day') !== 1) streak = 0
+      streak++
+      habit.longestStreak = Math.max(habit.longestStreak, streak)
+      last = date
+    }
+    const latest = last
+    habit.currentStreak = daily && latest && rows.some(row => row.planDate > latest && row.planDate < today)
+      ? 0 : streak
+  }
+  private async advanceHabit(value: T.GrowthHabit): Promise<void> {
+    value.cycleTodoId = null
+    if (advanceGrowthSchedule(value.schedule)) await this.cycle(value, 'habit')
+    else {
+      value.status = 'completed'
+      value.doneAt = this.now
+    }
+    await this.put('habits', value)
   }
   private async advanceRepeat(repeat: T.GrowthRepeat): Promise<void> {
     const value = this.changed(repeat)
@@ -741,7 +765,11 @@ export class GrowthMutation {
               ))
           )
         })
-      if (pending) await this.settleTodo(pending, 'miss')
+      if (pending?.source.kind === 'habit') {
+        const habit = this.changed(await this.get('habits', pending.source.id))
+        await this.recount(habit, today)
+        await this.advanceHabit(habit)
+      } else if (pending?.source.kind === 'repeat') await this.advanceRepeat(await this.get('repeats', pending.source.id))
       else if (!(await this.recoverDeletedRepeat(todos, repeats))) break
       affected++
     }
