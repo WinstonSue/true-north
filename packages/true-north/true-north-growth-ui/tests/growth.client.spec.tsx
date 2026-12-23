@@ -658,7 +658,37 @@ it.each(['planned', 'now', 'custom'] as const)(
   },
 )
 
-it('keeps all-todo completion on the original omitted-time path', async () => {
+it('checks the deadline when the agenda checkbox is clicked', () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-14T09:59:00'))
+  const f = mountPage(data())
+  const checkbox = screen.getByRole('checkbox', { name: 'Complete Review outline' })
+  vi.setSystemTime(new Date('2026-11-14T10:01:00'))
+  fireEvent.click(checkbox)
+  expect(screen.getByRole('radio', { name: en.completedCustom })).toBeDefined()
+  expect(f.dispatch).not.toHaveBeenCalled()
+})
+
+it('records a custom completion time for an overdue item in all todos', async () => {
+  const snapshot = data()
+  snapshot.todos = snapshot.todos.map(todo => ({ ...todo, planDate: '2020-01-01' }))
+  const f = mountPage(snapshot)
+  fireEvent.click(screen.getByRole('button', { name: en.all }))
+  fireEvent.click(screen.getByRole('button', { name: en.complete }))
+  const dialog = within(screen.getByRole('dialog', { name: en.confirmAction }))
+  fireEvent.click(dialog.getByRole('radio', { name: en.completedCustom }))
+  pickDate(dialog.getByLabelText(en.completionTime), '2020-01-01 09:45:15')
+  fireEvent.click(dialog.getByRole('button', { name: en.confirmAction }))
+  await waitFor(() => {
+    expect(f.dispatch.mock.calls[0]?.[0].command).toMatchObject({
+      action: 'complete', doneAt: new Date('2020-01-01T09:45:15').toISOString(),
+    })
+  })
+})
+
+it('omits the completion time before the deadline in all todos', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2019-12-31T12:00:00'))
   const snapshot = data()
   snapshot.todos = snapshot.todos.map(todo => ({ ...todo, planDate: '2020-01-01' }))
   const f = mountPage(snapshot)

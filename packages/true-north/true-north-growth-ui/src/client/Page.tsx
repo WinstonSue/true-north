@@ -209,6 +209,8 @@ export function GrowthPage(props: Props) {
   const addTaskDay = (day: string) => {
     actions.edit({ ...editGrowth('tasks'), startAt: `${day}T00:00`, endAt: `${day}T23:59` })
   }
+  const isOverdue = (todo: G.GrowthTodo) =>
+    new Date(`${todo.planDate}T${todo.planEndTime}`).getTime() < Date.now()
   const open = (row?: Record, action: 'edit' | 'delete' | Transition = 'edit') => {
     if (collection === 'habits' && (action === 'complete' || action === 'miss')) {
       const cycle = row && data ? habitOccurrence(data, row.id) : { status: 'missing' as const }
@@ -234,11 +236,10 @@ export function GrowthPage(props: Props) {
     const next = { ...editGrowth(collection, row ?? null), action }
     if (
       collection === 'todos' &&
-      todoView !== 'all' &&
       action === 'complete' &&
       row &&
       'planDate' in row &&
-      new Date(`${row.planDate}T${row.planEndTime}`).getTime() < Date.now()
+      isOverdue(row)
     ) {
       next.completionTime = 'planned'
       next.doneAt = `${row.planDate}T${row.planEndTime}`
@@ -414,7 +415,6 @@ export function GrowthPage(props: Props) {
     const pastDeadline = listedTask?.endAt && (listedTask.status === 'todo' || listedTask.status === 'doing') &&
       Date.parse(listedTask.endAt) < Date.now()
     const quick = todo?.status === 'todo'
-    const overdue = quick && new Date(todo.planDate + 'T' + todo.planEndTime).getTime() < Date.now()
     const cycle =
       collection === 'habits' && 'status' in row && row.status === 'active' && data
         ? habitOccurrence(data, row.id)
@@ -433,7 +433,7 @@ export function GrowthPage(props: Props) {
         {quick && (
           <Checkbox className={css.quickDone} label={t('quickDone', { name: todo.name })} checked={false} disabled={busy || preparing || !!request}
             onChange={() => {
-              if (overdue) open(todo, 'complete')
+              if (isOverdue(todo)) open(todo, 'complete')
               else void submit({ kind: 'transition', collection: 'todos', id: todo.id, expectedRevision: todo.revision, action: 'complete' })
             }} />
         )}

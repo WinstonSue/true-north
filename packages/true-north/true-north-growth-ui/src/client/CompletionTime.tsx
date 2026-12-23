@@ -1,4 +1,4 @@
-/** Overdue day-agenda completions retain the original explicit historical-time review. */
+/** Review the actual completion time for an overdue todo. */
 import { DesignDateTimePicker } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { GrowthEditor } from './model.ts'

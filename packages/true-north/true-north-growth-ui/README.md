@@ -37,7 +37,7 @@ Tasks provide current-day agenda, month and all-task views. The agenda groups un
 
 Goals retain expandable ancestor paths while filtering by keyword, multiple statuses, type, importance, difficulty and overlapping planned dates. A selected goal's overview shows its own direct task and habit counts, description and dates. Detail links and contextual creation retain the selected parent. Choose Create with AI from the goal, task, todo or habit add menu to prepare an unsent conversation draft. Review and edit the proposed goal or habit before confirming. Dismissal creates no record. Switching creation types replaces the intact prompt in the current editor and keeps your notes and attachments.
 
-Use the habit list to complete or mark the current check-in as missed. Both actions review the same exact todo occurrence and version. Missing or settled occurrences remain visible. Overdue day-agenda completion offers planned-end, current or custom time, freezing the chosen instant for unknown retries. All-todo completion keeps the ordinary current-time behavior.
+Use the habit list to complete or mark the current check-in as missed. Both actions review the same exact todo occurrence and version. Missing or settled occurrences remain visible. Completing an individual overdue todo in any todo view offers planned-end, current or custom time, freezing the chosen instant for unknown retries. Batch completion uses the current time.
 
 -----
 
