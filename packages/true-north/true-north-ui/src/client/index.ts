@@ -2,8 +2,8 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
-import { AgentToolsSettings, type AgentToolSettingsEntry } from './AgentToolsSettings.tsx'
-import { DataBackupSettings, type DataBackupSettingsInjected } from './DataBackupSettings.tsx'
+import { AgentToolsSectionIcon, AgentToolsSettings, type AgentToolSettingsEntry } from './AgentToolsSettings.tsx'
+import { DataBackupSectionIcon, DataBackupSettings, type DataBackupSettingsInjected } from './DataBackupSettings.tsx'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -47,12 +47,17 @@ export function apply(ctx: Context): void {
   const productTitle = ctx.locale.bind('trueNorth')
   const device = typeof document !== 'undefined' && !!document.querySelector('meta[name="tn-device"]')
   const toolSettings = createSnapshotStore<readonly AgentToolSettingsEntry[]>([])
-  if (!device) ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section', id: 'true-north-agent-tools', order: 45,
-    label: () => productTitle('settings.agentTools'),
-    children: { 'plugins.item': { kind: 'list', scope: 'root' } },
-    inject: () => ({ hooks: { items: toolSettings } }),
-  }, AgentToolsSettings))
+  if (!device) {
+    ctx.slots.inject('settings.section', () => ctx.slots.register({
+      name: 'settings.section', id: 'true-north-agent-tools', order: 45,
+      label: () => productTitle('settings.agentTools'),
+      children: { 'plugins.item': { kind: 'list', scope: 'root' } },
+      inject: () => ({ hooks: { items: toolSettings } }),
+    }, AgentToolsSettings))
+    ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+      name: 'settings.section.icon', id: 'true-north-agent-tools',
+    }, AgentToolsSectionIcon))
+  }
   ctx.inject(['remote.trueNorthBusiness'], (scope) => {
     if (device) return
     scope.slots.inject('settings.section', () => scope.slots.register({
@@ -65,6 +70,9 @@ export function apply(ctx: Context): void {
         pruneStorage: () => scope.remote.trueNorthBusiness.pruneStorage(),
       }),
     }, DataBackupSettings))
+    scope.slots.inject('settings.section.icon', () => scope.slots.register({
+      name: 'settings.section.icon', id: 'true-north-data-backup',
+    }, DataBackupSectionIcon))
   })
   ctx.effect(() => {
     let active = true

@@ -1,4 +1,5 @@
 /** Existing Shell and Subagent forms hosted by the product Settings page. */
+import { IconSlidersTwoOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { HostObservable, InjectFace, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
@@ -16,6 +17,15 @@ export interface AgentToolsSettingsInjected {
 }
 
 type Props = PropsRuntime<'settings.section'> & PropsRenderSlots<'plugins.item'> & InjectFace<AgentToolsSettingsInjected>
+
+/**
+ * Render the settings navigation icon for Agent tools.
+ * @param props - Slot-supplied icon dimensions.
+ * @returns Sliders glyph matching settings rail stroke weight.
+ */
+export function AgentToolsSectionIcon({ size }: PropsRuntime<'settings.section.icon'>) {
+  return <IconSlidersTwoOutlineMedium size={size} />
+}
 
 /**
  * Render the existing forms without plugin installation or management controls.

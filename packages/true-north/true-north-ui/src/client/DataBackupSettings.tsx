@@ -1,8 +1,8 @@
 /** Local storage backup and history-retention controls inside True North Settings. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import { Button, InlineNotice, ListSkeleton, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconArchiveCheckOutlineMedium, InlineNotice, ListSkeleton, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import css from './DataBackupSettings.module.css'
@@ -32,6 +32,15 @@ function formatBytes(bytes: number): string {
 function formatTimestamp(iso: string): string {
   const date = new Date(iso)
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
+}
+
+/**
+ * Render the settings navigation icon for Data and backup.
+ * @param props - Slot-supplied icon dimensions.
+ * @returns Verified archive glyph matching settings rail stroke weight.
+ */
+export function DataBackupSectionIcon({ size }: PropsRuntime<'settings.section.icon'>) {
+  return <IconArchiveCheckOutlineMedium size={size} />
 }
 
 /**
