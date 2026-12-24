@@ -4,7 +4,7 @@ import { TLSSocket } from 'node:tls'
 import { request } from 'node:https'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { get } from 'node:http'
+import { createServer, get } from 'node:http'
 import { launchDesktopSession, waitForDesktopWorkspace } from './desktop-session.ts'
 import { loopbackPort, manageDevices, startDeviceListener } from './device-listener.ts'
 import { dirname, join } from 'node:path'
@@ -351,24 +351,78 @@ it.runIf(process.env.DSH_TEST_PWA)('launches the installed PWA with the existing
   }
 })
 
+async function choose(application: import('playwright').ElectronApplication, owner: import('playwright').Page, index: number) {
+  await application.evaluate(({ Menu }, index) => {
+    const popup = Object.getOwnPropertyDescriptor(Menu.prototype, 'popup')
+    if (!popup) throw new Error('Missing popup')
+    Menu.prototype.popup = function () {
+      Object.defineProperty(Menu.prototype, 'popup', popup)
+      const item = this.items[index]
+      if (!item) throw new Error('Missing device action')
+      const click = item.click as () => void
+      click.call(item)
+    }
+  }, index)
+  await owner.locator('[data-device-picker]').click({ timeout: 5000 })
+}
+
+it.runIf(process.platform === 'darwin')('opens an isolated website in a paired device window', async () => {
+  const scaffold = await launchWebScaffold({
+    firstUse: true,
+    extraOverlayPath: join(REPO_ROOT, 'packages/true-north/true-north-app/cordis.patch.yml'),
+    extraInstallAnchors: [join(REPO_ROOT, 'packages/true-north/true-north-app/package.json')],
+    agentPresets: { default: 'personal' },
+  })
+  onTestFinished(() => scaffold.close())
+  const { auth, origin } = await startDeviceListener(scaffold.ctx)
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html', 'X-Frame-Options': 'DENY' })
+    response.end('<title>Independent preview</title><p>Visible article</p>')
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  onTestFinished(() => new Promise<void>(resolve => server.close(() => { resolve() })))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Missing preview server')
+  const target = 'http://127.0.0.1:' + String(address.port) + '/'
+  const { application, page } = await isolatedDesktop()
+  await application.evaluate(({ app }, origin) => {
+    app.on('certificate-error', (event, _contents, url, _error, _cert, callback) => {
+      if (new URL(url).origin === origin) { event.preventDefault(); callback(true) }
+      else callback(false)
+    })
+  }, origin)
+  const prompt = application.waitForEvent('window')
+  await choose(application, page, 2)
+  const form = await prompt
+  await form.locator('input').fill(auth.invite(origin).url)
+  const remote = application.waitForEvent('window')
+  await form.evaluate(() => { setTimeout(() => { document.querySelector('form')!.requestSubmit() }, 20) })
+  const view = await remote
+  await view.locator('[data-composer-input]').first().waitFor({ timeout: 20000 })
+  expect(await view.evaluate(() => Object.keys(Reflect.get(window, 'dshDesktop')))).toEqual(['protocolVersion', 'browser'])
+  await view.locator('[data-sidebar-workbench-toggle]').click({ timeout: 5000 })
+  await view.locator('[data-sidebar-right-guide-entry="browser"]').click({ timeout: 5000 })
+  const bar = view.locator('[data-sidebar-browser-stage]').locator('xpath=../..').locator('input').first()
+  await bar.fill(target, { timeout: 5000 })
+  await bar.press('Enter')
+  await expect.poll(() => application.evaluate(({ BrowserWindow, WebContentsView, session }, target) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      for (const child of window.contentView.children) {
+        if (child instanceof WebContentsView && child.getVisible() && child.webContents.getURL() === target) {
+          const guest = child.webContents
+          if (guest.session === window.webContents.session || guest.session === session.fromPartition('persist:embedded-browser')) return 'shared'
+          return guest.executeJavaScript('document.body.innerText')
+        }
+      }
+    }
+    return ''
+  }, target), { timeout: 10000 }).toBe('Visible article')
+})
+
 it.runIf(process.platform === 'darwin')('keeps a disconnected device selected until the user switches back', async () => {
   const { application, page } = await isolatedDesktop()
   expect(await application.evaluate(({ Menu }) =>
     Menu.getApplicationMenu()?.items.some(item => /^(Device|设备) ·/u.test(item.label)))).toBe(false)
-  const choose = async (owner: typeof page, index: number) => {
-    await application.evaluate(({ Menu }, index) => {
-      const popup = Object.getOwnPropertyDescriptor(Menu.prototype, 'popup')
-      if (!popup) throw new Error('Missing popup')
-      Menu.prototype.popup = function () {
-        Object.defineProperty(Menu.prototype, 'popup', popup)
-        const item = this.items[index]
-        if (!item) throw new Error('Missing device action')
-        const click = item.click as () => void
-        click.call(item)
-      }
-    }, index)
-    await owner.locator('[data-device-picker]').click({ timeout: 5000 })
-  }
   const picker = page.locator('[data-device-picker]')
   await picker.waitFor({ timeout: 6000 })
   expect(await picker.innerText()).toMatch(/This computer|本机/u)
@@ -376,7 +430,7 @@ it.runIf(process.platform === 'darwin')('keeps a disconnected device selected un
   await expect.poll(() => picker.locator('span').isVisible()).toBe(false)
   expect(await picker.isVisible()).toBe(true)
   const prompt = application.waitForEvent('window')
-  await choose(page, 2)
+  await choose(application, page, 2)
   const form = await prompt
   await form.locator('input').fill('https://127.0.0.1:1/pair#' + 'x'.repeat(43))
   const remote = application.waitForEvent('window')
@@ -387,7 +441,7 @@ it.runIf(process.platform === 'darwin')('keeps a disconnected device selected un
   const local = await application.browserWindow(page)
   expect(await local.evaluate((w: { isVisible(): boolean }) => w.isVisible())).toBe(false)
   const secondPrompt = application.waitForEvent('window')
-  await choose(view, 3)
+  await choose(application, view, 3)
   const secondForm = await secondPrompt
   await secondForm.locator('input').fill('https://127.0.0.1:7/pair#' + 'y'.repeat(43))
   const secondRemote = application.waitForEvent('window')
@@ -397,10 +451,10 @@ it.runIf(process.platform === 'darwin')('keeps a disconnected device selected un
   const visible = (w: { isVisible(): boolean }) => w.isVisible()
   await expect.poll(() => second.evaluate(visible)).toBe(true)
   expect(await win.evaluate(visible)).toBe(false)
-  await choose(secondPage, 1)
+  await choose(application, secondPage, 1)
   await expect.poll(() => win.evaluate(visible)).toBe(true)
   expect(await second.evaluate(visible)).toBe(false)
-  await choose(view, 0)
+  await choose(application, view, 0)
   await expect.poll(() => local.evaluate((w: { isVisible(): boolean }) => w.isVisible())).toBe(true)
   expect(await win.evaluate((w: { isVisible(): boolean }) => w.isVisible())).toBe(false)
 }, 90000)

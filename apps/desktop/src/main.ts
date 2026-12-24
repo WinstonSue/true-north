@@ -27,6 +27,7 @@ import {
   session,
   shell,
   type IpcMainInvokeEvent,
+  type WebContents,
   type MenuItemConstructorOptions,
 } from 'electron'
 import { resolveDesktopPaths } from './paths.ts'
@@ -905,29 +906,36 @@ async function main(): Promise<void> {
     return target
   })
 
+  const previews = new Map<WebContents, { origin: string; guests: DesktopBrowserGuests }>()
+  const previewFor = (event: IpcMainInvokeEvent): DesktopBrowserGuests => {
+    const preview = previews.get(event.sender)
+    if (!preview) {
+      assertProductSender(event)
+      return browserGuests
+    }
+    const frame = event.senderFrame
+    if (!frame || frame !== event.sender.mainFrame || new URL(frame.url).origin !== preview.origin
+      || new URL(frame.url).pathname !== '/') throw new Error('Invalid device preview sender')
+    return preview.guests
+  }
   ipcMain.handle(DESKTOP_IPC.browserAcquire, (event) => {
-    assertProductSender(event)
-    return browserGuests.acquire(event.sender)
+    return previewFor(event).acquire(event.sender)
   })
   ipcMain.handle(DESKTOP_IPC.browserRelease, (event, lease: unknown) => {
-    assertProductSender(event)
-    return browserGuests.release(event.sender, lease)
+    return previewFor(event).release(event.sender, lease)
   })
   ipcMain.handle(DESKTOP_IPC.browserReadDescribe, (event, lease: unknown) => {
     assertProductSender(event)
     return browserGuests.describeReadTarget(event.sender, lease)
   })
   ipcMain.handle(DESKTOP_IPC.browserNavigate, (event, lease: unknown, url: unknown) => {
-    assertProductSender(event)
-    return browserGuests.navigate(event.sender, lease, url)
+    return previewFor(event).navigate(event.sender, lease, url)
   })
   ipcMain.handle(DESKTOP_IPC.browserCommand, (event, lease: unknown, command: unknown) => {
-    assertProductSender(event)
-    browserGuests.command(event.sender, lease, command)
+    previewFor(event).command(event.sender, lease, command)
   })
   ipcMain.handle(DESKTOP_IPC.browserPresent, (event, batch: unknown) => {
-    assertProductSender(event)
-    browserGuests.present(event.sender, batch)
+    previewFor(event).present(event.sender, batch)
   })
   ipcMain.handle(DESKTOP_IPC.browserCapture, (event, lease: unknown) => {
     assertProductSender(event)
@@ -1313,7 +1321,16 @@ async function main(): Promise<void> {
     : []
   const devices = new DeviceWindows(join(app.getPath('userData'), 'desktop', 'devices.json'),
     () => mainWindow, () => currentDesktopLocale().id === 'zh-CN',
-    () => quitting || isMandatory() || !enteredWorkspace)
+    () => quitting || isMandatory() || !enteredWorkspace, (window, origin) => {
+      const owner = window.webContents
+      const guests = new DesktopBrowserGuests(() => hostUrl, origin)
+      previews.set(owner, { origin, guests })
+      guests.bind(window, () => () => {}, () => quitting || isMandatory())
+      window.once('closed', () => {
+        previews.delete(owner)
+        void guests.dispose().catch((error: unknown) => { console.error(error) })
+      })
+    })
   const applicationItems = (): MenuItemConstructorOptions[] => [
     // Windows has no system About panel; Electron's fallback is a plain
     // message box, so the shell shows its own dimmed dialog instead.

@@ -146,12 +146,13 @@ export class DesktopBrowserGuests {
   /**
    * Keep website pages separate from the authenticated application Host.
    * @param hostUrl - current DSH Host, which website pages cannot request.
+   * @param deviceOrigin - paired workspace excluded from its temporary website session.
    */
-  constructor(private readonly hostUrl: () => string | undefined) {}
+  constructor(private readonly hostUrl: () => string | undefined, private readonly deviceOrigin?: string) {}
 
   /**
-   * Create a hidden native page in the application's persistent website Session.
-   * @param owner - authenticated primary application WebContents.
+   * Create a hidden native page in the window's website Session.
+   * @param owner - bound application WebContents.
    * @returns the opaque lease and initial navigation observations.
    * @throws If the owner is unavailable or has not been bound to a product window.
    */
@@ -162,7 +163,7 @@ export class DesktopBrowserGuests {
       binding.presentation = undefined; binding.revision = -1
     }
     if (!this.browserSession) {
-      this.browserSession = session.fromPartition('persist:embedded-browser')
+      this.browserSession = session.fromPartition(this.deviceOrigin ? 'device-preview-' + randomUUID() : 'persist:embedded-browser')
       this.configureSession(this.browserSession)
     }
     const view = new WebContentsView({ webPreferences: {
@@ -575,7 +576,7 @@ export class DesktopBrowserGuests {
   }
 
   /**
-   * Bind native pages and presentation to one primary application window.
+   * Bind native pages and presentation to one application window.
    * @param window - primary application window.
    * @param attachInput - installs lease-scoped native input and returns its disposer.
    * @param blocked - whether a native Platform or update overlay owns the window.
@@ -777,6 +778,7 @@ export class DesktopBrowserGuests {
   }
 
   private isApplicationHost(url: URL): boolean {
+    if (this.deviceOrigin && url.host === new URL(this.deviceOrigin).host) return true
     const value = this.hostUrl()
     if (value === undefined) return false
     const host = new URL(value)

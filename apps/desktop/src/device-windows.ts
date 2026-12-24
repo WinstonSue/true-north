@@ -48,7 +48,8 @@ export class DeviceWindows {
   private stopped = false
 
   constructor(private readonly file: string, private readonly local: () => BrowserWindow | undefined,
-    private readonly chinese: () => boolean, private readonly blocked: () => boolean) {
+    private readonly chinese: () => boolean, private readonly blocked: () => boolean,
+    private readonly bindPreview: (window: BrowserWindow, origin: string) => void) {
     ipcMain.on('device-picker', (event, x?: number, y?: number) => {
       const owner = [this.local(), ...this.windows.values()].find(w => w && !w.isDestroyed() && w.webContents === event.sender)
       if (!owner || this.stopped || event.senderFrame !== owner.webContents.mainFrame) return
@@ -144,6 +145,7 @@ export class DeviceWindows {
         webPreferences: { session: partition, preload: fileURLToPath(new URL('./preload-device.cjs', import.meta.url)), sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false } })
       window = remote
       this.windows.set(device.id, remote)
+      this.bindPreview(remote, device.origin)
       const web = remote.webContents
       web.setWindowOpenHandler(() => ({ action: 'deny' }))
       web.on('will-navigate', (e) => { if (new URL(e.url).origin !== device.origin) e.preventDefault() })
