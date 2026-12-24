@@ -54,7 +54,7 @@ Start with the [development guide](docs/development.md) and [architecture docume
 
 `make help` lists the desktop launch and build commands. The [development guide](docs/development.md#application-commands) describes their build and watcher behavior.
 
-Run unit tests locally with `pnpm exec vitest run path/to/spec.ts`. Use the Tart VM workflow in [AGENTS.md](AGENTS.md) for the Electron approval replay. Require one executed test and zero skips.
+Run unit tests locally with `pnpm exec vitest run path/to/spec.ts`. Use the remote-test workflow in [AGENTS.md](AGENTS.md) for the Electron approval replay. Require one executed test and zero skips.
 
 For agents, follow [AGENTS.md](AGENTS.md).
 
