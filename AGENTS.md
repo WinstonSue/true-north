@@ -128,7 +128,7 @@ Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/
 - CI owns full coverage and the platform matrix. Run all locally only on request, for CI diagnosis or irreducibly repository-wide changes. Never repeat passing checks for commit or push.
 - `test:coverage`, not `test`, is the CI coverage gate ([why](docs/testing.md)).
 - Develop with `build:artifacts`; before claiming completion, run `build:check` after the latest `build:artifacts`, or `build` ([layout](docs/development.md#typescript-project-layout)).
-- Desktop automation and GIFs require isolated data in Tart. Use [`scripts/vm-test.sh`](scripts/vm-test.sh) for snapshots, `remote-test run --desktop -- <command>` otherwise. Never use the host desktop. Renderer tests use `apps/desktop-renderer/tests`. Production Hosts serve no application HTML.
+- Desktop automation and GIFs require an isolated desktop and data. The machine’s remote-test configuration selects the executor. Use [`scripts/vm-test.sh`](scripts/vm-test.sh) for snapshots, `remote-test run --desktop -- <command>` otherwise. Never use the host desktop. Renderer tests use `apps/desktop-renderer/tests`. Production Hosts serve no application HTML.
 
 ## Secrets / .env
 

@@ -17,7 +17,7 @@ node --input-type=module -e '
  for(const line of readFileSync(".npmrc","utf8").split(/\r?\n/)){
    if(!line.trim())continue
    const match=/^(@sue:registry|@ylib:registry|electron_mirror)=(https:\/\/[^\s]+)$/.exec(line)
-   if(!match)throw Error("Unsupported .npmrc entry for VM")
+   if(!match)throw Error("Unsupported .npmrc entry for remote-test")
    const url=new URL(match[2])
    if(url.username||url.password||url.search||url.hash||line.includes("$"))throw Error("Expected a registry URL without credentials")
  }
@@ -27,7 +27,7 @@ exec "${REMOTE_TEST_BIN:-remote-test}" run --mode=snapshot --include=.npmrc $fla
  git init -q
  git add -A
  git -c user.name=remote-test -c user.email=remote-test@localhost -c commit.gpgsign=false commit -qm snapshot
- cache="$HOME/Library/Caches/remote-test/true-north"
+ cache="${REMOTE_TEST_CACHE:?}/true-north"
  export pnpm_config_cache_dir="$cache/metadata" npm_config_cache_dir="$cache/metadata"
  pnpm install --frozen-lockfile --prefer-offline --store-dir "$cache/store"
  case "$1" in test|test:product|test:expected|test:snapshot) pnpm run build ;; esac
