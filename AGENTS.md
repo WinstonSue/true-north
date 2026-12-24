@@ -196,3 +196,7 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 ## Vendoring policy
 
 `vendor/` packages are pinned source copies (manifest with upstream SHAs in [vendor/README.md](vendor/README.md)). Update via the sync procedure there; re-apply or retire the logged local modifications; rerun `pnpm run test && pnpm run build`.
+
+## Isolated VM checks
+
+Use `scripts/vm-test.sh snapshot [filters]` for desktop snapshots. The wrapper also accepts test, product, expected, docs, build, typecheck and lint. Run only the selected scope. Use `remote-test run --desktop -- <command>` for other GUI work, never fall back to the development desktop. Prepare dependencies in the same job. Use the returned ID for logs, wait, fetch or cancel.
