@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type {
   DesktopBrowserBridge, DesktopBrowserCaptureResult, DesktopBrowserLeaseId, DesktopBrowserState,
 } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
-import { DESKTOP_IPC } from './ipc.ts'
+import { DESKTOP_IPC, type DshDesktopProductApi } from './ipc.ts'
 
 const leaseSchema = z.string().min(1).transform(value => value as DesktopBrowserLeaseId)
 const stateSchema: z.ZodType<DesktopBrowserState> = z.object({
@@ -23,7 +23,7 @@ const captureSchema: z.ZodType<DesktopBrowserCaptureResult> = z.union([
 ])
 
 /** @returns browser operations that expose neither IPC nor Electron objects. */
-export function createDesktopBrowserBridge(): DesktopBrowserBridge {
+export function createDesktopBrowserBridge(): Required<DesktopBrowserBridge> {
   const listeners = new Map<DesktopBrowserLeaseId, Set<(url: string) => void>>()
   const states = new Map<DesktopBrowserLeaseId, Set<(state: DesktopBrowserState) => void>>()
   ipcRenderer.on(DESKTOP_IPC.browserStateChanged, (_event, input: unknown) => {
@@ -81,5 +81,15 @@ export function createDesktopBrowserBridge(): DesktopBrowserBridge {
         if (callbacks.size === 0 && listeners.get(lease) === callbacks) listeners.delete(lease)
       }
     },
+  }
+}
+
+/** @returns Controls for the calling window's staged video, without file paths. */
+export function createLibraryVideoBridge(): DshDesktopProductApi['libraryVideo'] {
+  return {
+    status: () => ipcRenderer.invoke(DESKTOP_IPC.libraryVideoStatus) as ReturnType<DshDesktopProductApi['libraryVideo']['status']>,
+    discard: id => ipcRenderer.invoke(DESKTOP_IPC.libraryVideoDiscard, id) as Promise<boolean>,
+    save: (id, submitted) => ipcRenderer.invoke(DESKTOP_IPC.libraryVideoSave, id, submitted) as
+      ReturnType<DshDesktopProductApi['libraryVideo']['save']>,
   }
 }

@@ -11,6 +11,7 @@ import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import { listenForDevices, type DeviceListenerConfig } from '@deepseek-ai/dsh-desktop-app/remote-listener'
 import { issueLocalCertificate } from '@deepseek-ai/dsh-true-north-notifications/ios-tls'
 import { z } from 'zod'
+import { registerDeviceVideo } from './device-video.ts'
 
 /** Stable Loader name for the local management service. */
 export const name = 'true-north-remote-access'
@@ -249,6 +250,7 @@ class Listeners {
 export function apply(ctx: Context, config: Config): void {
   const resolved = configSchema.parse(config)
   const listeners = new Listeners(ctx, resolved)
+  registerDeviceVideo(ctx)
   ctx.effect(() => () => listeners.dispose(), 'true-north: close remote devices')
   ctx.connection.fetch.register({
     path: '/api/remote-access', methods: ['POST'], requestBody: 'buffered',

@@ -72,6 +72,7 @@ import { DesktopUpdateDialog, type UpdateDialogOptions } from './update-dialog.t
 import { readDesktopRuntime } from './runtime-tree.ts'
 import { DesktopBrowserGuests } from './browser-guests.ts'
 import { createLibraryCaptureReader } from './library-capture.ts'
+import { deviceVideos } from './device-video.ts'
 import { DesktopLibraryVideos } from './library-video-capture.ts'
 import type { BrowserReaderId } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import { installDesktopShortcuts } from './keyboard.ts'
@@ -906,60 +907,54 @@ async function main(): Promise<void> {
     return target
   })
 
-  const previews = new Map<WebContents, { origin: string; guests: DesktopBrowserGuests }>()
-  const previewFor = (event: IpcMainInvokeEvent): DesktopBrowserGuests => {
+  const previews = new Map<WebContents, { origin: string; guests: DesktopBrowserGuests; videos: DesktopLibraryVideos }>()
+  const previewFor = (event: IpcMainInvokeEvent) => {
     const preview = previews.get(event.sender)
     if (!preview) {
       assertProductSender(event)
-      return browserGuests
+      return { guests: browserGuests, videos: libraryVideos }
     }
     const frame = event.senderFrame
     if (!frame || frame !== event.sender.mainFrame || new URL(frame.url).origin !== preview.origin
       || new URL(frame.url).pathname !== '/') throw new Error('Invalid device preview sender')
-    return preview.guests
+    return preview
   }
   ipcMain.handle(DESKTOP_IPC.browserAcquire, (event) => {
-    return previewFor(event).acquire(event.sender)
+    return previewFor(event).guests.acquire(event.sender)
   })
   ipcMain.handle(DESKTOP_IPC.browserRelease, (event, lease: unknown) => {
-    return previewFor(event).release(event.sender, lease)
+    return previewFor(event).guests.release(event.sender, lease)
   })
   ipcMain.handle(DESKTOP_IPC.browserReadDescribe, (event, lease: unknown) => {
-    assertProductSender(event)
-    return browserGuests.describeReadTarget(event.sender, lease)
+    return previewFor(event).guests.describeReadTarget(event.sender, lease)
   })
   ipcMain.handle(DESKTOP_IPC.browserNavigate, (event, lease: unknown, url: unknown) => {
-    return previewFor(event).navigate(event.sender, lease, url)
+    return previewFor(event).guests.navigate(event.sender, lease, url)
   })
   ipcMain.handle(DESKTOP_IPC.browserCommand, (event, lease: unknown, command: unknown) => {
-    previewFor(event).command(event.sender, lease, command)
+    previewFor(event).guests.command(event.sender, lease, command)
   })
   ipcMain.handle(DESKTOP_IPC.browserPresent, (event, batch: unknown) => {
-    previewFor(event).present(event.sender, batch)
+    previewFor(event).guests.present(event.sender, batch)
   })
   ipcMain.handle(DESKTOP_IPC.browserCapture, (event, lease: unknown) => {
     assertProductSender(event)
     return browserGuests.capture(event.sender, lease)
   })
   ipcMain.handle(DESKTOP_IPC.browserRead, (event, request: unknown) => {
-    assertProductSender(event)
-    return browserGuests.read(event.sender, request)
+    return previewFor(event).guests.read(event.sender, request)
   })
   ipcMain.handle(DESKTOP_IPC.browserReadCancel, (event, id: unknown) => {
-    assertProductSender(event)
-    return browserGuests.cancelRead(event.sender, id)
+    return previewFor(event).guests.cancelRead(event.sender, id)
   })
   ipcMain.handle(DESKTOP_IPC.libraryVideoStatus, (event) => {
-    assertProductSender(event)
-    return libraryVideos?.status(event.sender) ?? null
+    return previewFor(event).videos?.status(event.sender) ?? null
   })
   ipcMain.handle(DESKTOP_IPC.libraryVideoDiscard, (event, id: unknown) => {
-    assertProductSender(event)
-    return libraryVideos?.discard(event.sender, id) ?? true
+    return previewFor(event).videos?.discard(event.sender, id) ?? true
   })
   ipcMain.handle(DESKTOP_IPC.libraryVideoSave, (event, id: unknown, submission: unknown) => {
-    assertProductSender(event)
-    return libraryVideos?.save(event.sender, id, submission) ?? { status: 'rejected', code: 'stageUnavailable' }
+    return previewFor(event).videos?.save(event.sender, id, submission) ?? { status: 'rejected', code: 'stageUnavailable' }
   })
 
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['ws://127.0.0.1/*', 'wss://127.0.0.1/*'] }, (details, callback) => {
@@ -1324,11 +1319,17 @@ async function main(): Promise<void> {
     () => quitting || isMandatory() || !enteredWorkspace, (window, origin) => {
       const owner = window.webContents
       const guests = new DesktopBrowserGuests(() => hostUrl, origin)
-      previews.set(owner, { origin, guests })
+      const lifetime = new AbortController()
+      const videos = deviceVideos(owner.session, origin, lifetime.signal)
+      const releaseArticle = guests.registerReader('library.capture' as BrowserReaderId, createLibraryCaptureReader())
+      const releaseVideo = guests.registerReader('library.video' as BrowserReaderId, videos.reader())
+      previews.set(owner, { origin, guests, videos })
       guests.bind(window, () => () => {}, () => quitting || isMandatory())
       window.once('closed', () => {
         previews.delete(owner)
-        void guests.dispose().catch((error: unknown) => { console.error(error) })
+        lifetime.abort()
+        void Promise.all([releaseArticle(), releaseVideo(), videos.stop(), guests.dispose()])
+          .catch((error: unknown) => { console.error(error) })
       })
     })
   const applicationItems = (): MenuItemConstructorOptions[] => [

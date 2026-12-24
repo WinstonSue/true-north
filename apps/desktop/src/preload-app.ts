@@ -11,7 +11,7 @@ import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.t
 import { syncNativeTheme } from './preload-theme.ts'
 import { syncWindowsAppearance } from './preload-windows.ts'
 import { installMandatoryUpdateOverlay } from './preload-mandatory-overlay.ts'
-import { createDesktopBrowserBridge } from './preload-browser.ts'
+import { createDesktopBrowserBridge, createLibraryVideoBridge } from './preload-browser.ts'
 import type { FileDragHandle } from '@deepseek-ai/dsh-util-file-drag'
 
 function createProductApi(): DshDesktopProductApi {
@@ -31,12 +31,7 @@ function createProductApi(): DshDesktopProductApi {
         return () => { ipcRenderer.off(DESKTOP_IPC.notificationClicked, handle) }
       },
     },
-    libraryVideo: {
-      status: () => ipcRenderer.invoke(DESKTOP_IPC.libraryVideoStatus) as ReturnType<DshDesktopProductApi['libraryVideo']['status']>,
-      discard: id => ipcRenderer.invoke(DESKTOP_IPC.libraryVideoDiscard, id) as Promise<boolean>,
-      save: (id, submitted) => ipcRenderer.invoke(DESKTOP_IPC.libraryVideoSave, id, submitted) as
-        ReturnType<DshDesktopProductApi['libraryVideo']['save']>,
-    },
+    libraryVideo: createLibraryVideoBridge(),
     fileDrag: {
       prepare: (source, requestId) => ipcRenderer.invoke(DESKTOP_IPC.fileDragPrepare, source, requestId) as
         Promise<FileDragHandle | undefined>,

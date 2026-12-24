@@ -33,6 +33,8 @@ Use True North as a personal-affairs desktop distribution with native conversati
 4. Refresh the device list to inspect connections, rename a browser or revoke access. Stopping access retains grants. The browser can sign out under Remote access. Offline startup shows a retry page after the first successful worker installation. Only public resources are cached by the worker. Save pending input before accepting an update. Check the host, network address, port and certificate if reconnection fails.
 5. To roll back remote access, revoke all browsers, stop access and remove the dedicated Serve route and public root from clients. Existing business data stays on the host. Never run two hosts against the same data directory.
 
+Paired desktop windows can capture articles and videos from the web preview. The client downloads and verifies the video locally. Confirm and save uploads it over the authenticated HTTPS connection. The host checks the size and SHA-256 digest before storing it in its Library. Both desktops must support video capture.
+
 The reserved `desktop` profile layers this bundle after `dsh-base` and `dsh-desktop-app`. Personal remains the default. Standard, Minimal and PTC retain their own execution modes; PTC and Minimal follow the existing Coding Tools preference. Creator, plugin management and its market, plugin authoring and Cordis UI, official account UI, telemetry, log uploads and official branding are disabled. Ledger generation three retains financial receipts during history pruning so delayed retries cannot post twice.
 
 Select All beside Favorites to browse the built-in modules. The [product directory reference](../true-north-ui/README.md) describes navigation and availability. The upstream plugin manager remains disabled.

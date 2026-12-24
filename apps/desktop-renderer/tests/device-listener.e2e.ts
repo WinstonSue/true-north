@@ -375,9 +375,15 @@ it.runIf(process.platform === 'darwin')('opens an isolated website in a paired d
   })
   onTestFinished(() => scaffold.close())
   const { auth, origin } = await startDeviceListener(scaffold.ctx)
-  const server = createServer((_request, response) => {
+  const mp4 = await readFile(join(REPO_ROOT, 'apps/desktop/tests/fixtures/library-video/direct.mp4'))
+  const server = createServer((request, response) => {
+    if (request.url === '/video.mp4') {
+      response.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': mp4.length }).end(mp4)
+      return
+    }
     response.writeHead(200, { 'Content-Type': 'text/html', 'X-Frame-Options': 'DENY' })
-    response.end('<title>Independent preview</title><p>Visible article</p>')
+    response.end('<title>Independent preview</title><main><article><p>Visible article</p></article></main>'
+      + '<video autoplay muted loop src="/video.mp4"></video>')
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   onTestFinished(() => new Promise<void>(resolve => server.close(() => { resolve() })))
@@ -399,7 +405,7 @@ it.runIf(process.platform === 'darwin')('opens an isolated website in a paired d
   await form.evaluate(() => { setTimeout(() => { document.querySelector('form')!.requestSubmit() }, 20) })
   const view = await remote
   await view.locator('[data-composer-input]').first().waitFor({ timeout: 20000 })
-  expect(await view.evaluate(() => Object.keys(Reflect.get(window, 'dshDesktop')))).toEqual(['protocolVersion', 'browser'])
+  expect(await view.evaluate(() => Object.keys(Reflect.get(window, 'dshDesktop')))).toEqual(['protocolVersion', 'browser', 'libraryVideo'])
   await view.locator('[data-sidebar-workbench-toggle]').click({ timeout: 5000 })
   await view.locator('[data-sidebar-right-guide-entry="browser"]').click({ timeout: 5000 })
   const bar = view.locator('[data-sidebar-browser-stage]').locator('xpath=../..').locator('input').first()
@@ -411,12 +417,30 @@ it.runIf(process.platform === 'darwin')('opens an isolated website in a paired d
         if (child instanceof WebContentsView && child.getVisible() && child.webContents.getURL() === target) {
           const guest = child.webContents
           if (guest.session === window.webContents.session || guest.session === session.fromPartition('persist:embedded-browser')) return 'shared'
-          return guest.executeJavaScript('document.body.innerText')
+          return guest.executeJavaScript("document.querySelector('video')?.paused === false ? document.body.innerText.trim() : 'waiting'")
         }
       }
     }
     return ''
   }, target), { timeout: 10000 }).toBe('Visible article')
+  expect(await view.evaluate(async (target) => {
+    const headers = { 'Content-Type': 'video/mp4', 'X-TN-Video': btoa(JSON.stringify({
+      commandId: 'cf049f5e-efb5-4d93-9eb7-626983938120', review: { title: 'Corrupt video', folderId: null },
+      byteLength: 8, durationMs: 1000, sourceUrl: target, capturedAt: new Date().toISOString(), sha256: '0'.repeat(64),
+    })) }
+    return (await fetch('/api/library-video', { method: 'POST', headers, body: '0000ftyp' })).status
+  }, target)).toBe(400)
+  const save = view.getByRole('button', { name: /^(Confirm and save|确认并保存)$/ })
+  await view.getByRole('button', { name: /^(Capture to Library|采集到 Library)$/ }).click({ timeout: 5000 })
+  await expect.poll(async () => view.locator('textarea[readonly]').first().inputValue({ timeout: 5000 })).toContain('Visible article')
+  await save.click({ timeout: 5000 })
+  await expect.poll(async () => (await scaffold.ctx.trueNorthLibrary.snapshot({ kind: 'document' })).items.map(item => item.url)).toContain(target)
+  await view.getByRole('button', { name: /^(Capture video|采集视频)$/ }).click({ timeout: 5000 })
+  await save.waitFor({ state: 'visible', timeout: 10000 })
+  expect((await scaffold.ctx.trueNorthLibrary.snapshot({ kind: 'video' })).items).toHaveLength(0)
+  await save.click({ timeout: 10000 })
+  await expect.poll(async () => (await scaffold.ctx.trueNorthLibrary.snapshot({ kind: 'video' })).items[0]?.video,
+    { timeout: 10000 }).toMatchObject({ byteLength: mp4.length, sha256: createHash('sha256').update(mp4).digest('hex') })
 })
 
 it.runIf(process.platform === 'darwin')('keeps a disconnected device selected until the user switches back', async () => {
