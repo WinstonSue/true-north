@@ -55,7 +55,7 @@ pnpm dev
 
 `make help` 列出桌面启动和构建命令。[开发指南](docs/development.zh.md#application-commands)说明其构建与监听行为。
 
-单元测试在本机运行 `pnpm exec vitest run path/to/spec.ts`。在已登记且构建产物已校验的工作区，使用 `remote-test run desktop -- --spec apps/desktop-renderer/tests/desktop-approval.snapshot.ts` 提交 Electron 审批回放。验收要求实际执行 1 项且跳过 0 项。
+单元测试在本机运行 `pnpm exec vitest run path/to/spec.ts`。Electron 审批回放按 [AGENTS.md](AGENTS.md) 中的 Tart 虚拟机流程执行。验收要求实际执行 1 项且跳过 0 项。
 
 面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
 

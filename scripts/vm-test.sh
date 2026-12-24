@@ -31,5 +31,6 @@ exec "${REMOTE_TEST_BIN:-remote-test}" run --mode=snapshot --include=.npmrc $fla
  export pnpm_config_cache_dir="$cache/metadata" npm_config_cache_dir="$cache/metadata"
  pnpm install --frozen-lockfile --prefer-offline --store-dir "$cache/store"
  case "$1" in test|test:product|test:expected|test:snapshot) pnpm run build ;; esac
+ case "$1" in test:expected|test:snapshot) export DSH_EXAMPLE_MODE=lib ;; esac
  exec pnpm run "$@"
 ' true-north "$script" "$@"
