@@ -124,11 +124,11 @@ If a required `gh`, `pnpm`, build, test, or generator command fails because the 
 
 Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md); report only commands run. After `gh stack sync`, validate immediately; do not merge before checks pass.
 
-- Match evidence to the surface: focused behavior tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths, and real-API e2e for providers.
-- Never default to the full suite or repeat a passing check for commit or push. CI owns exhaustive coverage and the platform matrix; rehearse all locally only by explicit request, for CI diagnosis, or for an irreducibly repository-wide change.
+- Use focused tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths and real-API provider e2e.
+- CI owns full coverage and the platform matrix. Run all locally only on request, for CI diagnosis or irreducibly repository-wide changes. Never repeat passing checks for commit or push.
 - `test:coverage`, not `test`, is the CI coverage gate ([why](docs/testing.md)).
 - Develop with `build:artifacts`; before claiming completion, run `build:check` after the latest `build:artifacts`, or `build` ([layout](docs/development.md#typescript-project-layout)).
-- **Desktop automation and GIF recording:** launch Electron with isolated test data. Renderer integration tests use the test-only scaffold in `apps/desktop-renderer/tests`; production Hosts serve no application HTML.
+- Desktop automation and GIFs require isolated data in Tart. Use [`scripts/vm-test.sh`](scripts/vm-test.sh) for snapshots, `remote-test run --desktop -- <command>` otherwise. Never use the host desktop. Renderer tests use `apps/desktop-renderer/tests`. Production Hosts serve no application HTML.
 
 ## Secrets / .env
 
@@ -196,7 +196,3 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 ## Vendoring policy
 
 `vendor/` packages are pinned source copies (manifest with upstream SHAs in [vendor/README.md](vendor/README.md)). Update via the sync procedure there; re-apply or retire the logged local modifications; rerun `pnpm run test && pnpm run build`.
-
-## Isolated VM checks
-
-Use `scripts/vm-test.sh snapshot [filters]` for desktop snapshots. The wrapper also accepts test, product, expected, docs, build, typecheck and lint. Run only the selected scope. Use `remote-test run --desktop -- <command>` for other GUI work, never fall back to the development desktop. Prepare dependencies in the same job. Use the returned ID for logs, wait, fetch or cancel.
