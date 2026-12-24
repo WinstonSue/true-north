@@ -80,7 +80,7 @@ Desktop 主进程通过可撤销注册提供固定 reader 实现。插件以稳�
 
 Desktop 主进程创建隐藏的 `WebContentsView` 页面，校验其租约，并执行导航和权限策略。所有 Browser 页面共用持久化的 `persist:embedded-browser` 会话，与应用主页面和 Platform 会话分离。该会话使用当前运行时的 Chromium User-Agent，保留实际操作系统与 Chromium 版本，并移除应用和 Electron 产品标记。preload 暴露限定范围的导航、呈现、截图和 reader 操作。共享声明通过标准 `/types` 出口配合 `import type` 引入；Host 与 Client 使用独立 tsconfig 编译。Desktop Browser tab 保留 Sidebar body；重新挂载舞台只改变呈现，不销毁页面。
 
-窗口级协调器测量 Browser 舞台，并观察带标记的浮层、浮动顺序和布局手势。主进程将 CSS 矩形换算为原生内容坐标，并将有序呈现批次与读取准入一起更新。遮挡或布局手势会立即隐藏原生页面；DOM 舞台用内存截图占位，直到页面可以重新显示。截图回包会校验租约、URL 和文档 epoch。隐藏页面保留表单、滚动位置和 history；关闭 tab 时排空 reader 并销毁原生页面，但不清除共享的网站存储。
+窗口级协调器测量 Browser 舞台，并观察带标记的浮层、浮动顺序和布局手势。窗口缩放时，协调器保留可视区域宽高的小数部分，避免误隐藏紧贴窗口边缘的网页。主进程将 CSS 矩形换算为原生内容坐标，并将有序呈现批次与读取准入一起更新。遮挡或布局手势会立即隐藏原生页面；DOM 舞台用内存截图占位，直到页面可以重新显示。截图回包会校验租约、URL 和文档 epoch。隐藏页面保留表单、滚动位置和 history；关闭 tab 时排空 reader 并销毁原生页面，但不清除共享的网站存储。
 
 页面刷新快捷键调用工具栏使用的同一重载操作。其 Tooltip 和 ARIA 组合随有效绑定更新。工具栏操作提示位于 Browser 舞台上方，优先放在控件上方，其次放在控件旁边。提示避开所有 Browser 舞台，原生网页在悬停或键盘聚焦时保持可见。Desktop 校验原生页面焦点，并通过匹配的可见 Browser 舞台和租约路由有效快捷键。Web 保留浏览器专用组合。
 

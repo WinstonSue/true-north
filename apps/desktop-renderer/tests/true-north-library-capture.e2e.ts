@@ -172,6 +172,12 @@ it.skipIf(!supported || process.env.DSH_EXAMPLE_MODE !== 'lib')('bookmarks, capt
   await plugins.click()
   await page.getByRole('button', { name: 'Library', exact: true }).click()
   await page.getByRole('heading', { name: 'Library', level: 1, exact: true }).waitFor()
+  await application.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows().find(candidate => candidate.webContents.getURL() === 'dsh-app://app/')
+    if (!window) throw new Error('Desktop workspace is unavailable')
+    window.setContentSize(1437, 887)
+    window.webContents.setZoomFactor(1.2)
+  })
   await page.getByRole('button', { name: 'Bookmarks', exact: true }).click()
   await page.getByRole('article').filter({ has: page.getByRole('checkbox', { name: 'Local article', exact: true }) })
     .getByRole('button', { name: 'Open webpage', exact: true }).click()

@@ -41,7 +41,12 @@ function fixedContainingBlock(style: CSSStyleDeclaration): boolean {
     || /(?:^|,)\s*(?:transform|translate|rotate|scale|perspective|filter|backdrop-filter|contain)\s*(?:,|$)/.test(style.willChange)
 }
 function contained(window: Window, element: HTMLElement, rect: DOMRect): boolean {
-  if (rect.left < 0 || rect.top < 0 || rect.right > window.innerWidth || rect.bottom > window.innerHeight) return false
+  // Chromium truncates innerWidth/Height at fractional zoom. DOMRect edge sums can also
+  // differ from the same edge on an ancestor by less than one Blink layout unit.
+  const viewport = window.visualViewport
+  const tolerance = 1 / 64
+  if (rect.left < 0 || rect.top < 0 || rect.right > (viewport?.width ?? window.innerWidth) + tolerance
+    || rect.bottom > (viewport?.height ?? window.innerHeight) + tolerance) return false
   let fixed = window.getComputedStyle(element).position === 'fixed'
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     const style = window.getComputedStyle(parent), bounds = parent.getBoundingClientRect()
@@ -53,12 +58,12 @@ function contained(window: Window, element: HTMLElement, rect: DOMRect): boolean
     if (clips(style.overflowX)) {
       const left = bounds.left + (Number.parseFloat(style.borderLeftWidth) || 0)
       const right = bounds.right - (Number.parseFloat(style.borderRightWidth) || 0)
-      if (rect.left < left || rect.right > right) return false
+      if (rect.left < left - tolerance || rect.right > right + tolerance) return false
     }
     if (clips(style.overflowY)) {
       const top = bounds.top + (Number.parseFloat(style.borderTopWidth) || 0)
       const bottom = bounds.bottom - (Number.parseFloat(style.borderBottomWidth) || 0)
-      if (rect.top < top || rect.bottom > bottom) return false
+      if (rect.top < top - tolerance || rect.bottom > bottom + tolerance) return false
     }
   }
   return true

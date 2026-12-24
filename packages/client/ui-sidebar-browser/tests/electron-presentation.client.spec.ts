@@ -263,6 +263,20 @@ it.each([
   await f.coordinator.flush()
   expect(f.bridge.present.mock.lastCall?.[0].views[0]).toMatchObject({ visible: false, bounds: null, occluded: true })
 })
+it('keeps a flush stage visible at fractional zoom and hides real overflow', async () => {
+  const f = await fixture(), parent = document.createElement('div')
+  vi.stubGlobal('visualViewport', { width: 1149.6, height: 709.6 })
+  onTestFinished(() => { vi.unstubAllGlobals(); parent.remove() })
+  parent.style.overflowX = 'hidden'; parent.style.overflowY = 'hidden'
+  parent.getBoundingClientRect = () => new DOMRect(0, 0, 1149.6, 709.6)
+  f.host.before(parent); parent.append(f.host)
+  f.host.getBoundingClientRect = () => new DOMRect(700, 80, 449.60001, 629.60004)
+  await f.coordinator.flush()
+  expect(f.bridge.present.mock.lastCall?.[0].views[0]).toMatchObject({ visible: true, occluded: false })
+  f.host.getBoundingClientRect = () => new DOMRect(700, 80, 450, 630)
+  await f.coordinator.flush()
+  expect(f.bridge.present.mock.lastCall?.[0].views[0]).toMatchObject({ visible: false, bounds: null })
+})
 it.each(['x', 'y'])('hides native paint clipped by a scrolling ancestor on axis %s', async (axis) => {
   const f = await fixture(), parent = document.createElement('div')
   f.host.before(parent); parent.append(f.host); onTestFinished(() => { parent.remove() })
