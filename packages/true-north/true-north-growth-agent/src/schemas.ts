@@ -1,6 +1,6 @@
 /** JSON fields persisted for independent, editable Growth suggestions in the native Session. */
 import { z } from 'zod'
-import { parseRepeatRule } from '@deepseek-ai/dsh-true-north-growth/recurrence'
+import { parseGrowthRepeatRule as parseRepeatRule } from '@deepseek-ai/dsh-true-north-growth/recurrence'
 import type { GrowthRepeatRule } from '@deepseek-ai/dsh-true-north-growth/types'
 
 const date = z
@@ -10,6 +10,12 @@ const date = z
     const parsed = new Date(`${value}T00:00:00Z`)
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
   }, 'Use a valid YYYY-MM-DD date.')
+const habitRule = z.unknown().transform((value, context): GrowthRepeatRule => {
+  const result = parseRepeatRule(value)
+  if (result.ok) return result.value
+  context.addIssue({ code: 'custom', message: result.issues.map(issue => issue.message).join(', ') })
+  return z.NEVER
+})
 const priority = z.number().int().min(1).max(5)
 
 /** A human-selected second stage keeps its own exact request identity and association CAS. */
@@ -25,6 +31,7 @@ export const todoWorkflowInput = z
 export const decompositionDraft = z
   .object({
     kind: z.enum(['goal', 'task', 'todo', 'habit']),
+    rule: habitRule.optional(),
     title: z.string().trim().min(1),
     reason: z.string().default(''),
     impact: z.string().default(''),
@@ -58,6 +65,7 @@ export const decompositionInput = z
     analysisSummary: z.string(),
     parent: parentInput,
     kind: z.enum(['goal', 'task', 'todo', 'habit']),
+    rule: habitRule.optional(),
     title: z.string().trim().min(1),
     reason: z.string(),
     impact: z.string(),
@@ -67,6 +75,8 @@ export const decompositionInput = z
     workflow: todoWorkflowInput.optional(),
   })
   .strict()
+  .refine(value => value.kind === 'habit' ? !!value.rule && value.rule.repeatMode !== 'none' && value.rule.repeatStartDate === value.planned : !value.rule,
+    'Supply an explicit recurring rule for each habit only.')
   .refine(
     value => value.kind === 'todo' || value.workflow === undefined,
     'Only todo suggestions can select a completion workflow.',
@@ -117,12 +127,7 @@ export const habitInput = z.strictObject({
   goalIds: z.array(z.string().min(1)).default([]),
   tags: z.array(z.string().trim().min(1)).default([]),
   reminderTimes: z.array(z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u)).nullable().default(null),
-  rule: z.unknown().transform((value, context): GrowthRepeatRule => {
-    const result = parseRepeatRule(value)
-    if (result.ok) return result.value
-    context.addIssue({ code: 'custom', message: result.issues.map(issue => issue.message).join(', ') })
-    return z.NEVER
-  }),
+  rule: habitRule,
 })
 
 /** Direct tasks retain the exact parent version reviewed by the user. */
@@ -135,7 +140,7 @@ export const taskInput = z.strictObject({
 export const repeatInput = z.strictObject({
   title: creation.title,
   description: creation.description,
-  rule: habitInput.shape.rule.refine(rule => rule.repeatMode !== 'none', 'Choose a recurring schedule.'),
+  rule: habitInput.shape.rule.refine(rule => rule.repeatMode !== 'none' && rule.repeatMode !== 'weeklyGoal', 'Choose a recurring schedule.'),
   planStartTime: todoInput.shape.plannedTime,
   planEndTime: todoInput.shape.plannedTime,
   importance: priority.nullable().default(null),

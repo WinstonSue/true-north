@@ -22,8 +22,8 @@ export function CompletionTime({
   return (
     <fieldset className={css.form} disabled={disabled}>
       <legend>{t('completionTime')}</legend>
-      <p className={css.help}>{t('completionTimeHelp', { date: editor.planDate, time: editor.planEndTime })}</p>
-      {(['planned', 'now', 'custom'] as const).map(mode => (
+      {editor.collection === 'todos' && <p className={css.help}>{t('completionTimeHelp', { date: editor.planDate, time: editor.planEndTime })}</p>}
+      {(['planned', 'now', 'custom'] as const).filter(mode => mode !== 'planned' || editor.collection === 'todos').map(mode => (
         <label key={mode} className={css.radioChoice}>
           <input
             type="radio"

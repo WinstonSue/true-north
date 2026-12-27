@@ -25,6 +25,8 @@ Read goals and tasks with their hierarchy and limits. Prepare several editable d
 <a id="use-this-package"></a>
 ## Use this package
 
+For habit suggestions, supply a rule with the planned start date. Use weeklyGoal with a day count for flexible weeks and weekly with weekdays for fixed dates. Ask for missing frequency before proposing a habit.
+
 Mount beside Growth, native tools, Session projections and Business confirmation. Reads use `maxResults` (8) and `maxOutputBytes` (16384). Complete pages, pagination and omitted ids share the byte budget. Decomposition uses `maxSuggestions` (8), `maxSuggestionsPerKind` (2) and `timeZone` (`Asia/Shanghai`).
 
 -----

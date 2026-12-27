@@ -244,6 +244,9 @@
           "impact": {
             "type": "string"
           },
+          "rule": {
+            "description": "Required for habits only. Ask if frequency is missing. For any two distinct days per Monday week use {\"repeatMode\":\"weeklyGoal\",\"repeatConfig\":{\"days\":2},\"repeatStartDate\":\"YYYY-MM-DD\",\"repeatEndMode\":\"forever\"}. Fixed weekdays use weekly with {\"weekdays\":[2,6]}. Daily uses daily without repeatConfig. Match the title and planned date."
+          },
           "planned": {
             "type": "string",
             "description": "YYYY-MM-DD within the parent date range; omitted means the current logged call date constrained to the parent range."
@@ -311,6 +314,9 @@
           },
           "impact": {
             "type": "string"
+          },
+          "rule": {
+            "description": "Required for habits only. Ask if frequency is missing. For any two distinct days per Monday week use {\"repeatMode\":\"weeklyGoal\",\"repeatConfig\":{\"days\":2},\"repeatStartDate\":\"YYYY-MM-DD\",\"repeatEndMode\":\"forever\"}. Fixed weekdays use weekly with {\"weekdays\":[2,6]}. Daily uses daily without repeatConfig. Match the title and planned date."
           },
           "planned": {
             "type": "string",
@@ -545,7 +551,7 @@
 
 ### `suggest_habit`
 
-培养行为使用习惯，周期性缴费等事务使用重复待办。提出习惯和打卡周期供审阅。缺少频率时先询问用户。仅在用户要求关联目标时使用 search_goals。确认后生成首次打卡待办。
+培养行为使用习惯，周期性缴费等事务使用重复待办。提出习惯和打卡周期供审阅。缺少频率时先询问用户。仅在用户要求关联目标时使用 search_goals。每周任选的习惯从确认后按不同打卡日期统计，不预排固定日期。
 
 ```json
 {
@@ -591,6 +597,7 @@
     },
     "repeatMode": {
       "type": "string",
+      "description": "For any N distinct days per Monday week use weeklyGoal with repeatConfig {\"days\":N}, 1–7, without an end condition. For fixed weekdays use weekly.",
       "enum": [
         "daily",
         "weekdays",
@@ -600,11 +607,12 @@
         "weekly",
         "monthly",
         "yearly",
-        "custom"
+        "custom",
+        "weeklyGoal"
       ]
     },
     "repeatConfig": {
-      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+      "description": "For weeklyGoal supply {\"days\":2} for two flexible days. For weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
     },
     "repeatTimes": {
       "type": "integer",
@@ -663,7 +671,7 @@
       ]
     },
     "repeatConfig": {
-      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+      "description": "For weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
     },
     "repeatTimes": {
       "type": "integer",

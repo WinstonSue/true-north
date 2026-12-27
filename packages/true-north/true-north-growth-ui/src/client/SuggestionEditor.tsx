@@ -1,4 +1,6 @@
 /** Growth-owned fields are shared by individual review and the multi-item decomposition workspace. */
+import { parseGrowthRepeatRule } from '@deepseek-ai/dsh-true-north-growth/recurrence'
+import { RecurrenceEditor } from './RecurrenceEditor.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { Button, DesignDatePicker, DesignSelect, DesignTimePicker, Input } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -121,9 +123,11 @@ export function DecompositionFields({
   onChange,
   t,
 }: Locale & { directTask?: boolean; input: BusinessFields; disabled: boolean; onChange: (input: BusinessFields) => void }) {
+  const frequency = parseGrowthRepeatRule(input.rule)
   const parent = suggestionParent(input),
     change = (key: string, value: string, numeric = false) => {
       const next = { ...input, [key]: numeric ? Number(value) : value }
+      if (key === 'kind' && value !== 'habit') delete next.rule
       if (key === 'kind' && value !== 'todo') delete next.workflow
       onChange(next)
     }
@@ -154,7 +158,7 @@ export function DecompositionFields({
             }}
           />
         </label>
-        {input.kind !== 'task' && (
+        {input.kind !== 'task' && input.kind !== 'habit' && (
           <label>
             {t('planDate')}
             <DesignDatePicker
@@ -168,6 +172,12 @@ export function DecompositionFields({
           </label>
         )}
       </div>}
+      {input.kind === 'habit' && <>
+        {!frequency.ok && <p role="alert">{t('chooseSchedule')}</p>}
+        <RecurrenceEditor habit t={t} value={frequency.ok ? frequency.value :
+          { repeatMode: 'none', repeatStartDate: text(input, 'planned'), repeatEndMode: 'forever' }}
+        onChange={rule => onChange({ ...input, rule, planned: rule.repeatStartDate })} />
+      </>}
       <div className={css.pair}>
         <label>
           {t('importance')}

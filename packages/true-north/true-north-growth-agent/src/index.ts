@@ -70,7 +70,7 @@ const scheduleFields = {
   repeatConfig: {
     type: 'json',
     description:
-      'Only for weekly {"weekdays":[1,3,5]} (Mon=1, Sun=7), monthly {"monthlyType":"day","day":15}, yearly {"yearlyType":"month","month":{"month":[5],"monthlyType":"day","day":1}} or custom {"interval":2,"intervalUnit":"day"}.',
+      'For weekly {"weekdays":[1,3,5]} (Mon=1, Sun=7), monthly {"monthlyType":"day","day":15}, yearly {"yearlyType":"month","month":{"month":[5],"monthlyType":"day","day":1}} or custom {"interval":2,"intervalUnit":"day"}.',
   },
   repeatTimes: { type: 'integer', description: 'Stop after this many occurrences. Exclusive with repeatEndDate.' },
   repeatEndDate: { type: 'string', description: 'Last eligible YYYY-MM-DD. Omit both limits for ongoing schedules.' },
@@ -166,6 +166,7 @@ function child(input: DecompositionInput): G.GrowthDecomposeChild {
         },
       }
     case 'habit':
+      if (!input.rule) throw new ToolArgsError(['Choose a habit schedule.'])
       return {
         kind: 'habit',
         input: {
@@ -174,7 +175,7 @@ function child(input: DecompositionInput): G.GrowthDecomposeChild {
           importance: input.importance,
           difficulty: input.difficulty,
           tags: [],
-          rule: { repeatMode: 'daily', repeatStartDate: input.planned, repeatEndMode: 'forever' },
+          rule: input.rule,
         },
       }
     default:
@@ -492,6 +493,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
                 title: { type: 'string', required: true },
                 reason: { type: 'string' },
                 impact: { type: 'string' },
+                rule: { type: 'json', description: 'Required for habits only. Ask if frequency is missing. For any two distinct days per Monday week use {"repeatMode":"weeklyGoal","repeatConfig":{"days":2},"repeatStartDate":"YYYY-MM-DD","repeatEndMode":"forever"}. Fixed weekdays use weekly with {"weekdays":[2,6]}. Daily uses daily without repeatConfig. Match the title and planned date.' },
                 planned: {
                   type: 'string',
                   description:
@@ -582,15 +584,15 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
               requestHash,
               parent,
               analysisSummary: args.analysisSummary ?? '',
-              planned: draft.planned ?? planned,
+              planned: draft.planned ?? draft.rule?.repeatStartDate ?? planned,
               importance: draft.importance ?? parent.importance,
               difficulty: draft.difficulty ?? parent.difficulty,
             }),
           )
           const suggestionIds: string[] = []
           for (const input of inputs) {
-            const { workflow: _workflow, ...modelInput } = input
-            const fields: BusinessFields = { ...modelInput, parent: { ...modelInput.parent } }
+            const { workflow: _workflow, rule, ...modelInput } = input
+            const fields: BusinessFields = { ...modelInput, ...(rule ? { rule } : {}), parent: { ...modelInput.parent } }
             const proposal = await ctx.trueNorthBusiness.proposeItem(
               decompositionKind,
               input.title,
@@ -737,13 +739,16 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.tools.register(
     defineTool({
       name: 'suggest_habit',
-      description: 'Use for building a behavior, not recurring errands or bills. Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.',
+      description: 'Use for building a behavior, not recurring errands or bills. Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. For a flexible weekly goal confirmation starts tracking distinct days without scheduling a fixed date.',
       parameters: {
         ...creationFields,
         goalIds: { type: 'array', items: { type: 'string' }, description: 'Existing active Growth goal IDs.' },
         tags: { type: 'array', items: { type: 'string' } },
         reminderTimes: { type: 'array', items: { type: 'string' }, description: 'Local HH:mm times. Omit for defaults, [] disables reminders.' },
         ...scheduleFields,
+        repeatConfig: { type: 'json', description: 'For weeklyGoal supply {"days":2} for two flexible days. ' + scheduleFields.repeatConfig.description },
+        repeatMode: { ...scheduleFields.repeatMode, enum: [...scheduleFields.repeatMode.enum, 'weeklyGoal'],
+          description: 'For any N distinct days per Monday week use weeklyGoal with repeatConfig {"days":N}, 1–7, without an end condition. For fixed weekdays use weekly.' },
       },
       output: suggestionOutput,
       async execute(args, execution) {

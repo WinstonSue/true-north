@@ -1,4 +1,5 @@
 /** Native personal Growth service with durable reviewed commands and event delivery. */
+import { weeklyProgress } from './weekly.ts'
 import { createHash } from 'node:crypto'
 import { EventEmitter, on } from 'node:events'
 import { chmod, mkdir, open } from 'node:fs/promises'
@@ -367,6 +368,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
         .getRepository(growthRecordSchema)
         .find({ where: { deleted: false }, order: { id: 'ASC' } })
       const result: T.GrowthSnapshot = {
+        timeZone: this.config.timeZone,
         goals: [],
         tasks: [],
         todos: [],
@@ -402,7 +404,12 @@ export class TrueNorthGrowth extends TypertRemoteService {
             assertNever(row.collection)
         }
       }
-      result.notifications = await visibleGrowthNotifications(this.database.manager, result)
+      const today = growthCalendar(new Date().toISOString(), this.config.timeZone).date
+      for (const habit of result.habits) {
+        const progress = weeklyProgress(habit, result.todos, today, this.config.timeZone)
+        if (progress) habit.currentStreak = progress.currentStreak
+      }
+      result.notifications = await visibleGrowthNotifications(this.database.manager, result, this.config.timeZone)
       return result
     })
   }
@@ -617,7 +624,7 @@ export class TrueNorthGrowth extends TypertRemoteService {
    */
   pendingNotifications(): Promise<T.GrowthNotification[]> {
     return this.run(() =>
-      this.database.transaction(manager => pendingGrowthNotifications(manager, this.config.eventBatchSize)),
+      this.database.transaction(manager => pendingGrowthNotifications(manager, this.config.eventBatchSize, this.config.timeZone)),
     )
   }
 

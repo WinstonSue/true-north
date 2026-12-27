@@ -240,6 +240,9 @@ Prepare one or more independently editable goal decomposition suggestions for us
           "impact": {
             "type": "string"
           },
+          "rule": {
+            "description": "Required for habits only. Ask if frequency is missing. For any two distinct days per Monday week use {\"repeatMode\":\"weeklyGoal\",\"repeatConfig\":{\"days\":2},\"repeatStartDate\":\"YYYY-MM-DD\",\"repeatEndMode\":\"forever\"}. Fixed weekdays use weekly with {\"weekdays\":[2,6]}. Daily uses daily without repeatConfig. Match the title and planned date."
+          },
           "planned": {
             "type": "string",
             "description": "YYYY-MM-DD within the parent date range; omitted means the current logged call date constrained to the parent range."
@@ -307,6 +310,9 @@ Prepare one or more independently editable task decomposition suggestions for us
           },
           "impact": {
             "type": "string"
+          },
+          "rule": {
+            "description": "Required for habits only. Ask if frequency is missing. For any two distinct days per Monday week use {\"repeatMode\":\"weeklyGoal\",\"repeatConfig\":{\"days\":2},\"repeatStartDate\":\"YYYY-MM-DD\",\"repeatEndMode\":\"forever\"}. Fixed weekdays use weekly with {\"weekdays\":[2,6]}. Daily uses daily without repeatConfig. Match the title and planned date."
           },
           "planned": {
             "type": "string",
@@ -541,7 +547,7 @@ Source: [`packages/true-north/true-north-growth-agent/src/index.ts`](../packages
 
 ### `suggest_habit`
 
-Use for building a behavior, not recurring errands or bills. Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. Confirmation creates the first check-in.
+Use for building a behavior, not recurring errands or bills. Propose a personal habit for review with its check-in schedule. Ask for missing frequency. Use search_goals for requested links only. For a flexible weekly goal confirmation starts tracking distinct days without scheduling a fixed date.
 
 ```json
 {
@@ -587,6 +593,7 @@ Use for building a behavior, not recurring errands or bills. Propose a personal 
     },
     "repeatMode": {
       "type": "string",
+      "description": "For any N distinct days per Monday week use weeklyGoal with repeatConfig {\"days\":N}, 1–7, without an end condition. For fixed weekdays use weekly.",
       "enum": [
         "daily",
         "weekdays",
@@ -596,11 +603,12 @@ Use for building a behavior, not recurring errands or bills. Propose a personal 
         "weekly",
         "monthly",
         "yearly",
-        "custom"
+        "custom",
+        "weeklyGoal"
       ]
     },
     "repeatConfig": {
-      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+      "description": "For weeklyGoal supply {\"days\":2} for two flexible days. For weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
     },
     "repeatTimes": {
       "type": "integer",
@@ -659,7 +667,7 @@ For simple todos put the action, object and concise details such as quantity, pr
       ]
     },
     "repeatConfig": {
-      "description": "Only for weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
+      "description": "For weekly {\"weekdays\":[1,3,5]} (Mon=1, Sun=7), monthly {\"monthlyType\":\"day\",\"day\":15}, yearly {\"yearlyType\":\"month\",\"month\":{\"month\":[5],\"monthlyType\":\"day\",\"day\":1}} or custom {\"interval\":2,\"intervalUnit\":\"day\"}."
     },
     "repeatTimes": {
       "type": "integer",

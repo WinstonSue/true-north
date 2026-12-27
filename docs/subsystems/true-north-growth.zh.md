@@ -81,7 +81,7 @@ interface GrowthTaskReminder {
 ### `GrowthHabitReminder`
 
 ```ts type-equiv
-/** Habit reminders apply to the current occurrence on its planned date. */
+/** Habit reminders use the planned date or the earliest eligible slot for weekly targets. */
 interface GrowthHabitReminder { times: string[] }
 ```
 
@@ -249,6 +249,7 @@ type GrowthYearlyRule =
 ```ts type-equiv
 type GrowthRepeatMode =
   | { repeatMode: 'none' | 'daily' | 'weekdays' | 'weekend' | 'workdays' | 'restDay' }
+  | { repeatMode: 'weeklyGoal'; repeatConfig: { days: number } }
   | { repeatMode: 'weekly'; repeatConfig: { weekdays: GrowthWeekday[] } }
   | { repeatMode: 'monthly'; repeatConfig: GrowthMonthlyRule }
   | { repeatMode: 'yearly'; repeatConfig: GrowthYearlyRule }
@@ -374,6 +375,7 @@ interface AgendaSettings {
 ```ts type-equiv
 /** Committed records; per-page filtering and hierarchical views derive from this snapshot. */
 interface GrowthSnapshot {
+  timeZone?: string
   goals: GrowthGoal[]
   tasks: GrowthTask[]
   todos: GrowthTodo[]
@@ -506,7 +508,7 @@ type GrowthCommand =
     id: GrowthId
     expectedRevision: number
     action: 'start' | 'pause' | 'complete' | 'abandon' | 'restore' | 'activate' | 'miss'
-    /** Explicit ISO completion instant; only todo completion accepts it. Omission uses admission time. */
+    /** Explicit ISO completion instant; accepted for todos and weekly habit check-ins. Omission uses admission time. */
     doneAt?: string
   }
   | {
