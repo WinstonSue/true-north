@@ -77,7 +77,7 @@ it('opens all six business pages and native automation, restores card focus and 
   const navigation = page.getByRole('navigation', { name: 'Global panels' })
   await page.getByRole('button', { name: 'Automation', exact: true }).waitFor()
   expect(await navigation.getByRole('button', { name: 'More', exact: true }).count()).toBe(0)
-  for (const label of [/^Inbox/, /^Automation$/, /^Settings$/]) {
+  for (const label of [/^Notifications/, /^Automation$/, /^Settings$/]) {
     const button = page.getByRole('button', { name: label }).first()
     await expect.poll(() => button.evaluate((node) => {
       const box = node.getBoundingClientRect()
@@ -91,7 +91,7 @@ it('opens all six business pages and native automation, restores card focus and 
   expect(await growthShortcut.count()).toBe(0)
   await favorites.click()
   await growthShortcut.waitFor()
-  const inbox = page.getByRole('button', { name: /^Inbox/ })
+  const inbox = page.getByRole('button', { name: /^Notifications/ })
   const badge = inbox.locator('[aria-label$=" unread"]')
   await badge.waitFor({ timeout: 5000 })
   await expect.poll(() => badge.evaluate((node) => {
@@ -190,7 +190,7 @@ it('opens all six business pages and native automation, restores card focus and 
   await openTrueNorthPlugin(page, 'Workflows')
   expect(await workflowPage.getByRole('textbox', { name: 'Name', exact: true }).inputValue()).toBe('Unsaved directory round-trip draft')
   await launcher.click()
-  await page.getByRole('button', { name: /^Inbox/ }).click()
+  await page.getByRole('button', { name: /^Notifications/ }).click()
   await page.getByRole('article').filter({ hasText: 'Directory resource notification' })
     .getByRole('button', { name: 'Open', exact: true }).click()
   await page.getByRole('heading', { name: 'Directory deep-link goal', exact: true }).waitFor()

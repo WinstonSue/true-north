@@ -31,7 +31,17 @@ const status = z.object({
   endpoints: z.array(z.object({
     origin: z.url(), port: z.int(), active: z.boolean(), issue: z.string().optional(), kind: z.string(),
   })),
-  invitation: z.object({ url: z.url(), expiresAt: z.int(), id: z.string() }).optional(),
+  invitation: z.object({
+    url: z.url(),
+    expiresAt: z.int(),
+    id: z.string(),
+    mobileWeb: z.object({ uri: z.url(), qrDataUrl: z.string().min(1) }).optional(),
+    mobilePairing: z.object({
+      uri: z.string().min(1),
+      qrDataUrl: z.string().min(1),
+      caFingerprint256: z.string().optional(),
+    }).optional(),
+  }).optional(),
   devices: z.array(z.object({
     id: z.uuid(), online: z.boolean(), origin: z.url(), name: z.string(), expiresAt: z.int(), lastSeen: z.int().optional(),
   })),
@@ -216,27 +226,58 @@ export function RemoteSettings({ t, device }: PropsLocale<'trueNorthNotification
         {feedback === 'copied' && <InlineNotice tone="success" role="status">{t('copied')}</InlineNotice>}
         {feedback === 'remoteError' && <InlineNotice tone="danger">{t('remoteError')}</InlineNotice>}
 
-        {invitation && (
-          <div className={css.invitationBanner}>
-            <div className={css.invitationHeader}>
-              <div className={css.invitationMeta}>
-                <span className={css.subTitle}>{t('invitationTitle')}</span>
-                <span className={css.countdown}>
-                  {t('linkExpires', { count: Math.max(0, Math.ceil((invitation.expiresAt - now) / 1000)) })}
-                </span>
+        {invitation && (() => {
+          const { mobilePairing, mobileWeb } = invitation
+          return (
+            <div className={css.invitationBanner}>
+              <div className={css.invitationHeader}>
+                <div className={css.invitationMeta}>
+                  <span className={css.subTitle}>{t('invitationTitle')}</span>
+                  <span className={css.countdown}>
+                    {t('linkExpires', { count: Math.max(0, Math.ceil((invitation.expiresAt - now) / 1000)) })}
+                  </span>
+                </div>
+                <div className={css.row}>
+                  {button('copy', () => void copy(invitation.url), { icon: <IconCopyOutlineRegular size={14} /> })}
+                  {mobilePairing && button('copyMobilePair', () => void copy(mobilePairing.uri), {
+                    icon: <IconCopyOutlineRegular size={14} />,
+                  })}
+                  {button('cancelLink', () => void run('cancel', { id: invitation.id }), { tone: 'danger' })}
+                </div>
               </div>
-              <div className={css.row}>
-                {button('copy', () => void copy(invitation.url), { icon: <IconCopyOutlineRegular size={14} /> })}
-                {button('cancelLink', () => void run('cancel', { id: invitation.id }), { tone: 'danger' })}
-              </div>
+              {mobileWeb && (
+                <div className={css.qrLayout}>
+                  <div className={css.qrFrame}>
+                    <img className={css.qrImage} alt={t('mobileWebHint')} src={mobileWeb.qrDataUrl} />
+                  </div>
+                  <div className={css.qrBody}>
+                    <p className={css.description}>{t('mobileWebHint')}</p>
+                    {button('copyMobileWeb', () => void copy(mobileWeb.uri))}
+                  </div>
+                </div>
+              )}
+              {mobilePairing && (
+                <div className={css.qrLayout}>
+                  <div className={css.qrFrame}>
+                    <img
+                      className={css.qrImage}
+                      alt={t('mobilePairQrAlt')}
+                      src={mobilePairing.qrDataUrl}
+                    />
+                  </div>
+                  <div className={css.qrBody}>
+                    <p className={css.description}>{t('mobilePairHint')}</p>
+                  </div>
+                </div>
+              )}
+              {feedback === 'remoteError' && (
+                <div className={css.codeBox}>
+                  <code className={css.codeText}>{invitation.url}</code>
+                </div>
+              )}
             </div>
-            {feedback === 'remoteError' && (
-              <div className={css.codeBox}>
-                <code className={css.codeText}>{invitation.url}</code>
-              </div>
-            )}
-          </div>
-        )}
+          )
+        })()}
 
         {state.endpoints.length > 0 && (
           <div className={css.stack}>

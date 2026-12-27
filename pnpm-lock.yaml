@@ -1082,6 +1082,199 @@ importers:
         specifier: 8.21.3
         version: 8.21.3
 
+  apps/mobile:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../vendor/cordis
+      '@deepseek-ai/dsh-agent-preset-registry':
+        specifier: workspace:*
+        version: link:../../packages/preset/agent-preset-registry
+      '@deepseek-ai/dsh-api-gateway':
+        specifier: workspace:*
+        version: link:../../packages/api/gateway
+      '@deepseek-ai/dsh-api-remote-access':
+        specifier: workspace:*
+        version: link:../../packages/api/remote-access
+      '@deepseek-ai/dsh-api-session-controller':
+        specifier: workspace:*
+        version: link:../../packages/api/session-controller
+      '@deepseek-ai/dsh-api-settings-controller':
+        specifier: workspace:*
+        version: link:../../packages/api/settings-controller
+      '@deepseek-ai/dsh-api-workspace-controller':
+        specifier: workspace:*
+        version: link:../../packages/api/workspace-controller
+      '@deepseek-ai/dsh-attachment':
+        specifier: workspace:*
+        version: link:../../packages/attachment/attachment
+      '@deepseek-ai/dsh-brand':
+        specifier: workspace:*
+        version: link:../../packages/util/brand
+      '@deepseek-ai/dsh-client-connection':
+        specifier: workspace:*
+        version: link:../../packages/client/connection
+      '@deepseek-ai/dsh-client-file-upload':
+        specifier: workspace:*
+        version: link:../../packages/client/file-upload
+      '@deepseek-ai/dsh-client-resources':
+        specifier: workspace:*
+        version: link:../../packages/client/resources
+      '@deepseek-ai/dsh-client-store':
+        specifier: workspace:*
+        version: link:../../packages/client/store
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../packages/client/ui-slots
+      '@deepseek-ai/dsh-client-ui-theme':
+        specifier: workspace:*
+        version: link:../../packages/client/ui-theme
+      '@deepseek-ai/dsh-command-feedback':
+        specifier: workspace:*
+        version: link:../../packages/feedback/command-feedback
+      '@deepseek-ai/dsh-commands':
+        specifier: workspace:*
+        version: link:../../packages/interaction/commands
+      '@deepseek-ai/dsh-goal':
+        specifier: workspace:*
+        version: link:../../packages/goal/goal
+      '@deepseek-ai/dsh-llm':
+        specifier: workspace:*
+        version: link:../../packages/llm/llm
+      '@deepseek-ai/dsh-message-feedback':
+        specifier: workspace:*
+        version: link:../../packages/feedback/message-feedback
+      '@deepseek-ai/dsh-permission-presets':
+        specifier: workspace:*
+        version: link:../../packages/interaction/permission-presets
+      '@deepseek-ai/dsh-schedule':
+        specifier: workspace:*
+        version: link:../../packages/schedule/schedule
+      '@deepseek-ai/dsh-session':
+        specifier: workspace:*
+        version: link:../../packages/core/session
+      '@deepseek-ai/dsh-subagent':
+        specifier: workspace:*
+        version: link:../../packages/subagent/subagent
+      '@deepseek-ai/dsh-true-north-accounts':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-accounts
+      '@deepseek-ai/dsh-true-north-automation':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-automation
+      '@deepseek-ai/dsh-true-north-business':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-business
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-client-core
+      '@deepseek-ai/dsh-true-north-expense':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-expense
+      '@deepseek-ai/dsh-true-north-growth':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-growth
+      '@deepseek-ai/dsh-true-north-inventory':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-inventory
+      '@deepseek-ai/dsh-true-north-library':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-library
+      '@deepseek-ai/dsh-true-north-notification-delivery':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-notification-delivery
+      '@deepseek-ai/dsh-true-north-notifications':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-notifications
+      '@deepseek-ai/dsh-true-north-travel':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-travel
+      '@deepseek-ai/dsh-true-north-workflow':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-workflow
+      '@deepseek-ai/dsh-true-north-workflow-assist':
+        specifier: workspace:*
+        version: link:../../packages/true-north/true-north-workflow-assist
+      '@deepseek-ai/dsh-typert-protocol':
+        specifier: workspace:*
+        version: link:../../packages/typert/protocol
+      '@deepseek-ai/dsh-typert-registry':
+        specifier: workspace:*
+        version: link:../../packages/typert/registry
+      '@deepseek-ai/dsh-user-approval':
+        specifier: workspace:*
+        version: link:../../packages/interaction/user-approval
+      '@deepseek-ai/dsh-user-questions':
+        specifier: workspace:*
+        version: link:../../packages/interaction/user-questions
+      '@deepseek-ai/dsh-util-crypto':
+        specifier: workspace:*
+        version: link:../../packages/util/crypto
+      '@deepseek-ai/dsh-util-values':
+        specifier: workspace:*
+        version: link:../../packages/util/values
+      '@deepseek-ai/dsh-web':
+        specifier: workspace:*
+        version: link:../../packages/web/web
+      core-js:
+        specifier: 3.45.1
+        version: 3.45.1
+      jsqr:
+        specifier: 1.4.0
+        version: 1.4.0
+      mdast-util-from-markdown:
+        specifier: ^2.0.3
+        version: 2.0.3(supports-color@9.4.0)
+      mdast-util-gfm:
+        specifier: ^3.1.0
+        version: 3.1.0(supports-color@9.4.0)
+      micromark-extension-gfm:
+        specifier: ^3.0.0
+        version: 3.0.0
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@testing-library/dom':
+        specifier: ^10.4.1
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
+      '@vitejs/plugin-react':
+        specifier: ^4.7.0
+        version: 4.7.0(supports-color@9.4.0)(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.13)(yaml@2.9.0))
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@2.4.0)
+      playwright:
+        specifier: ^1.49.0
+        version: 1.61.1
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
+      sharp:
+        specifier: 0.35.5
+        version: 0.35.5(@types/node@22.20.1)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^6.4.3
+        version: 6.4.3(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.13)(yaml@2.9.0)
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@22.20.1)(@vitest/coverage-v8@4.1.11)(happy-dom@20.11.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.13)(yaml@2.9.0))
+
   apps/plugin-market-generator:
     dependencies:
       '@deepseek-ai/dsh-plugin-market-index':
@@ -17194,6 +17387,9 @@ importers:
       '@deepseek-ai/dsh-workflow-ptc':
         specifier: workspace:*
         version: link:../../workflow/workflow-ptc
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
       sqlite3:
         specifier: 5.1.7
         version: 5.1.7(bluebird@3.7.2)(supports-color@9.4.0)
@@ -17222,6 +17418,9 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: workspace:*
         version: link:../../core/tools
+      '@types/qrcode':
+        specifier: ^1.5.5
+        version: 1.5.6
 
   packages/true-north/true-north-automation:
     dependencies:
@@ -17361,6 +17560,9 @@ importers:
       '@deepseek-ai/dsh-true-north-automation':
         specifier: workspace:*
         version: link:../true-north-automation
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-notification-delivery':
         specifier: workspace:*
         version: link:../true-north-notification-delivery
@@ -17500,6 +17702,9 @@ importers:
       '@deepseek-ai/dsh-true-north-business':
         specifier: workspace:*
         version: link:../true-north-business
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-ui':
         specifier: workspace:*
         version: link:../true-north-ui
@@ -17515,6 +17720,94 @@ importers:
       react-dom:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
+
+  packages/true-north/true-north-client-core:
+    dependencies:
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-api-gateway':
+        specifier: workspace:*
+        version: link:../../api/gateway
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@deepseek-ai/dsh-api-session-controller':
+        specifier: workspace:*
+        version: link:../../api/session-controller
+      '@deepseek-ai/dsh-attachment':
+        specifier: workspace:*
+        version: link:../../attachment/attachment
+      '@deepseek-ai/dsh-brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@deepseek-ai/dsh-client-resources':
+        specifier: workspace:*
+        version: link:../../client/resources
+      '@deepseek-ai/dsh-client-store':
+        specifier: workspace:*
+        version: link:../../client/store
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@deepseek-ai/dsh-llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@deepseek-ai/dsh-schedule':
+        specifier: workspace:*
+        version: link:../../schedule/schedule
+      '@deepseek-ai/dsh-session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@deepseek-ai/dsh-true-north-accounts':
+        specifier: workspace:*
+        version: link:../true-north-accounts
+      '@deepseek-ai/dsh-true-north-automation':
+        specifier: workspace:*
+        version: link:../true-north-automation
+      '@deepseek-ai/dsh-true-north-business':
+        specifier: workspace:*
+        version: link:../true-north-business
+      '@deepseek-ai/dsh-true-north-expense':
+        specifier: workspace:*
+        version: link:../true-north-expense
+      '@deepseek-ai/dsh-true-north-growth':
+        specifier: workspace:*
+        version: link:../true-north-growth
+      '@deepseek-ai/dsh-true-north-inventory':
+        specifier: workspace:*
+        version: link:../true-north-inventory
+      '@deepseek-ai/dsh-true-north-library':
+        specifier: workspace:*
+        version: link:../true-north-library
+      '@deepseek-ai/dsh-true-north-notification-delivery':
+        specifier: workspace:*
+        version: link:../true-north-notification-delivery
+      '@deepseek-ai/dsh-true-north-notifications':
+        specifier: workspace:*
+        version: link:../true-north-notifications
+      '@deepseek-ai/dsh-true-north-travel':
+        specifier: workspace:*
+        version: link:../true-north-travel
+      '@deepseek-ai/dsh-true-north-workflow':
+        specifier: workspace:*
+        version: link:../true-north-workflow
+      '@deepseek-ai/dsh-true-north-workflow-assist':
+        specifier: workspace:*
+        version: link:../true-north-workflow-assist
+      '@deepseek-ai/dsh-typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@deepseek-ai/dsh-util-crypto':
+        specifier: workspace:*
+        version: link:../../util/crypto
+      '@deepseek-ai/dsh-util-values':
+        specifier: workspace:*
+        version: link:../../util/values
 
   packages/true-north/true-north-codenote:
     dependencies:
@@ -17689,6 +17982,9 @@ importers:
       '@deepseek-ai/dsh-true-north-business-ui':
         specifier: workspace:*
         version: link:../true-north-business-ui
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-expense':
         specifier: workspace:*
         version: link:../true-north-expense
@@ -17930,6 +18226,9 @@ importers:
       '@deepseek-ai/dsh-true-north-business-ui':
         specifier: workspace:*
         version: link:../true-north-business-ui
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-growth':
         specifier: workspace:*
         version: link:../true-north-growth
@@ -18122,6 +18421,9 @@ importers:
       '@deepseek-ai/dsh-true-north-business-ui':
         specifier: workspace:*
         version: link:../true-north-business-ui
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-inventory':
         specifier: workspace:*
         version: link:../true-north-inventory
@@ -18407,6 +18709,9 @@ importers:
       '@deepseek-ai/dsh-true-north-business-ui':
         specifier: workspace:*
         version: link:../true-north-business-ui
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-library':
         specifier: workspace:*
         version: link:../true-north-library
@@ -18599,6 +18904,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-slots':
         specifier: workspace:*
         version: link:../../client/ui-slots
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-notifications':
         specifier: workspace:*
         version: link:../true-north-notifications
@@ -18830,6 +19138,9 @@ importers:
       '@deepseek-ai/dsh-true-north-business-ui':
         specifier: workspace:*
         version: link:../true-north-business-ui
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-travel':
         specifier: workspace:*
         version: link:../true-north-travel
@@ -18969,6 +19280,9 @@ importers:
       '@deepseek-ai/dsh-true-north-accounts':
         specifier: workspace:*
         version: link:../true-north-accounts
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-workflow':
         specifier: workspace:*
         version: link:../true-north-workflow
@@ -19224,6 +19538,9 @@ importers:
       '@deepseek-ai/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
+      '@deepseek-ai/dsh-true-north-client-core':
+        specifier: workspace:*
+        version: link:../true-north-client-core
       '@deepseek-ai/dsh-true-north-notifications':
         specifier: workspace:*
         version: link:../true-north-notifications
@@ -24796,6 +25113,9 @@ packages:
     resolution: {integrity: sha512-7Vv6asjS4gMOuILabD3l739tsaxFQmC+a7pLZm02zyvs8p977bL3zEgq3yDk5rn9B0PbYgIv++jmHcuUab4RhA==}
     engines: {node: '>=18'}
 
+  core-js@3.45.1:
+    resolution: {integrity: sha512-L4NPsJlCfZsPeXukyzHFlg/i7IIVwHSItR0wg0FLNqYClJ4MQYTYLbC7EkjKYRLZF2iof2MUgN0EGy7MdQFChg==}
+
   core-util-is@1.0.2:
     resolution: {integrity: sha512-3lqz5YjWTYnW6dlDa5TLaTCcShfar1e40rmcJVwCBJC6mWlFuj0eCHIElmG1g5kyuJ/GD+8Wn4FFCcz4gJPfaQ==}
 
@@ -26231,6 +26551,9 @@ packages:
   jsprim@1.4.2:
     resolution: {integrity: sha512-P2bSOMAc/ciLz6DzgjVlGJP9+BrJWu5UDGK70C2iweC5QBIeFf0ZXRvGjEj2uYgrY2MkAAhsSWHDWlFtEroZWw==}
     engines: {node: '>=0.6.0'}
+
+  jsqr@1.4.0:
+    resolution: {integrity: sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==}
 
   jstat@1.9.6:
     resolution: {integrity: sha512-rPBkJbK2TnA8pzs93QcDDPlKcrtZWuuCo2dVR0TFLOJSxhqfWOVCSp8aV3/oSbn+4uY4yw1URtLpHQedtmXfug==}
@@ -33846,6 +34169,8 @@ snapshots:
     dependencies:
       is-what: 5.5.0
 
+  core-js@3.45.1: {}
+
   core-util-is@1.0.2: {}
 
   core-util-is@1.0.3: {}
@@ -35566,6 +35891,8 @@ snapshots:
       extsprintf: 1.3.0
       json-schema: 0.4.0
       verror: 1.10.0
+
+  jsqr@1.4.0: {}
 
   jstat@1.9.6: {}
 

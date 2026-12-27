@@ -53,7 +53,7 @@ it('admits a device once and closes the authenticated Gateway socket at revocati
   for (const action of ['credentials/set', 'trueNorthNotifications/phoneSettings', 'pluginManager/installBundle'] as const) {
     expect(ctx.remoteAccess.decide({ principal, action, resources: [{ kind: 'global' }] }).kind).toBe('deny')
   }
-  await page.getByRole('button', { name: /^Inbox/ }).click({ timeout: 10000 })
+  await page.getByRole('button', { name: /^Notifications/ }).click({ timeout: 10000 })
   await ctx.trueNorthNotifications.upsert({
     source: 'listener-test', dedupeKey: 'remote', title: 'Remote device notice', body: 'Source is the Host', target: null,
   })
@@ -77,7 +77,7 @@ it('admits a device once and closes the authenticated Gateway socket at revocati
   await debuggerSession.detach()
   const second = await page.context().newPage()
   await second.goto(origin)
-  await second.getByRole('button', { name: /^Inbox/ }).click({ timeout: 10000 })
+  await second.getByRole('button', { name: /^Notifications/ }).click({ timeout: 10000 })
   await second.getByRole('article').filter({ hasText: 'Remote device notice' }).waitFor({ timeout: 5000 })
   await second.route('**/auth/session', async (route) => {
     await route.fulfill({ status: 204, headers: { 'X-TN-Revision': 'new-release' } })
@@ -113,7 +113,7 @@ it('admits a device once and closes the authenticated Gateway socket at revocati
   expect(await second.getByText('Remote device notice').count()).toBe(0)
   await resume()
   await second.getByRole('link', { name: 'Retry' }).click()
-  await second.getByRole('button', { name: /^Inbox/ }).click({ timeout: 10000 })
+  await second.getByRole('button', { name: /^Notifications/ }).click({ timeout: 10000 })
   await second.close()
   await expect.poll(() => sessions.status(device.id).online).toBe(true)
   await expect.poll(() => sockets.some(ws => !ws.isClosed()), { timeout: 10000 }).toBe(true)

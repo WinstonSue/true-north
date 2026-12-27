@@ -34,7 +34,7 @@ export function prepareDevelopmentApp(options: DevelopmentAppOptions): string {
   const executable = join(bundle, 'Contents', 'MacOS', binary)
   const stamp = join(bundle, 'Contents', 'Resources', 'dsh-development.json')
   const launcher = developmentLauncher(options, bundle)
-  const icon = join(options.appRoot, 'resources', 'true-north', 'app.icns')
+  const icon = join(options.appRoot, 'resources', 'true-north', 'app-dev.icns')
   const hasIcon = existsSync(icon)
   const iconHash = hasIcon ? createHash('sha256').update(readFileSync(icon)).digest('hex') : null
   const values = {

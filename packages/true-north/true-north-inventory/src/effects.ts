@@ -85,7 +85,7 @@ export async function recordInventoryEffects(
       item.revision,
     )
   }
-  if (command.kind === 'recordMovement' || command.kind === 'compensateMovement' || command.kind === 'compensateItem')
+  if (command.kind === 'transferStock' || command.kind === 'recordMovement' || command.kind === 'compensateMovement' || command.kind === 'compensateItem')
     for (const movement of movements)
       await publish(
         movement.type === 'inbound' ? 'stockInbound' : movement.type === 'outbound' ? 'stockOutbound' : 'stockAdjusted',

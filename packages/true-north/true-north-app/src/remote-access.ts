@@ -1,6 +1,7 @@
 /** Local-only configuration for device listeners owned by the Desktop profile. */
 import type {} from '@deepseek-ai/dsh-client-connection'
 import { X509Certificate } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { networkInterfaces, homedir } from 'node:os'
@@ -10,8 +11,58 @@ import { DeviceAuth, DeviceSessions, type RemoteDeviceId } from '@deepseek-ai/ds
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import { listenForDevices, type DeviceListenerConfig } from '@deepseek-ai/dsh-desktop-app/remote-listener'
 import { issueLocalCertificate } from '@deepseek-ai/dsh-true-north-notifications/ios-tls'
+import QR from 'qrcode'
 import { z } from 'zod'
+import { registerDeviceCapture } from './device-capture.ts'
 import { registerDeviceVideo } from './device-video.ts'
+
+/** Pairing payload presented as a scannable QR code for the mobile companion app. */
+export interface MobilePairingPayload {
+  /** Custom-scheme URI carrying origin, one-use token, and optional local CA SHA-256 fingerprint. */
+  readonly uri: string
+  /** PNG data URL encoding {@link uri}. */
+  readonly qrDataUrl: string
+  /** Lowercase 64-char hex SHA-256 digest of the local root CA, present only for self-signed LAN listeners. */
+  readonly caFingerprint256?: string
+}
+
+/**
+ * Format a certificate chain so LAN TLS handshakes include the local root CA beside the leaf.
+ * @param leafPem - Leaf server certificate in PEM format.
+ * @param rootPem - Optional installation root CA certificate in PEM format.
+ * @returns Combined PEM chain with leaf first.
+ */
+export function buildTlsCertificateChain(leafPem: string, rootPem?: string): string {
+  const leaf = leafPem.trim()
+  if (!rootPem) return `${leaf}\n`
+  return `${leaf}\n${rootPem.trim()}\n`
+}
+
+/**
+ * Build the mobile app pairing URI and QR code image for an issued invitation.
+ * @param invitationUrl - Canonical HTTPS `/pair#<token>` link issued by {@link DeviceAuth}.
+ * @param includeFingerprint - True for self-signed local LAN listeners.
+ * @param issuerRootPem - Optional local root CA PEM used to derive the pinned SHA-256 fingerprint.
+ * @returns Mobile pairing URI, QR data URL, and optional lowercase hex CA fingerprint.
+ */
+export async function buildMobilePairing(
+  invitationUrl: string,
+  includeFingerprint: boolean,
+  issuerRootPem?: string,
+): Promise<MobilePairingPayload> {
+  const parsed = new URL(invitationUrl)
+  const token = parsed.hash.slice(1)
+  if (!token) throw new Error('Invitation URL is missing a pairing token')
+  const params = new URLSearchParams({ origin: parsed.origin, token })
+  let caFingerprint256: string | undefined
+  if (includeFingerprint && issuerRootPem) {
+    caFingerprint256 = new X509Certificate(issuerRootPem).fingerprint256.replaceAll(':', '').toLowerCase()
+    params.set('fp', caFingerprint256)
+  }
+  const uri = `truenorth-pair://v1?${params.toString()}`
+  const qrDataUrl = await QR.toDataURL(uri, { width: 240, margin: 4 })
+  return { uri, qrDataUrl, ...(caFingerprint256 === undefined ? {} : { caFingerprint256 }) }
+}
 
 /** Stable Loader name for the local management service. */
 export const name = 'true-north-remote-access'
@@ -76,7 +127,7 @@ function rendererDir(): string {
 class Listeners {
   private readonly auth: DeviceAuth
   private sessions: DeviceSessions
-  private readonly active = new Map<string, { close: () => Promise<void>; expiresAt: number }>()
+  private readonly active = new Map<string, { close: () => Promise<void>; expiresAt: number; mobile: boolean }>()
   private readonly issues = new Map<string, string>()
   private queue = Promise.resolve()
   private disposed = false
@@ -104,12 +155,12 @@ class Listeners {
       return { kind: 'tls', cert, key: await readFile(item.keyFile, 'utf8') }
     }
     let pair = this.state.certificates[item.address]
-    if (!pair || Date.parse(new X509Certificate(pair.cert).validTo) <= Date.now()) {
+    if (!pair || !this.state.issuer || Date.parse(new X509Certificate(pair.cert).validTo) <= Date.now()) {
       const { root, signer, cert, key } = await issueLocalCertificate(item.address, this.state.issuer)
       pair = { cert, key }
       await this.save({ ...this.state, issuer: { root, signer }, certificates: { ...this.state.certificates, [item.address]: pair } })
     }
-    return { kind: 'tls', ...pair }
+    return { kind: 'tls', cert: buildTlsCertificateChain(pair.cert, this.state.issuer?.root), key: pair.key }
   }
 
   private async refresh(): Promise<void> {
@@ -132,13 +183,16 @@ class Listeners {
       try {
         const transport = await this.transport(item)
         if (this.disposed) return
+        const dist = rendererDir()
+        const mobileDist = process.env.TN_MOBILE_DIST || join(dist, 'm')
+        const mobile = !!process.env.TN_MOBILE_DIST || existsSync(join(mobileDist, 'index.html'))
         const close = await listenForDevices(this.ctx, {
-          transport, origin, dist: rendererDir(), port: item.port,
+          transport, origin, dist, ...(mobile ? { mobileDist } : {}), port: item.port,
           host: item.kind === 'tailscale-serve' ? '127.0.0.1' : item.address,
           maxRequestBodyBytes: this.config.maxRequestBodyBytes,
         }, this.auth, this.sessions)
         const expiresAt = transport.kind === 'tls' ? Date.parse(new X509Certificate(transport.cert).validTo) : Infinity
-        this.active.set(origin, { close, expiresAt })
+        this.active.set(origin, { close, expiresAt, mobile })
         this.issues.delete(origin)
       } catch (error) {
         const code = error instanceof Error && 'code' in error ? error.code : undefined
@@ -185,7 +239,7 @@ class Listeners {
   async request(input: z.infer<typeof command>) {
     return this.run(async () => {
       if (!this.loaded) await this.refresh()
-      let invitation: ReturnType<DeviceAuth['invite']> | undefined
+      let invitation: (ReturnType<DeviceAuth['invite']> & { readonly mobilePairing?: MobilePairingPayload; readonly mobileWeb?: MobilePairingPayload }) | undefined
       let exported: string | undefined
       switch (input.action) {
         case 'enable': {
@@ -219,11 +273,22 @@ class Listeners {
           })
           break
         }
-        case 'invite':
+        case 'invite': {
           if (!this.active.has(input.origin)) throw new Error('No active listener')
           this.auth.reset()
-          invitation = this.auth.invite(input.origin)
+          const issued = this.auth.invite(input.origin)
+          const matched = this.state.endpoints.find(item => originFor(item) === input.origin)
+          const mobilePairing = matched
+            ? await buildMobilePairing(issued.url, matched.kind === 'local', this.state.issuer?.root)
+            : undefined
+          const uri = issued.url.replace('/pair#', '/pair?next=/m/#')
+          invitation = {
+            ...issued,
+            ...(mobilePairing ? { mobilePairing } : {}),
+            ...(this.active.get(input.origin)?.mobile ? { mobileWeb: { uri, qrDataUrl: await QR.toDataURL(uri) } } : {}),
+          }
           break
+        }
         case 'cancel': this.auth.cancel(input.id); break
         case 'rename': await this.auth.rename(input.id, input.name); break
         case 'revoke': await this.sessions.revoke(input.id); break
@@ -251,6 +316,7 @@ export function apply(ctx: Context, config: Config): void {
   const resolved = configSchema.parse(config)
   const listeners = new Listeners(ctx, resolved)
   registerDeviceVideo(ctx)
+  registerDeviceCapture(ctx)
   ctx.effect(() => () => listeners.dispose(), 'true-north: close remote devices')
   ctx.connection.fetch.register({
     path: '/api/remote-access', methods: ['POST'], requestBody: 'buffered',

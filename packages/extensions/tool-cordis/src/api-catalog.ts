@@ -7718,7 +7718,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ConnectionFetchRoute',
-    declaration: 'export interface ConnectionFetchRoute {\n    readonly allowDevice?: boolean;\n    readonly path: string;\n    readonly methods: readonly ConnectionFetchMethod[];\n    readonly requestBody: ConnectionRequestBodyMode;\n    readonly fetch: (request: Request) => Promise<Response>;\n}',
+    declaration: 'export interface ConnectionFetchRoute {\n    readonly allowDevice?: boolean;\n    readonly path: string;\n    readonly methods: readonly ConnectionFetchMethod[];\n    readonly requestBody: ConnectionRequestBodyMode;\n    readonly fetch: (request: Request, peer: PeerScope) => Promise<Response>;\n}',
   },
   {
     name: 'ConnectionIndexRequest',
@@ -8930,7 +8930,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'InventoryCommand',
-    declaration: 'export type InventoryCommand = {\n    kind: \'createItem\';\n    input: CreateItemInput;\n} | {\n    kind: \'compensateItem\';\n    id: InventoryItemId;\n    expectedRevision: number;\n} | {\n    kind: \'compensateMovement\';\n    id: InventoryMovementId;\n    expectedRevision: number;\n} | {\n    kind: \'updateItem\';\n    id: InventoryItemId;\n    expectedRevision: number;\n    input: UpdateItemInput;\n} | {\n    kind: \'createLocation\';\n    input: CreateLocationInput;\n} | {\n    kind: \'updateLocation\';\n    id: InventoryLocationId;\n    expectedRevision: number;\n    input: UpdateLocationInput;\n} | {\n    kind: \'deleteLocation\';\n    id: InventoryLocationId;\n    expectedRevision: number;\n} | {\n    kind: \'recordMovement\';\n    itemId: InventoryItemId;\n    locationId?: InventoryLocationId;\n    locationName?: string;\n    type: MovementType;\n    quantity?: number;\n    targetQuantity?: number;\n    note?: string;\n    expectedRevision?: number;\n};',
+    declaration: 'export type InventoryCommand = {\n    kind: \'transferStock\';\n    itemId: InventoryItemId;\n    from: InventoryLocationId;\n    to: InventoryLocationId;\n    quantity: number;\n    fromRevision: number;\n    toRevision: number;\n} | {\n    kind: \'createItem\';\n    input: CreateItemInput;\n} | {\n    kind: \'compensateItem\';\n    id: InventoryItemId;\n    expectedRevision: number;\n} | {\n    kind: \'compensateMovement\';\n    id: InventoryMovementId;\n    expectedRevision: number;\n} | {\n    kind: \'updateItem\';\n    id: InventoryItemId;\n    expectedRevision: number;\n    input: UpdateItemInput;\n} | {\n    kind: \'createLocation\';\n    input: CreateLocationInput;\n} | {\n    kind: \'updateLocation\';\n    id: InventoryLocationId;\n    expectedRevision: number;\n    input: UpdateLocationInput;\n} | {\n    kind: \'deleteLocation\';\n    id: InventoryLocationId;\n    expectedRevision: number;\n} | {\n    kind: \'recordMovement\';\n    itemId: InventoryItemId;\n    locationId?: InventoryLocationId;\n    locationName?: string;\n    type: MovementType;\n    quantity?: number;\n    targetQuantity?: number;\n    note?: string;\n    expectedRevision?: number;\n};',
   },
   {
     name: 'InventoryCommandId',
@@ -8994,7 +8994,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'InventorySnapshot',
-    declaration: 'export interface InventorySnapshot {\n    items: InventoryItem[];\n    locations: InventoryLocation[];\n    balances: InventoryBalance[];\n    movements: InventoryMovement[];\n}',
+    declaration: 'export interface InventorySnapshot {\n    canTransfer?: boolean;\n    items: InventoryItem[];\n    locations: InventoryLocation[];\n    balances: InventoryBalance[];\n    movements: InventoryMovement[];\n}',
   },
   {
     name: 'InvocationDescriptor',

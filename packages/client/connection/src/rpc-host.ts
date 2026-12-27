@@ -220,7 +220,7 @@ export class HostConnectionService extends Service implements HostConnectionHand
           const kind: string = peer.principal.kind
           if (kind !== 'owner' && !(route.allowDevice && kind === 'remote-device'))
             return Promise.resolve(new Response('forbidden', { status: 403 }))
-          return route.fetch(request)
+          return route.fetch(request, peer)
         }
         const endpoint = endpointFromPath(channel, pathname)
         const interceptor = this.interceptors.get(channel)

@@ -90,7 +90,8 @@
     "@sue/board-mind": "0.2.1",
     "@sue/board-react": "0.2.2",
     "@sue/board-react-mind": "0.2.2",
-    "@sue/board-react-text": "0.2.2"
+    "@sue/board-react-text": "0.2.2",
+    "@deepseek-ai/dsh-true-north-client-core": "workspace:*"
   },
   "files": [
     "locale/*.json",

@@ -65,3 +65,6 @@ apps/desktop/.dev-dist/
 apps/desktop/.dev-runtime/
 apps/desktop/plugin-data/
 apps/desktop/resources/way-station*/
+apps/mobile/dist/
+apps/mobile/src-tauri/target/
+apps/mobile/src-tauri/gen/

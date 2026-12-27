@@ -28,6 +28,20 @@
     // not declaration path aliases, keep each package/vendor source compiled
     // under its own tsconfig boundary.
     "paths": {
+      "@deepseek-ai/dsh-true-north-client-core": ["./packages/true-north/true-north-client-core/src/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/pairing": ["./packages/true-north/true-north-client-core/src/pairing.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/navigation": ["./packages/true-north/true-north-client-core/src/navigation.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/accounts": ["./packages/true-north/true-north-client-core/src/accounts/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/notifications": ["./packages/true-north/true-north-client-core/src/notifications/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/business": ["./packages/true-north/true-north-client-core/src/business/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/growth": ["./packages/true-north/true-north-client-core/src/growth/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/expense": ["./packages/true-north/true-north-client-core/src/expense/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/inventory": ["./packages/true-north/true-north-client-core/src/inventory/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/library": ["./packages/true-north/true-north-client-core/src/library/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/travel": ["./packages/true-north/true-north-client-core/src/travel/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/workflow": ["./packages/true-north/true-north-client-core/src/workflow/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/automation": ["./packages/true-north/true-north-client-core/src/automation/index.ts"],
+      "@deepseek-ai/dsh-true-north-client-core/conversation": ["./packages/true-north/true-north-client-core/src/conversation/index.ts"],
       "@deepseek-ai/dsh-true-north-business-ui/client": ["./packages/true-north/true-north-business-ui/src/client/index.ts"],
       "@deepseek-ai/dsh-true-north-expense-ui/client": ["./packages/true-north/true-north-expense-ui/src/client/index.ts"],
       "@deepseek-ai/dsh-true-north-growth-ui/client": ["./packages/true-north/true-north-growth-ui/src/client/index.ts"],

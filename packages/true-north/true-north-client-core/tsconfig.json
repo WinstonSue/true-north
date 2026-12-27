@@ -1,0 +1,39 @@
+{
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../api/gateway/tsconfig.client.json" },
+    { "path": "../../api/remotes/tsconfig.client.json" },
+    { "path": "../../api/session-controller/tsconfig.client.json" },
+    { "path": "../../attachment/attachment" },
+    { "path": "../../client/resources" },
+    { "path": "../../client/store" },
+    { "path": "../../client/ui-slots" },
+    { "path": "../../llm/llm" },
+    { "path": "../../schedule/schedule" },
+    { "path": "../../core/session" },
+    { "path": "../../typert/protocol" },
+    { "path": "../../util/brand" },
+    { "path": "../../util/crypto" },
+    { "path": "../../util/values" },
+    { "path": "../true-north-accounts" },
+    { "path": "../true-north-automation" },
+    { "path": "../true-north-business" },
+    { "path": "../true-north-expense" },
+    { "path": "../true-north-growth" },
+    { "path": "../true-north-inventory" },
+    { "path": "../true-north-library" },
+    { "path": "../true-north-notification-delivery" },
+    { "path": "../true-north-notifications" },
+    { "path": "../true-north-travel" },
+    { "path": "../true-north-workflow" },
+    { "path": "../true-north-workflow-assist" }
+  ]
+}

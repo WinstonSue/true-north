@@ -198,6 +198,7 @@ export interface GrowthRecords {
 }
 /** Committed records; per-page filtering and hierarchical views derive from this snapshot. */
 export interface GrowthSnapshot {
+  /** Calendar zone used by the host for reminders and settlement. Older hosts omit it. */
   timeZone?: string
   goals: GrowthGoal[]
   tasks: GrowthTask[]

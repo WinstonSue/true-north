@@ -14,7 +14,8 @@ const zh: typeof en = {
 
 async function pair(): Promise<void> {
   const token = location.hash.slice(1)
-  history.replaceState(null, '', '/')
+  const next = new URLSearchParams(location.search).get('next') === '/m/' || location.pathname === '/m/' ? '/m/' : '/'
+  history.replaceState(null, '', next)
   const chinese = navigator.language.startsWith('zh')
   document.documentElement.lang = chinese ? 'zh' : 'en'
   const text = chinese ? zh : en
@@ -29,7 +30,7 @@ async function pair(): Promise<void> {
     const response = await fetch('/auth/exchange', {
       method: 'POST', body: token, redirect: 'error', cache: 'no-store', mode: 'same-origin',
     })
-    if (response.status === 204) location.replace('/')
+    if (response.status === 204) location.replace(next)
     else status.textContent = response.status >= 500 ? text.unavailable : text.invalid
   } catch (error) {
     console.error('Device enrollment failed', error)

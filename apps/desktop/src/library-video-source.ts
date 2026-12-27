@@ -82,11 +82,11 @@ function header(value: Record<string, string | string[] | undefined>, name: stri
 
 function request(
   session: DesktopBrowserMediaScope['session'], url: string, referrer: string,
-  range: MediaRange | undefined, signal: AbortSignal,
+  range: MediaRange | undefined, signal: AbortSignal, useCaptureProtocol = false,
 ) {
   signal.throwIfAborted()
   const call = net.request({
-    method: 'GET', url, session, credentials: 'include', redirect: 'manual', bypassCustomProtocolHandlers: true,
+    method: 'GET', url, session, credentials: 'include', redirect: 'manual', bypassCustomProtocolHandlers: !useCaptureProtocol,
   })
   const source = new URL(referrer), target = new URL(url)
   if (source.origin === target.origin) {
@@ -142,7 +142,7 @@ function mediaFetch(scope: DesktopBrowserMediaScope, page: string, candidate: st
         throw new VideoCaptureError('LIBRARY_VIDEO_UNSUPPORTED')
       let reply: Awaited<ReturnType<typeof request>>
       try {
-        reply = await request(scope.session, url, page, part.range, signal)
+        reply = await request(scope.session, url, page, part.range, signal, scope.useCaptureProtocol)
       } catch (error) {
         signal.throwIfAborted()
         throw new VideoCaptureError('LIBRARY_VIDEO_NETWORK', error)

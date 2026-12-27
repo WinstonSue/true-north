@@ -15,6 +15,7 @@ export interface DeviceListenerConfig {
   port: number
   origin: string
   dist: string
+  mobileDist?: string
   transport: { kind: 'tls'; cert: string; key: string } | { kind: 'tailscale-serve' }
   maxRequestBodyBytes: number
 }
@@ -55,6 +56,11 @@ export async function listenForDevices(
   const revision = createHash('sha256').update(browser).update(pairing)
     .update(await readFile(join(dist, 'offline.html'))).update(await readFile(join(dist, 'device-worker.js')))
     .digest('hex')
+  const mobile = config.mobileDist
+  const index = mobile ? await readFile(join(mobile, 'index.html'), 'utf8') : undefined
+  const mobileRevision = mobile && index ? createHash('sha256').update(index)
+    .update(await readFile(join(mobile, 'offline.html'))).update(await readFile(join(mobile, 'mobile-sw.js')))
+    .digest('hex') : undefined
   const api = ctx.connection.createSharedFetchHandler('/api')
   let closing = false
   const request = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -63,7 +69,7 @@ export async function listenForDevices(
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
     const read = req.method === 'GET' || req.method === 'HEAD'
-    const pairingNavigation = read && req.url === '/pair' && req.headers['sec-fetch-mode'] === 'navigate'
+    const pairingNavigation = read && (req.url === '/pair' || req.url === '/pair?next=/m/') && req.headers['sec-fetch-mode'] === 'navigate'
       && req.headers['sec-fetch-dest'] === 'document' && req.headers.host === new URL(origin).host
     if (!pairingNavigation && !device.trusted(req.headers, !read)) { end(res, 403); return }
     if (!read && req.method !== 'POST') { end(res, 405); return }
@@ -79,17 +85,28 @@ export async function listenForDevices(
       return send(res, await device.exchange(req.headers, token))
     }
     if (path === '/auth/logout' && !read) return send(res, await device.logout(req.headers))
-    if (read && (publicFiles.has(path) || /^\/assets\/(?:[\w.-]+\/)*[\w.-]+$/.test(path))) {
-      const type = mime.get(extname(path))
-      if ((extname(path) === '.html' && path !== '/offline.html') || !type || path.split('/').some(part => part.startsWith('.'))) { end(res, 404); return }
-      const bytes = await readFile(join(dist, path)).catch((error: unknown) => {
+    if (read && mobile && path === '/m') {
+      res.writeHead(302, { Location: '/m/' })
+      res.end()
+      return
+    }
+    const mobilePath = mobile && path.startsWith('/m/') ? path.slice(2) : undefined
+    const file = mobilePath ?? path
+    const isPublic = mobilePath
+      ? (publicFiles.has(file) && file !== '/device-worker.js') || file === '/mobile-sw.js' || file === '/apple-touch-icon.png'
+      : publicFiles.has(file)
+    if (read && (isPublic || /^\/assets\/(?:[\w.-]+\/)*[\w.-]+$/.test(file))) {
+      const type = mime.get(extname(file))
+      if ((extname(file) === '.html' && file !== '/offline.html') || !type || file.split('/').some(part => part.startsWith('.'))) { end(res, 404); return }
+      const bytes = await readFile(join(mobilePath && mobile ? mobile : dist, file)).catch((error: unknown) => {
         if (!(error instanceof Error && 'code' in error) || error.code !== 'ENOENT') throw error
         return undefined
       })
       if (!bytes) { end(res, 404); return }
-      if (path.startsWith('/assets/')) res.setHeader('X-TN-Public', 'asset')
+      if (file.startsWith('/assets/')) res.setHeader('X-TN-Public', 'asset')
       res.writeHead(200, { 'Content-Type': type })
-      res.end(path === '/device-worker.js' ? bytes.toString('utf8').replace('__BUILD_ID__', revision) : bytes)
+      if (mobilePath === '/mobile-sw.js' && mobileRevision) res.end(bytes.toString('utf8').replace('__BUILD_ID__', mobileRevision))
+      else res.end(path === '/device-worker.js' ? bytes.toString('utf8').replace('__BUILD_ID__', revision) : bytes)
       return
     }
     if (read && path === '/pair') {
@@ -99,9 +116,9 @@ export async function listenForDevices(
     }
     const peer = await device.admit(req.headers, !read)
     if (typeof peer === 'number') {
-      if (read && path === '/' && peer === 401) {
+      if (read && (path === '/' || mobilePath === '/') && peer === 401) {
         res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8' })
-        res.end(pairing)
+        res.end(mobilePath ? pairing.replaceAll('="./', '="/') : pairing)
         return
       }
       end(res, peer)
@@ -111,6 +128,11 @@ export async function listenForDevices(
     const abort = (): void => { res.destroy() }
     peer.signal.addEventListener('abort', abort, { once: true })
     res.once('close', () => { peer.signal.removeEventListener('abort', abort) })
+    if (read && mobilePath === '/' && index && mobileRevision) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.end(index.replace('<head>', '<head><meta name="tn-mobile-web" content="' + mobileRevision + '">'))
+      return
+    }
     if (read && path === '/') {
       const html = ctx.webServer.renderIndex(browser.replace('<head>', '<head><meta name="tn-device" content="' + revision + '">'), peer)
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
@@ -119,6 +141,7 @@ export async function listenForDevices(
     }
     if (read && path === '/auth/session') {
       res.setHeader('X-TN-Revision', revision)
+      if (mobileRevision) res.setHeader('X-TN-Mobile-Revision', mobileRevision)
       end(res, 204)
       return
     }

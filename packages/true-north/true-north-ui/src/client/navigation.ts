@@ -1,31 +1,32 @@
 /** Product entity links use native layout admission and domain-owned store actions. */
 import { Service, type Context } from '@deepseek-ai/cordis'
-import { brandString, type Branded } from '@deepseek-ai/dsh-brand'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-browser/client'
+import {
+  parseTrueNorthEntity,
+  workbenchAccent,
+  type TrueNorthEntityId,
+  type TrueNorthEntityTarget,
+  type TrueNorthWorkbenchRecord,
+  type WorkbenchAccent,
+} from '@deepseek-ai/dsh-true-north-client-core/navigation'
 
-/** Parsed opaque entity identity; the receiving domain assigns its own identifier type. */
-export type TrueNorthEntityId = Branded<'TrueNorthEntityId'>
-/** A canonical personal-affairs entity address. */
-export interface TrueNorthEntityTarget {
-  namespace: string
-  collection: string
-  id: TrueNorthEntityId
+export {
+  parseTrueNorthEntity,
+  workbenchAccent,
+  type TrueNorthEntityId,
+  type TrueNorthEntityTarget,
+  type TrueNorthWorkbenchRecord,
+  type WorkbenchAccent,
 }
 /** Preparing a navigation reads data; its returned commit only changes the domain's view. */
 export type TrueNorthNavigationPrepare = (
   target: TrueNorthEntityTarget,
   signal: AbortSignal,
 ) => Promise<(() => void) | null>
-
-/** An exact current record rendered in the workbench independently of the main domain page. */
-export interface TrueNorthWorkbenchRecord {
-  readonly title: string
-  readonly facts: readonly { readonly label: string; readonly value: string | number }[]
-}
 
 /** The record currently shown by a domain's workbench tab. */
 export interface TrueNorthWorkbenchSelection extends TrueNorthWorkbenchRecord {
@@ -83,58 +84,6 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Exact entity navigation contributed by the product's active domain pages. */
     trueNorthNavigation: TrueNorthNavigation
-  }
-}
-
-/**
- * Decode one entity link without accepting credentials, suffixes or extra path segments.
- * @param value - A user-selected product resource URI.
- * @returns its domain target, or absence for an unsupported address form.
- */
-export function parseTrueNorthEntity(value: string): TrueNorthEntityTarget | undefined {
-  let url: URL
-  try {
-    url = new URL(value)
-  } catch (_error) {
-    return undefined
-  }
-  if (url.protocol !== 'tn:' || url.username || url.password || url.port || url.search || url.hash) return undefined
-  const parts = url.pathname.split('/')
-  const collection = parts[1]
-  const encodedId = parts[2]
-  if (
-    parts.length !== 3 ||
-    parts[0] !== '' ||
-    collection === undefined ||
-    encodedId === undefined ||
-    !/^[a-z][a-z0-9-]*$/u.test(url.hostname) ||
-    !/^[a-z][a-z0-9-]*$/u.test(collection)
-  )
-    return undefined
-  let id: string
-  try {
-    id = decodeURIComponent(encodedId)
-  } catch (_error) {
-    return undefined
-  }
-  if (!id || /[\u0000-\u001f\u007f/\\]/u.test(id)) return undefined
-  return { namespace: url.hostname, collection, id: brandString<TrueNorthEntityId>(id) }
-}
-
-type WorkbenchAccent = 'pine' | 'gold' | 'violet' | 'blue' | 'teal' | 'slate'
-
-/** Resolve the palette for a record or a suggestion editor.
- * @param namespace - Business domain shared by resource URLs and suggestion kinds.
- * @returns The owning page's palette, or slate for extension domains.
- */
-export function workbenchAccent(namespace: string): WorkbenchAccent {
-  switch (namespace) {
-    case 'growth': return 'pine'
-    case 'expense': return 'gold'
-    case 'inventory': return 'violet'
-    case 'library': return 'blue'
-    case 'travel': return 'teal'
-    default: return 'slate'
   }
 }
 

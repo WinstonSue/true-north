@@ -10,6 +10,7 @@
   "include": [
     "snapshots/session/core.snapshot.ts",
     "apps/desktop-renderer/tests/desktop-session.ts",
+    "apps/mobile/tests/mobile-e2e.e2e.ts",
     "apps/desktop-renderer/tests/true-north-library-capture.e2e.ts",
     "apps/desktop-renderer/tests/true-north-business-references.e2e.ts",
     "apps/desktop-renderer/tests/desktop-approval.snapshot.ts",

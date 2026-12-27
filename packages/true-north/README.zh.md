@@ -35,6 +35,7 @@ True North 提供基于 DSH 原生外壳的个人事务界面。本组将产品�
 | [true-north-codenote](true-north-codenote/README.zh.md) | 通过正式 CodeNote 协议提交项目请求 |
 | [true-north-notification-delivery](true-north-notification-delivery/README.zh.md) | 持久桌面、飞书与 Webhook 通知投递 |
 | [true-north-app](true-north-app/README.zh.md) | 个人事务应用组合 |
+| [true-north-client-core](true-north-client-core/README.zh.md) | 桌面与移动共用的无 UI 客户端逻辑、资源、状态、字典与时间线折叠 |
 | [true-north-ui](true-north-ui/README.zh.md) | 产品品牌、内置目录与原生账号表单 |
 | [true-north-notifications](true-north-notifications/README.zh.md) | 持久业务收件箱与资源级忽略 |
 | [true-north-notifications-ui](true-north-notifications-ui/README.zh.md) | 原生收件箱与通知导航 |

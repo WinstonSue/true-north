@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/true-north/true-north-client-core/README.md
+/:
+  en: 626e4a3acbfab963
+  zh: 332bf81e06da0db0
+/true-north-client-core:
+  en: 61202ba803fa3a6e
+  zh: 4de0953d4c9b1945
+/true-north-client-core/summary:
+  en: a4859a5e0487f386
+  zh: 021851901d568264
+/true-north-client-core/table-of-contents:
+  en: 8db9624f74168829
+  zh: 9caab1fc2081dff6
+/true-north-client-core/subpath-exports:
+  en: 9aedc243f39a7ec7
+  zh: f2fd200e93c569c2
+/true-north-client-core/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/true-north-client-core/model-experience/model-facing-effects:
+  en: 45d62035f3700f60
+  zh: 7076a9da23386280
+/true-north-client-core/model-experience/model-facing-effects/what-the-model-sees:
+  en: 44f3862b7b04412b
+  zh: 93fe4b26c2f21dfe
+/true-north-client-core/model-experience/model-facing-effects/token-effect:
+  en: cd5cd6bbc61a698d
+  zh: 6af91ea06fe9fd36
+/true-north-client-core/model-experience/model-facing-effects/kv-cache-effect:
+  en: d5f55593f229c620
+  zh: 10164ec7e088db2f
+/true-north-client-core/known-limitations-and-deferred-work:
+  en: 55fd7c3789875f03
+  zh: 335cee4289cc70da
+/true-north-client-core/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

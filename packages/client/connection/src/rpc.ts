@@ -163,7 +163,7 @@ export interface ConnectionFetchRoute {
    * Handle one request after the physical carrier has applied its trust and
    * authentication policy. Only owners and explicitly allowed devices reach an exact route.
    */
-  readonly fetch: (request: Request) => Promise<Response>
+  readonly fetch: (request: Request, peer: PeerScope) => Promise<Response>
 }
 
 /** Host registry for exact Fetch routes that cannot use JSON Remote invocation. */

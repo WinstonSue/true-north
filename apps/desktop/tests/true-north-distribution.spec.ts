@@ -33,7 +33,15 @@ describe('True North desktop data ownership', () => {
     expect(info.updaterCacheDirName).toBe('true-north-desktop-updater')
     expect(config.protocols).toBeUndefined()
     expect(config.artifactName).toMatch(/^true-north-/u)
-    expect(readFileSync(config.mac.icon)).toEqual(readFileSync(new URL('../resources/true-north/app.icns', import.meta.url)))
+    expect(readFileSync(config.mac.icon)).toEqual(readFileSync(new URL('../resources/true-north/app-test.icns', import.meta.url)))
+  })
+
+  it('keeps the unmarked compass for production even on the nightly channel', () => {
+    const env = { ...localMacOSPackageEnvironment({}), DSH_DESKTOP_AUTO_UPDATE_ENV: 'production', DSH_DESKTOP_UPDATE_CHANNEL: 'nightly' }
+    const config = createElectronBuilderConfig(env, 'darwin', 'arm64')
+    expect(config.mac.icon).toMatch(/app\.icns$/u)
+    expect(config.win.icon).toMatch(/app\.ico$/u)
+    expect(config.extraResources.find(resource => resource.to === 'icon.png')?.from).toMatch(/app\.png$/u)
   })
 
   it('limits uninstall cleanup to its product directory and protects the default nested Harness home', () => {

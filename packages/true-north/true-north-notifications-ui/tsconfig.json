@@ -8,7 +8,9 @@
     "src"
   ],
   "references": [
-    { "path": "../../client/ui-settings/tsconfig.client.json" },
+    {
+      "path": "../../client/ui-settings/tsconfig.client.json"
+    },
     {
       "path": "../../../vendor/cordis"
     },
@@ -56,6 +58,9 @@
     },
     {
       "path": "../true-north-notifications"
+    },
+    {
+      "path": "../true-north-client-core"
     }
   ]
 }

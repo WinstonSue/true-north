@@ -121,6 +121,7 @@
     "@deepseek-ai/dsh-client-connection": "workspace:*",
     "@deepseek-ai/dsh-desktop-app": "workspace:*",
     "@deepseek-ai/dsh-credentials": "workspace:*",
+    "qrcode": "^1.5.4",
     "zod": "4.6.6"
   },
   "peerDependencies": {
@@ -134,7 +135,8 @@
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-scope": "workspace:*",
     "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@types/qrcode": "^1.5.5"
   },
   "private": true
 }

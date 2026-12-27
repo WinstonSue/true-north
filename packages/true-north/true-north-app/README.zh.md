@@ -11,6 +11,8 @@ kind: package-bundle
 
 将 True North 作为个人事务桌面应用使用，提供原生会话、网页研究和本机业务页面。默认个人助手提供业务工具，按需加载 Office 工具。
 
+配对设备可在 30 分钟内审阅自身发起的电脑端采集。确认所审阅的版本后才写入资料库。启动桌面端前设置 `TRUE_NORTH_DISABLE_DEVICE_CAPTURE=1` 可停用采集并保留网址收藏。
+
 ## 目录
 
 - [使用本包](#use-this-package)

@@ -70,6 +70,7 @@ import { readDesktopSettings } from './settings.ts'
 import { readDesktopLocaleCache, writeDesktopLocaleCache } from './locale-cache.ts'
 import { DesktopUpdateDialog, type UpdateDialogOptions } from './update-dialog.ts'
 import { readDesktopRuntime } from './runtime-tree.ts'
+import { backgroundCaptures } from './background-capture.ts'
 import { DesktopBrowserGuests } from './browser-guests.ts'
 import { createLibraryCaptureReader } from './library-capture.ts'
 import { deviceVideos } from './device-video.ts'
@@ -403,6 +404,9 @@ async function main(): Promise<void> {
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
   const development = !app.isPackaged
+  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'true-north', 'app-dev.png')
+    : join(process.resourcesPath, 'icon.png')
+  if (process.platform === 'darwin') app.dock?.setIcon(applicationIconPath)
   const primaryRuntime = development
     ? developmentPrimaryRuntime()
     : join(process.resourcesPath, 'runtime', 'primary-runtime')
@@ -594,14 +598,14 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const hostInspectPort = developmentHostInspectPort(development)
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject,
-      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() }, onFailure,
+      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(), TRUE_NORTH_CAPTURE_PROVIDER:'desktop' }, onFailure,
       primaryRuntime,
       resources, (next) => { platformView.setSession(next) }, (record) => {
         operationJournal ??= new OperationJournal(join(app.getPath('userData'), 'plugin-operations'), {
           segmentBytes: 256 * 1024, recordBytes: 4096, queuedBytes: 64 * 1024,
         })
         operationJournal.enqueue(JSON.stringify(record))
-      }, (request, signal) => businessNotifications.show(request, signal), (id) => { businessNotifications.cancel(id) })
+      }, (request, signal) => businessNotifications.show(request, signal), (id) => { businessNotifications.cancel(id) }, backgroundCaptures)
     return {
       start: async () => {
         const ready = await host.start()
@@ -1269,8 +1273,6 @@ async function main(): Promise<void> {
     updates.dispose()
   })
 
-  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'true-north', 'app.png')
-    : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
     applicationName: TRUE_NORTH_PRODUCT_NAME,
     applicationVersion: app.getVersion(),
@@ -1372,7 +1374,7 @@ async function main(): Promise<void> {
   }
   await devices.initialize()
   refreshApplicationMenu()
-  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'true-north', 'app.ico') : join(process.resourcesPath, 'tray.ico')
+  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'true-north', 'app-dev.ico') : join(process.resourcesPath, 'tray.ico')
   if (process.platform === 'win32') {
     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
     try {

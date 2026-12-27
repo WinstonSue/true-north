@@ -230,6 +230,7 @@ export class DesktopHostProcess {
    * @param onPlatformSession - Private credential updates for embedded Platform views.
    * @param onPluginOperation - Optional diagnostic sink; malformed records are ignored without failing the Host.
    * @param onBusinessNotification - Native summary presentation owned by this Host lifetime.
+   * @param createCaptureHandler - Bind hidden Library readers to this child lifetime.
    * @param onBusinessNotificationCancelled - Close an unconfirmed notification on provider cancellation.
    */
   constructor(
@@ -248,6 +249,7 @@ export class DesktopHostProcess {
       request: DesktopNotificationRequest, signal: AbortSignal,
     ) => Promise<DesktopNotificationResult>,
     private readonly onBusinessNotificationCancelled?: (id: DesktopNotificationId) => void,
+    private readonly createCaptureHandler?: (lifetime: AbortSignal) => (message:unknown) => Promise<object|undefined>,
   ) {}
 
   /**
@@ -275,7 +277,14 @@ export class DesktopHostProcess {
     child.stderr?.setEncoding('utf8')
     child.stderr?.on('data', (chunk: string) => { this.stderr = (this.stderr + chunk).slice(-MAX_HOST_DIAGNOSTIC_CHARS) })
     child.stdout?.pipe(process.stdout)
+    const capture=this.createCaptureHandler?.(this.notificationLifetime.signal)
     child.on('message', (message: unknown) => {
+      if(typeof message==='object'&&message!==null&&'type' in message&&(message.type==='capture-start'||message.type==='capture-release')){
+        void capture?.(message).then((reply)=>{
+          if(reply&&child.connected)child.send(reply,(error)=>{if(error)console.error('Capture reply unavailable')})
+        }).catch(()=>console.error('Desktop capture unavailable'))
+        return
+      }
       if (typeof message === 'object' && message !== null && 'type' in message && message.type === 'business-notification-cancel') {
         const cancellation = parseDesktopNotificationCancel(message)
         if (!cancellation) { this.fail(new Error('Desktop Host sent an invalid notification cancellation')); child.kill('SIGTERM'); return }

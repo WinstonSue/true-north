@@ -81,6 +81,8 @@ export interface InventoryMovement {
 
 /** Consistent committed inventory used by the native page. */
 export interface InventorySnapshot {
+  /** Older servers support only single-location movements. */
+  canTransfer?: boolean
   items: InventoryItem[]
   locations: InventoryLocation[]
   balances: InventoryBalance[]
@@ -127,6 +129,7 @@ export interface UpdateLocationInput {
 
 /** Mutations shared by user forms and the business Workflow executor. */
 export type InventoryCommand =
+  | { kind:'transferStock'; itemId:InventoryItemId; from:InventoryLocationId; to:InventoryLocationId; quantity:number; fromRevision:number; toRevision:number }
   | { kind: 'createItem'; input: CreateItemInput }
   | { kind: 'compensateItem'; id: InventoryItemId; expectedRevision: number }
   | { kind: 'compensateMovement'; id: InventoryMovementId; expectedRevision: number }

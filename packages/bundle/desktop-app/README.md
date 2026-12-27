@@ -27,7 +27,7 @@ The Desktop profile includes this bundle after `dsh-base` to provide chat, setti
 
 Desktop profiles start device listeners with `listenForDevices` from `@deepseek-ai/dsh-desktop-app/remote-listener`.
 
-`listenForDevices` serves the browser on a separate interface with an explicit HTTPS origin. A Tailscale Serve upstream must bind to loopback. The listener authenticates each API request and WebSocket upgrade with a device grant. Closing it terminates sockets without stopping the local Desktop Host.
+`listenForDevices` serves the browser on a separate interface with an explicit HTTPS origin. A Tailscale Serve upstream must bind to loopback. The listener authenticates each API request and WebSocket upgrade with a device grant. Closing it terminates sockets without stopping the local Desktop Host. Set `mobileDist` to serve the mobile site at `/m/` with the same device grant.
 
 Desktop initializes and maintains its reserved profile with `dsh-base`, this bundle, and `dsh-true-north-app`, in that order. Use the [desktop application](../../../apps/desktop/README.md) to run it; CLI, SDK, and ACP profiles retain their own applications. A profile patch can override the contributed rows.
 

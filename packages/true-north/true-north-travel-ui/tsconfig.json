@@ -73,6 +73,9 @@
     },
     {
       "path": "../../util/brand"
+    },
+    {
+      "path": "../true-north-client-core"
     }
   ]
 }

@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 The package carries browser-to-Host Remote calls, exact Fetch responses, and connection generations. The Client plugin mounts `ctx.connection` with current-page loopback state, generic RPC, the active generation and its Host facts, observable recovery state, an immediate reconnect command, and the registration point for one generation source. A generation becomes visible when its source reports ready; source completion, failure, withdrawal, or an explicit stop clears it before `ConnectionController` applies its retry policy.
 
+Exact fetch handlers receive the admitted peer alongside the request. Device-enabled routes use its authenticated principal and cancellation signal to scope private results.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

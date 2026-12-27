@@ -64,6 +64,9 @@
     },
     {
       "path": "../true-north-ui"
+    },
+    {
+      "path": "../true-north-client-core"
     }
   ]
 }

@@ -67,6 +67,9 @@
     },
     {
       "path": "../true-north-workflow-ui"
+    },
+    {
+      "path": "../true-north-client-core"
     }
   ]
 }

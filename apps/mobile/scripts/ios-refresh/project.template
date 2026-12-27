@@ -1,0 +1,22 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ objectVersion = 56;
+ objects = {
+  A1 = {isa = PBXProject; buildConfigurationList = B1; compatibilityVersion = "Xcode 14.0"; mainGroup = C1; targets = (A2,); };
+  A2 = {isa = PBXNativeTarget; buildConfigurationList = B2; buildPhases = (D1,); name = Renew; productName = Renew; productReference = C3; productType = "com.apple.product-type.application"; };
+  B1 = {isa = XCConfigurationList; buildConfigurations = (E1,); defaultConfigurationName = Debug; };
+  B2 = {isa = XCConfigurationList; buildConfigurations = (E2,); defaultConfigurationName = Debug; };
+  C1 = {isa = PBXGroup; children = (C2,C3,); sourceTree = "<group>"; };
+  C2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = main.c; sourceTree = "<group>"; };
+  C3 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Renew.app; sourceTree = BUILT_PRODUCTS_DIR; };
+  D1 = {isa = PBXSourcesBuildPhase; files = (D2,); };
+  D2 = {isa = PBXBuildFile; fileRef = C2; };
+  E1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; }; };
+  E2 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+   CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = TEAM_ID; PRODUCT_BUNDLE_IDENTIFIER = ai.truenorth.mobile;
+   PRODUCT_NAME = Renew; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1;
+  }; };
+ };
+ rootObject = A1;
+}

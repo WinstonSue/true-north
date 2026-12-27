@@ -58,6 +58,9 @@
     },
     {
       "path": "../../client/store"
+    },
+    {
+      "path": "../true-north-client-core"
     }
   ]
 }

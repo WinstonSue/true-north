@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 Organize linked goals, tasks, habits, recurring todos and focus history. Reviewed commands preserve hierarchy rules, occurrence history and exact retry receipts across restarts. Recording focus never completes its associated todo.
 
+Snapshots include the calendar time zone used for reminders and settlement. Clients connected to older hosts can use their local zone.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

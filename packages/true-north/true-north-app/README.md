@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 Use True North as a personal-affairs desktop distribution with native conversations, browser research and local business pages. The default personal assistant offers business tools and loads Office tools on demand.
 
+Paired devices can review their own desktop captures for 30 minutes. Only confirmation of the reviewed version saves a Library item. Set `TRUE_NORTH_DISABLE_DEVICE_CAPTURE=1` before desktop startup to disable capture while retaining bookmark creation.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

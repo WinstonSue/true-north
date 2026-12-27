@@ -87,7 +87,8 @@
     "@sue/board-react-workflow": "0.2.2",
     "@sue/board-react-text": "0.2.2",
     "@deepseek-ai/dsh-schedule": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-schedule": "workspace:*"
+    "@deepseek-ai/dsh-client-ui-schedule": "workspace:*",
+    "@deepseek-ai/dsh-true-north-client-core": "workspace:*"
   },
   "files": [
     "locale/*.json",

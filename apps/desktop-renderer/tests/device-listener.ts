@@ -13,9 +13,10 @@ import { REPO_ROOT, requireBuilt } from './support.ts'
 /**
  * Start the built carrier on a private loopback port with a disposable issuer.
  * @param ctx - running isolated Host.
+ * @param mobileDist - Optional built phone web client.
  * @returns grants, admission manager and HTTPS origin.
  */
-export async function startDeviceListener(ctx: Context) {
+export async function startDeviceListener(ctx: Context, mobileDist?: string) {
   const { listenForDevices } = requireBuilt('@deepseek-ai/dsh-desktop-app/remote-listener') as typeof import('@deepseek-ai/dsh-desktop-app/remote-listener')
   const load = createRequire(join(REPO_ROOT, 'packages/bundle/desktop-app/package.json'))
   const { DeviceAuth, DeviceSessions } = load('@deepseek-ai/dsh-client-connection/devices') as typeof import('@deepseek-ai/dsh-client-connection/devices')
@@ -23,13 +24,16 @@ export async function startDeviceListener(ctx: Context) {
   const sessions = new DeviceSessions(ctx, auth)
   onTestFinished(() => sessions.stop())
   const host = '127.0.0.1'
-  const { cert, key } = await issueLocalCertificate(host)
+  const { cert, key, root } = await issueLocalCertificate(host)
+  // Mobile clients pin the installation issuer sent with the desktop leaf.
+  const chain = mobileDist ? `${cert.trim()}\n${root.trim()}\n` : cert
   const spki = createHash('sha256').update(new X509Certificate(cert).publicKey.export({ format: 'der', type: 'spki' })).digest('base64')
   const address = await loopbackPort()
   const origin = 'https://' + host + ':' + String(address.port)
   const start = () => listenForDevices(ctx, {
+    ...(mobileDist ? { mobileDist } : {}),
     host, port: address.port, origin, dist: join(REPO_ROOT, 'apps/desktop-renderer/dist'),
-    transport: { kind: 'tls', cert, key }, maxRequestBodyBytes: 1048576,
+    transport: { kind: 'tls', cert: chain, key }, maxRequestBodyBytes: 1048576,
   }, auth, sessions)
   let stop: (() => Promise<void>) | undefined = await start()
   async function disconnect() {

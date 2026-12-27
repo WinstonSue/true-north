@@ -56,6 +56,7 @@
     "packages/client/*/tests/**/*.host.ts"
   ],
   "references": [
+    { "path": "packages/true-north/true-north-client-core" },
     { "path": "packages/true-north/true-north-automation-ui" },
 
     { "path": "packages/true-north/true-north-notifications-ui" },

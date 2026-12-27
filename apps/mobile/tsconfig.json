@@ -1,0 +1,37 @@
+{
+  "extends": "../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "declaration": false,
+    "declarationMap": false,
+    "rewriteRelativeImportExtensions": false,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/env.d.ts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "tests/**/*.e2e.ts"
+  ],
+  "references": [
+    { "path": "../../vendor/cordis" },
+    { "path": "../../packages/typert/registry" },
+    { "path": "../../packages/api/gateway/tsconfig.client.json" },
+    { "path": "../../packages/api/remote-access/tsconfig.client.json" },
+    { "path": "../../packages/api/session-controller/tsconfig.client.json" },
+    { "path": "../../packages/api/workspace-controller/tsconfig.client.json" },
+    { "path": "../../packages/client/connection/tsconfig.client.json" },
+    { "path": "../../packages/client/file-upload/tsconfig.client.json" },
+    { "path": "../../packages/client/resources" },
+    { "path": "../../packages/client/store" },
+    { "path": "../../packages/client/ui-slots" },
+    { "path": "../../packages/true-north/true-north-client-core" }
+  ]
+}

@@ -1,0 +1,96 @@
+/* Mobile layout & material adaptation layer over shared `@deepseek-ai/dsh-client-ui-theme` tokens.
+ * Zero hardcoded color palettes: every color derives from `--dsw-*` tokens on `body` and `[data-dsw-accent]`. */
+
+:root {
+  --tnm-safe-top: env(safe-area-inset-top, 0px);
+  --tnm-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tnm-touch-min: 44px;
+  --tnm-tabbar-height: 54px;
+  --tnm-topbar-height: 50px;
+  --tnm-hairline: var(--dsh-hairline-width, 0.5px);
+
+  --tnm-radius-xs: var(--dsw-radius-xs, 4px);
+  --tnm-radius-sm: var(--dsw-radius-sm, 8px);
+  --tnm-radius-md: var(--dsw-radius-md, 12px);
+  --tnm-radius-lg: var(--dsw-radius-lg, 16px);
+  --tnm-radius-xl: var(--dsw-radius-xl, 20px);
+  --tnm-radius-panel: var(--dsw-radius-panel, 28px);
+  --tnm-radius-pill: 999px;
+
+  --tnm-font-sans: var(--dsw-font-family);
+  --tnm-font-mono: var(--ds-font-family-code);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Consume `--dsw-*` tokens on `body` (where design-platform.css binds light/dark values)
+ * and re-evaluate inside `[data-dsw-accent]` containers for per-domain surfaces. */
+body {
+  --tnm-bg: var(--dsw-alias-bg-base);
+  --tnm-bg-grouped: var(--dsw-alias-bg-module-platform);
+  --tnm-surface: var(--dsw-alias-bg-layer-1);
+  --tnm-surface-control: var(--dsw-alias-button-elevated-fill);
+  --tnm-surface-muted: var(--dsw-alias-card-fill);
+  --tnm-surface-hover: var(--dsw-alias-interactive-bg-hover);
+  --tnm-surface-active: var(--dsw-alias-interactive-bg-active);
+  --tnm-surface-elevated: var(--dsw-alias-bg-layer-1);
+
+  --tnm-border: var(--dsw-alias-border-l1);
+  --tnm-border-subtle: var(--dsw-alias-border-l1);
+  --tnm-border-strong: var(--dsw-alias-border-l2);
+
+  --tnm-ink: var(--dsw-alias-label-primary);
+  --tnm-ink-secondary: var(--dsw-alias-label-secondary);
+  --tnm-ink-tertiary: var(--dsw-alias-label-tertiary);
+  --tnm-ink-inverse: var(--dsw-alias-label-primary-foreground);
+
+  /* Neutral primary action & brand highlight (matches True North desktop sidebar/chat) */
+  --tnm-brand: var(--dsw-alias-state-business-primary);
+  --tnm-brand-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
+  --tnm-accent: var(--dsw-alias-button-primary-fill);
+  --tnm-accent-ink: var(--dsw-alias-state-business-primary);
+  --tnm-accent-soft: var(--tnm-brand-soft);
+
+  --tnm-danger: var(--dsw-alias-critical-ink);
+  --tnm-danger-solid: var(--dsw-alias-state-error-primary);
+  --tnm-danger-soft: color-mix(in srgb, var(--dsw-alias-state-error-primary) 11%, transparent);
+  --tnm-warning: var(--dsw-alias-attention-ink);
+  --tnm-warning-solid: var(--dsw-alias-state-warn-primary);
+  --tnm-warning-soft: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+  --tnm-success: var(--dsw-alias-accent-pine);
+  --tnm-success-solid: var(--dsw-alias-state-success-primary);
+  --tnm-success-soft: color-mix(in srgb, var(--dsw-alias-state-success-primary) 11%, transparent);
+  --tnm-info: var(--dsw-alias-accent-blue);
+  --tnm-info-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
+
+  --tnm-backdrop: var(--dsw-alias-bg-mask-1);
+  --tnm-bar-bg: color-mix(in srgb, var(--dsw-alias-bg-base) 86%, transparent);
+  --tnm-bar-blur: blur(24px) saturate(160%);
+  --tnm-card-stroke: none;
+}
+
+body[data-ds-dark-theme] {
+  --tnm-bg-grouped: var(--dsw-alias-bg-base);
+  --tnm-border: var(--dsw-alias-border-l1);
+  --tnm-border-strong: var(--dsw-alias-border-l2);
+  --tnm-brand-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+  --tnm-danger-soft: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent);
+  --tnm-warning-soft: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent);
+  --tnm-success-soft: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
+  --tnm-info-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+}
+
+/* Inside any `[data-dsw-accent]` surface (Growth/Expense/Inventory/Library/Travel/Accounts/Workflow/Inbox),
+ * semantic accent tokens bind to the domain's `--dsw-alias-accent` / `--dsw-alias-action`. */
+[data-dsw-accent] {
+  --tnm-accent: var(--dsw-alias-action);
+  --tnm-accent-ink: var(--dsw-alias-accent);
+  --tnm-accent-soft: var(--dsw-alias-accent-fill);
+  --tnm-accent-border: var(--dsw-alias-accent-border);
+}

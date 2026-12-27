@@ -58,6 +58,10 @@ function bundleFixture() {
 
 it('prepares a product-owned development bundle without inheriting URL handlers or changing original data', () => {
   const f = bundleFixture()
+  const icons = join(f.options.appRoot, 'resources', 'true-north')
+  mkdirSync(icons, { recursive: true })
+  writeFileSync(join(icons, 'app-dev.icns'), 'dev')
+  writeFileSync(join(icons, 'app.icns'), 'production')
   const previousBundle = join(f.options.directory, 'Harness Dev.app')
   mkdirSync(previousBundle, { recursive: true })
   writeFileSync(join(previousBundle, 'retained'), 'keep previous bundle')
@@ -67,8 +71,9 @@ it('prepares a product-owned development bundle without inheriting URL handlers 
   expect(JSON.parse(readFileSync(join(f.bundle, 'Contents', 'Info.plist'), 'utf8'))).toEqual({
     CFBundleIdentifier: `app.truenorth.desktop.dev.${createHash('sha256').update(f.options.appRoot).digest('hex').slice(0, 12)}`,
     CFBundleName: '知止开发版', CFBundleDisplayName: '知止开发版', CFBundleExecutable: 'true-north-desktop-dev',
-    CFBundleURLTypes: [],
+    CFBundleURLTypes: [], CFBundleIconFile: 'app.icns',
   })
+  expect(readFileSync(join(f.bundle, 'Contents', 'Resources', 'app.icns'), 'utf8')).toBe('dev')
   expect(readFileSync(executable, 'utf8')).toBe(developmentLauncher(f.options, f.bundle))
   if (process.platform !== 'win32') expect(statSync(executable).mode & 0o777).toBe(0o755)
   expect(readFileSync(join(f.options.home, 'retained'), 'utf8')).toBe('keep original data')

@@ -61,6 +61,8 @@ export interface DesktopBrowserMediaScope {
   readonly owner: WebContents
   readonly session: Session
   readonly responses: readonly DesktopBrowserMediaResponse[]
+  /** Background captures require the isolated public-only protocol handler. */
+  readonly useCaptureProtocol?: boolean
   /** @param url - Candidate observed or derived by the fixed reader. @returns Whether the guest may request it. */
   allows(url: string): boolean
 }

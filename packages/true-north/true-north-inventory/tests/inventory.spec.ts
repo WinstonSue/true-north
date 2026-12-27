@@ -143,3 +143,21 @@ describe('native inventory', () => {
     expect(step2).toEqual({ delta: -0.2, next: 0 })
   })
 })
+
+it('moves stock between two reviewed balances atomically and replays one receipt',async (test)=>{
+  const { service }=await open(test)
+  const { item,location }=await seed(service)
+  await service.execute({ kind:'createLocation',input:{ name:'抽屉',parentId:location.id } },commandId())
+  const to=(await service.snapshot()).locations.find(row=>row.name==='抽屉')!.id
+  const cmd={ kind:'transferStock' as const,itemId:item.id,from:location.id,to,quantity:2,fromRevision:1,toRevision:0 }
+  const id=commandId()
+  expect((await service.execute({ ...cmd,toRevision:2 },id)).status).toBe('conflict')
+  expect((await service.snapshot()).movements).toHaveLength(1)
+  expect((await service.execute(cmd,id)).status).toBe('applied')
+  expect((await service.execute(cmd,id)).status).toBe('noop')
+  const current=await service.snapshot()
+  expect(current.movements).toHaveLength(3)
+  expect(current.balances.find(row=>row.locationId===to)?.quantity).toBe(2)
+  expect(current.balances.find(row=>row.locationId===location.id)?.quantity).toBe(1)
+  expect(current.items[0]?.totalQuantity).toBe(3)
+})

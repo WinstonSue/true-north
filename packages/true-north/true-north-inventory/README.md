@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 Track physical household items, storage locations and stock movements. Stocktakes, receipts and issues update balances atomically. Version checks detect stale edits, and durable command identities prevent duplicate writes after a retry.
 
+When the snapshot advertises `canTransfer`, `transferStock` checks the source and destination balance revisions before recording both movements under a single command ID. A conflict leaves both balances unchanged.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

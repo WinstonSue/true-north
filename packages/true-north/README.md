@@ -35,6 +35,7 @@ Choose the composition or domain owner below.
 | [true-north-codenote](true-north-codenote/README.md) | Project requests through a published CodeNote protocol |
 | [true-north-notification-delivery](true-north-notification-delivery/README.md) | Durable desktop, Feishu and Webhook notification delivery |
 | [true-north-app](true-north-app/README.md) | Personal-affairs application composition |
+| [true-north-client-core](true-north-client-core/README.md) | UI-free shared client logic, resources, stores, dictionaries and timeline folds |
 | [true-north-ui](true-north-ui/README.md) | Product identity, built-in directory and native account forms |
 | [true-north-notifications](true-north-notifications/README.md) | Persistent business inbox and resource-level mute |
 | [true-north-notifications-ui](true-north-notifications-ui/README.md) | Native inbox and notification navigation |

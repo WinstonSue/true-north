@@ -26,6 +26,7 @@ export default defineConfig({
     include: [
       'apps/desktop-renderer/tests/**/*.e2e.ts',
       'apps/desktop-renderer/tests/**/*.snapshot.ts',
+      'apps/mobile/tests/**/*.e2e.ts',
       'packages/experimental/inspector/tests/client-browser.e2e.ts',
     ],
     // Local and record runs stay serial. CI runs workspace-mutating HMR and

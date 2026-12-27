@@ -1,0 +1,7 @@
+*.ipa
+*.log*
+*.lock
+*.bak
+state.*
+__pycache__/
+last-notice

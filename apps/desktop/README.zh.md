@@ -10,6 +10,8 @@ description: "Desktop 在原生应用中运行 Harness 工作区。本参考文�
 
 Desktop 在原生应用中运行 Harness 工作区。本参考文档说明应用行为、开发与集成；打包、Windows 签名和发布指南分别维护构建与发布操作。
 
+配对设备可请求在隐藏的沙盒网页中采集文章或视频。每次采集使用独立会话，只允许标准端口的公网 HTTP(S) 地址。仅对请求的 HTTPS 同源网站使用已有登录 Cookie。需要重新登录、验证或手动播放时，请在电脑端操作。
+
 ## 目录
 
 - [应用概览](#application-overview)
@@ -94,6 +96,8 @@ Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单
 <a id="key-technical-decisions"></a>
 
 ## 关键技术决策
+
+知止使用 `resources/true-north/app.png` 中的指南针图标。开发版右下角标注 `dev`，测试环境（默认）打包标注 `test`，生产环境打包保留原图标。更新渠道不影响角标。macOS 版启动时用“关于”面板的同一张图片设置 Dock 图标。在 macOS 上进入 `apps/desktop`，运行 `node scripts/render-edition-icons.mjs` 可重新生成 PNG、ICNS 和 ICO。
 
 设计师原稿位于 `resources/icon.png` 和 `resources/icon.svg`；平台适配保留鲸鱼与渐变，分别位于 `resources/icon-windows.*` 和 `resources/icon-macos.*`。将各平台 SVG 导出为透明的 1024×1024 PNG。electron-builder 为 Windows 应用、安装程序和卸载程序生成多尺寸 ICO（[Windows 图标要求](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)）。安装页面在两种主题下使用匹配的图案；卸载程序的欢迎和完成页共用 `installer/assets/uninstaller-sidebar.png`，准备阶段将其转换为 164×314 BMP。
 

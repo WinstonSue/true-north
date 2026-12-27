@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write apps/mobile/README.md
+/true-north-mobile-companion-apps-mobile:
+  en: 2248ea55ef1db6fa
+  zh: 99a2e5f6f03af953
+/true-north-mobile-companion-apps-mobile/architecture-invariants:
+  en: 57daa1b7827fd9f8
+  zh: 0ba55f4416a1eb34
+/true-north-mobile-companion-apps-mobile/commands:
+  en: 36cd3f2bb454f575
+  zh: 72363ccf90106f13
+/true-north-mobile-companion-apps-mobile/mobile-web-and-personal-ios-renewal:
+  en: 1983fc7216675638
+  zh: a93c932c71ee3317
+/true-north-mobile-companion-apps-mobile/android-apk:
+  en: 49954f882afe35fc
+  zh: 98265831ebe69874

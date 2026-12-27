@@ -10,6 +10,8 @@ English | [中文](README.zh.md)
 
 Desktop runs the Harness workspace in a native application. This reference covers application behavior, development and integration; the packaging, Windows signing and publication guides own build and release operations.
 
+A paired device can request an article or video in a hidden, sandboxed guest. Each job uses an isolated session and public HTTP(S) destinations on standard ports. The reader uses existing website cookies only for the requested HTTPS origin. Sites that require a new login, a challenge or manual playback need desktop interaction.
+
 ## Table of Contents
 
 - [Application overview](#application-overview)
@@ -94,6 +96,8 @@ The tray renderer enlarges the whale by 20% around the tile center while preserv
 <a id="key-technical-decisions"></a>
 
 ## Key technical decisions
+
+True North uses the compass in `resources/true-north/app.png`. Development builds show `dev` in the lower right. Test packages (the default deployment) show `test`. Production packages keep the original icon regardless of update channel. On macOS, the app sets the Dock icon at startup using the same image as the About panel. Run `node scripts/render-edition-icons.mjs` on macOS from `apps/desktop` to regenerate the PNG, ICNS and ICO variants.
 
 The original artwork lives in `resources/icon.png` and `resources/icon.svg`; platform adaptations retain the whale and gradients in `resources/icon-windows.*` and `resources/icon-macos.*`. Export each platform SVG as a transparent 1024×1024 PNG. Electron-builder generates the multi-size ICO for the Windows application, installer, and uninstaller ([Windows icon requirements](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)). The installation pages use matching artwork in both themes; the uninstaller's welcome and finish pages share `installer/assets/uninstaller-sidebar.png`, converted to a 164×314 BMP during preparation.
 

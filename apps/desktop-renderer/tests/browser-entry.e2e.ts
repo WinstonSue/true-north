@@ -29,7 +29,7 @@ it('loads the browser entry after authentication and follows the same Host in tw
     expect(page.url()).toBe(origin + '/')
     expect(await page.locator('link[rel=manifest]').getAttribute('href')).toBe('./manifest.webmanifest')
     expect(await page.evaluate(() => 'dshDesktopBoot' in window)).toBe(false)
-    await page.getByRole('button', { name: /^Inbox/ }).click({ timeout: 12000 })
+    await page.getByRole('button', { name: /^Notifications/ }).click({ timeout: 12000 })
   }
   const manage = (command: object) => manageDevices(pages[0], command)
   expect(await manage({ action: 'status' })).toMatchObject({ endpoints: [], devices: [] })
@@ -66,7 +66,7 @@ it('loads the browser entry after authentication and follows the same Host in tw
   await rows[0].getByRole('button', { name: 'Mark read', exact: true }).click({ timeout: 5000 })
   await expect.poll(() => rows[1].getAttribute('data-unread')).toBeNull()
   await pages[1].goto(origin)
-  await pages[1].getByRole('button', { name: /^Inbox/ }).click({ timeout: 12000 })
+  await pages[1].getByRole('button', { name: /^Notifications/ }).click({ timeout: 12000 })
   await rows[1].waitFor({ timeout: 5000 })
   expect(await rows[1].getAttribute('data-unread')).toBeNull()
 })
@@ -88,7 +88,7 @@ it('shares committed inbox changes across independent devices and deduplicates c
   const pages = [owner, first, second]
   for (const page of pages) {
     await page.goto(page === owner ? scaffold.authenticatedUrl : auth.invite(origin).url)
-    await page.getByRole('button', { name: /^Inbox/ }).click({ timeout: 10000 })
+    await page.getByRole('button', { name: /^Notifications/ }).click({ timeout: 10000 })
   }
   const devices = await auth.devices()
   expect(devices).toHaveLength(2)

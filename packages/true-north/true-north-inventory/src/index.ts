@@ -222,6 +222,7 @@ export class TrueNorthInventory extends TypertRemoteService {
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
         })),
+        canTransfer:true,
         balances: balances.filter(row => activeLocations.has(row.locationId)),
         movements: movements.map(row => ({ ...row, occurredAt: row.occurredAt.toISOString() })),
       }
@@ -523,6 +524,32 @@ export class TrueNorthInventory extends TypertRemoteService {
         await repository.save(row)
         await repository.softDelete(row.id)
         return applied('locations', row.id, row.revision, { id: row.id, name: row.name })
+      }
+      case 'transferStock': {
+        if (command.from === command.to) return { status:'rejected',code:'invalidQuantity' }
+        const item=await manager.getRepository(itemSchema).findOneBy({ id:command.itemId })
+        if(!item)return { status:'notFound',collection:'items',id:command.itemId }
+        if(item.archived)return { status:'rejected',code:'archived' }
+        const steps=[]
+        for(const type of ['outbound','inbound'] as const){
+          const locationId=type==='outbound'?command.from:command.to
+          const location=await manager.getRepository(locationSchema).findOneBy({ id:locationId })
+          if(!location||location.deletedAt)return { status:'notFound',collection:'locations',id:locationId }
+          const balance=await manager.getRepository(balanceSchema).findOneBy({ itemId:item.id,locationId })
+          const previous=balance?.revision??0
+          const stale=conflict(type==='outbound'?command.fromRevision:command.toRevision,previous)
+          if(stale)return stale
+          const beforeQty=balance?.quantity??0
+          const quantity=applyQuantityDelta(beforeQty,type,command.quantity)
+          if('error' in quantity)return { status:'rejected',code:quantity.error }
+          steps.push({ location,type,beforeQty,afterQty:quantity.next,balanceRevision:previous+1 })
+        }
+        item.revision++
+        await manager.getRepository(itemSchema).save(item)
+        for (const step of steps) await saveInventoryMovement(manager, {
+          ...step, itemId: item.id, itemName: item.name, itemRevision: item.revision, commandId, reversesMovementId: null, note: null,
+        })
+        return applied('items',item.id,item.revision,{ id:item.id,name:item.name })
       }
       case 'recordMovement': {
         const item = await manager.getRepository(itemSchema).findOneBy({ id: command.itemId })

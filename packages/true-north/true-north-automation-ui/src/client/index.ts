@@ -2,8 +2,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { AutomationOperationId, AutomationRequestId } from '@deepseek-ai/dsh-true-north-automation/types'
@@ -16,6 +14,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-true-north-workflow-ui/client'
 import type {} from '@deepseek-ai/dsh-true-north-ui/client/navigation'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
+import { dispatchAutomationCommand, TERMINAL_AUTOMATION_ERROR_CODES } from '@deepseek-ai/dsh-true-north-client-core/automation'
 import { automationResource, automationDeliveryResource } from './resource.ts'
 import { DeliveryList } from './Deliveries.tsx'
 import { createAutomationStore, type AutomationTab } from './store.ts'
@@ -65,38 +64,8 @@ export function apply(ctx: Context): void {
   let stopping = false
   let pending: { requestId: AutomationRequestId; command: AutomationCommand } | null = null
   let running: Promise<boolean> | null = null
-  const dispatch = async (submission: NonNullable<typeof pending>) => {
-    const { requestId, command } = submission, remote = ctx.remote.trueNorthAutomation
-    switch (command.kind) {
-      case 'saveRule': return remote.saveRule({ requestId, rule: command.rule })
-      case 'removeRule': return remote.removeRule({ requestId, id: command.id })
-      case 'enable': return remote.setRuleEnabled({ requestId, id: command.id, enabled: command.enabled })
-      case 'start': return remote.start({ requestId, ruleId: command.ruleId, payload: command.payload, matterKey: command.matterKey })
-      case 'answer': return remote.answer({ requestId, questionId: command.questionId, revision: command.revision, answer: command.answer })
-      case 'cancel': return remote.cancel({ requestId, operationId: command.operationId })
-      case 'recheck': return remote.recheck({ requestId, operationId: command.operationId, at: command.at, reason: command.reason })
-      case 'replay': return remote.replay({ requestId, ruleId: command.ruleId, eventIds: command.eventIds })
-      case 'saveConnection': return remote.saveConnection({ requestId, connection: command.connection })
-      case 'probe': return remote.probeConnection(command.id)
-      case 'retryDelivery': {
-        const current = await ctx.remote.trueNorthNotificationDelivery.get(command.id)
-        if (!current.ok) return current
-        if (!current.value) return { ok: false as const, error: new RemoteError('automation/selection-unavailable', 'The notification record is unavailable.', {}) }
-        if (['pending', 'sending', 'sent', 'unknown'].includes(current.value.status)) return current
-        return ctx.remote.trueNorthNotificationDelivery.retry(command.id)
-      }
-      case 'reconcileDelivery': {
-        const request = command.request, current = await ctx.remote.trueNorthNotificationDelivery.get(request.id)
-        if (!current.ok) return current
-        if (!current.value) return { ok: false as const, error: new RemoteError('automation/selection-unavailable', 'The notification record is unavailable.', {}) }
-        const record = current.value, status = request.outcome === 'sent' ? 'sent' : 'failed'
-        if (record.status === status && record.attempt === request.expectedAttempt && record.reason === request.evidence
-          && record.messageId === request.messageId) return current
-        return ctx.remote.trueNorthNotificationDelivery.reconcileUnknown(request)
-      }
-      default: return assertNever(command)
-    }
-  }
+  const dispatch = (submission: NonNullable<typeof pending>) =>
+    dispatchAutomationCommand(ctx, submission.requestId, submission.command)
   const execute = (): Promise<boolean> => {
     if (stopping || !pending) return Promise.resolve(false)
     if (running) return running
@@ -106,8 +75,7 @@ export function apply(ctx: Context): void {
       try {
         const result = await dispatch(submission)
         if (!result.ok) {
-          if (['AUTOMATION_INVALID_INPUT', 'AUTOMATION_REQUEST_CONFLICT', 'AUTOMATION_NOT_FOUND', 'AUTOMATION_PERMISSION_DENIED', 'AUTOMATION_CONFIGURATION',
-            'automation/selection-unavailable', 'gateway/bad-request', 'notification-delivery/conflict', 'notification-delivery/invalid-request', 'notification-delivery/not-found', 'notification-delivery/reconciliation-required'].includes(result.error.code)) {
+          if (TERMINAL_AUTOMATION_ERROR_CODES.has(result.error.code)) {
             pending = null; actions.settled(); actions.notice('failed')
           } else actions.unknown()
           return false
