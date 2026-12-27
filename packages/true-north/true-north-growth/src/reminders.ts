@@ -1,4 +1,5 @@
 /** Original reminder slots with preference CAS, immutable due facts and separate delivery acknowledgement. */
+import { weeklyProgress, weeklyTimes } from './weekly.ts'
 import { createHash } from 'node:crypto'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { z } from 'zod'
@@ -127,7 +128,7 @@ async function records(manager: EntityManager): Promise<DueRecords> {
   }
   return result
 }
-function active(value: G.GrowthNotification, snapshot: DueRecords): boolean {
+function active(value: G.GrowthNotification, snapshot: DueRecords, timeZone: string): boolean {
   if (value.kind === 'todo' && value.entityId.startsWith('overdue-'))
     return snapshot.todos.some(todo => todo.source.kind !== 'none' && todo.status === 'todo' &&
       todo.planDate < value.slotDate && value.entityId === `overdue-${todo.source.kind}-${todo.source.id}`)
@@ -139,6 +140,11 @@ function active(value: G.GrowthNotification, snapshot: DueRecords): boolean {
     return snapshot.tasks.some(
       task => task.id === value.entityId && (task.status === 'todo' || task.status === 'doing'),
     )
+  const owner = snapshot.habits.find(h => h.id === value.entityId)
+  if (owner?.schedule.rule.repeatMode === 'weeklyGoal') {
+    const today = growthCalendar(new Date().toISOString(), timeZone).date
+    return !value.cycleTodoId && today === value.slotDate && !!weeklyProgress(owner, snapshot.todos, today, timeZone)?.due
+  }
   return snapshot.habits.some(
     habit =>
       habit.id === value.entityId &&
@@ -152,11 +158,13 @@ function active(value: G.GrowthNotification, snapshot: DueRecords): boolean {
  * Select the newest undismissed active slot per resource without acknowledging external delivery.
  * @param manager - Admitted SQLite reader.
  * @param snapshot - Committed domain records from the same operation.
+ * @param timeZone - Business calendar zone for weekly alert eligibility.
  * @returns current reminder inbox entries with their immutable identities.
  */
 export async function visibleGrowthNotifications(
   manager: EntityManager,
   snapshot: DueRecords,
+  timeZone = 'UTC',
 ): Promise<G.GrowthNotification[]> {
   const rows = await manager
       .getRepository(growthNotificationSchema)
@@ -165,7 +173,7 @@ export async function visibleGrowthNotifications(
   for (const row of rows) {
     const value = decoded(row),
       key = `${value.kind}/${value.entityId}`
-    if (!latest.has(key) && active(value, snapshot)) latest.set(key, value)
+    if (!latest.has(key) && active(value, snapshot, timeZone)) latest.set(key, value)
   }
   return [...latest.values()]
 }
@@ -174,11 +182,13 @@ export async function visibleGrowthNotifications(
  * Read original facts for external delivery and retire obsolete facts without sending them.
  * @param manager - Admitted transaction for consistent retirement and selection.
  * @param limit - Maximum facts inspected and returned in one call.
+ * @param timeZone - Business calendar zone for weekly alert eligibility.
  * @returns bounded stable-id delivery batch; unknown send results retain these identities.
  */
 export async function pendingGrowthNotifications(
   manager: EntityManager,
   limit: number,
+  timeZone = 'UTC',
 ): Promise<G.GrowthNotification[]> {
   const repository = manager.getRepository(growthNotificationSchema),
     snapshot = await records(manager)
@@ -190,7 +200,7 @@ export async function pendingGrowthNotifications(
     result: G.GrowthNotification[] = []
   for (const row of rows) {
     const value = decoded(row)
-    if (!row.dismissed && active(value, snapshot)) result.push(value)
+    if (!row.dismissed && active(value, snapshot, timeZone)) result.push(value)
     else await repository.update({ id: row.id }, { delivered: true })
   }
   return result
@@ -348,6 +358,12 @@ export async function applyGrowthMaintenance(
     }
   }
   for (const habit of snapshot.habits) {
+    const progress = weeklyProgress(habit, snapshot.todos, now.date, command.timeZone)
+    if (progress) {
+      if (progress.due && !await repository.findOneBy({ kind: 'habit', entityId: habit.id, slotDate: now.date }))
+        await enqueue('habit', habit, now.date, weeklyTimes((habit.reminder ?? defaults.habit).times))
+      continue
+    }
     const todo = snapshot.todos.find(todo => todo.id === habit.cycleTodoId)
     if (habit.status === 'active' && todo?.status === 'todo' && todo.planDate === now.date)
       await enqueue('habit', habit, now.date, (habit.reminder ?? defaults.habit).times)

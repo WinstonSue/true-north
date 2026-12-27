@@ -1,4 +1,5 @@
 /** Atomic Growth hierarchy, occurrence and focus rules over one SQLite transaction. */
+import { weeklyProgress } from './weekly.ts'
 import { growthCalendar } from './reminders.ts'
 import { randomUUID } from 'node:crypto'
 import type { EntityManager } from 'typeorm'
@@ -287,6 +288,11 @@ export class GrowthMutation {
     }
   }
   private async createTodo(input: T.GrowthTodoInput, system: boolean): Promise<T.GrowthTodo> {
+    const value = this.todoRecord(input, system)
+    await this.validateTodo(value)
+    return this.put('todos', value)
+  }
+  private todoRecord(input: T.GrowthTodoInput, system: boolean): T.GrowthTodo {
     const source = input.source ?? { kind: 'none' }
     if (!system && (source.kind === 'habit' || source.kind === 'repeat'))
       rejectGrowth('immutableSource', 'Habit and repeat occurrences are created through their owning operation.')
@@ -305,8 +311,7 @@ export class GrowthMutation {
       abandonedAt: null,
       reminder: input.reminder ?? null,
     }
-    await this.validateTodo(value)
-    return this.put('todos', value)
+    return value
   }
   private async updateTodo(id: T.GrowthId, revision: number, input: Partial<T.GrowthTodoInput>): Promise<T.GrowthTodo> {
     const current = await this.get('todos', id, revision)
@@ -328,6 +333,10 @@ export class GrowthMutation {
     }
   }
   private async cycle(owner: T.GrowthHabit | T.GrowthRepeat, kind: 'habit' | 'repeat'): Promise<void> {
+    if (owner.schedule.rule.repeatMode === 'weeklyGoal') {
+      if (kind !== 'habit') rejectGrowth('invalidRepeat', 'Weekly targets apply only to habits.')
+      return
+    }
     if (owner.cycleTodoId || owner.status !== 'active') return
     if (
       owner.schedule.rule.repeatEndMode === 'forTimes' &&
@@ -397,10 +406,21 @@ export class GrowthMutation {
         ? buildGrowthSchedule(rule, current.schedule.currentDate, current.schedule.occurrenceCount)
         : current.schedule,
     }
+    if (value.schedule.rule.repeatMode === 'weeklyGoal') {
+      if (current.schedule.rule.repeatMode !== 'weeklyGoal') {
+        for (const todo of await this.all('todos')) {
+          if (todo.source.kind === 'habit' && todo.source.id === id && todo.status === 'todo')
+            await this.put('todos', this.changed(todo), true)
+        }
+        value.cycleTodoId = null
+      }
+      await this.recount(value)
+    }
     await this.cycle(value, 'habit')
     return this.put('habits', value)
   }
   private async createRepeat(input: T.GrowthRepeatInput): Promise<T.GrowthRepeat> {
+    if (input.rule.repeatMode === 'weeklyGoal') rejectGrowth('invalidRepeat', 'Choose a fixed schedule.')
     const value: T.GrowthRepeat = {
       ...this.metadata(),
       name: input.name.trim(),
@@ -423,6 +443,7 @@ export class GrowthMutation {
     revision: number,
     input: Partial<T.GrowthRepeatInput>,
   ): Promise<T.GrowthRepeat> {
+    if (input.rule?.repeatMode === 'weeklyGoal') rejectGrowth('invalidRepeat', 'Choose a fixed schedule.')
     const current = await this.get('repeats', id, revision),
       { rule, ...fields } = input
     const value = {
@@ -528,8 +549,8 @@ export class GrowthMutation {
     return growthReceiptFor(collection, deleted)
   }
   private async transition(command: Transition): Promise<T.GrowthReceipt> {
-    if (command.doneAt !== undefined && (command.collection !== 'todos' || command.action !== 'complete'))
-      rejectGrowth('invalidInput', 'An explicit completion instant is only available when completing a todo.')
+    if (command.doneAt !== undefined && ((command.collection !== 'todos' && command.collection !== 'habits') || command.action !== 'complete'))
+      rejectGrowth('invalidInput', 'Only todo and weekly habit check-ins accept a completion time.')
     const { collection, id, expectedRevision, action } = command
     switch (collection) {
       case 'todos': {
@@ -561,6 +582,14 @@ export class GrowthMutation {
       case 'habits': {
         const current = await this.get('habits', id, expectedRevision),
           value = this.changed(current)
+        if (action === 'complete' && value.status === 'active' && value.schedule.rule.repeatMode === 'weeklyGoal') {
+          const doneAt = command.doneAt ?? this.now
+          if (!Number.isFinite(Date.parse(doneAt))) rejectGrowth('invalidInput', 'Choose a valid completion date.')
+          const planDate = growthCalendar(doneAt, this.timeZone).date
+          const todo = this.todoRecord({ name: value.name, description: value.description,
+            importance: value.importance, planDate, source: { kind: 'habit', id } }, true)
+          return growthReceiptFor('todos', await this.settleTodo(todo, 'complete', doneAt))
+        }
         if (action === 'pause' && value.status === 'active') value.status = 'paused'
         else if (
           (action === 'activate' || action === 'restore') &&
@@ -613,11 +642,29 @@ export class GrowthMutation {
       rejectGrowth('invalidState', 'Choose a valid todo transition.')
     const habit = source.kind === 'habit' ? (await this.all('habits')).find(row => row.id === source.id) : undefined
     const owner = source.kind === 'repeat' ? (await this.all('repeats')).find(row => row.id === source.id) : habit
+    if (habit?.schedule.rule.repeatMode === 'weeklyGoal') {
+      if (restore) {
+        const removed = await this.put('todos', this.changed(todo), true)
+        const updated = this.changed(habit)
+        await this.recount(updated)
+        await this.put('habits', updated)
+        return removed
+      }
+      if (!complete || habit.status !== 'active') rejectGrowth('invalidState', 'Check in to an active weekly habit.')
+      if (!Number.isFinite(Date.parse(doneAt))) rejectGrowth('invalidInput', 'Choose a valid completion date.')
+      const date = growthCalendar(doneAt, this.timeZone).date
+      const today = growthCalendar(this.now, this.timeZone).date
+      const other = (await this.all('todos')).filter(row => row.id !== todo.id)
+      if (date < habit.schedule.rule.repeatStartDate || date > today ||
+          weeklyProgress(habit, other, today, this.timeZone)?.dates.has(date))
+        rejectGrowth('invalidInput', 'Choose an eligible day without a check-in.')
+      todo = { ...todo, planDate: date }
+    }
     const current = owner?.cycleTodoId === todo.id
     if (current && owner.status !== 'active')
       rejectGrowth('cycleOwned', 'Resume the owner before settling its current occurrence.')
     const value = await this.put('todos', {
-      ...this.changed(todo),
+      ...(habit?.schedule.rule.repeatMode === 'weeklyGoal' && todo.status === 'todo' ? todo : this.changed(todo)),
       status: restore ? 'todo' : complete ? 'done' : 'abandoned',
       doneAt: complete ? doneAt : null,
       abandonedAt: restore || complete ? null : this.now,
@@ -634,6 +681,13 @@ export class GrowthMutation {
   }
   private async recount(habit: T.GrowthHabit, today = growthCalendar(this.now, this.timeZone).date): Promise<void> {
     const rows = (await this.all('todos')).filter(t => t.source.kind === 'habit' && t.source.id === habit.id)
+    const weekly = weeklyProgress(habit, rows, today, this.timeZone)
+    if (weekly) {
+      habit.completedCount = weekly.dates.size
+      habit.currentStreak = weekly.currentStreak
+      habit.longestStreak = weekly.longestStreak
+      return
+    }
     const days = new Set<string>()
     habit.completedCount = 0
     for (const row of rows) {

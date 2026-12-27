@@ -323,7 +323,7 @@ export function GrowthForm({
         />
       )}
       {(kind === 'habits' || kind === 'repeats') && (
-        <RecurrenceEditor
+        <RecurrenceEditor habit={kind === 'habits'}
           t={t}
           value={editor.rule}
           onChange={(rule) => {

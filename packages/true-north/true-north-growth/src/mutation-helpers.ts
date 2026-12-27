@@ -5,7 +5,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { rejectGrowth } from './decision.ts'
 import { calculateNextDate } from './recurrence/next.ts'
-import { parseRepeatRule } from './recurrence/parser.ts'
+import { parseGrowthRepeatRule as parseRepeatRule } from './repeat.ts'
 import { firstOccurrence } from './recurrence/entry.ts'
 import { decodeGrowthRecord } from './schema.ts'
 import type * as T from './types.ts'
@@ -159,6 +159,8 @@ export function buildGrowthSchedule(
 ): T.GrowthSchedule {
   const parsed = parseRepeatRule(rule)
   if (!parsed.ok) rejectGrowth('invalidRepeat', parsed.issues.map(issue => issue.message).join(' '))
+  if (parsed.value.repeatMode === 'weeklyGoal')
+    return { rule: parsed.value, currentDate: parsed.value.repeatStartDate, occurrenceCount: 0 }
   const first = firstOccurrence(parsed.value, currentDate)
   if (!first.ok) rejectGrowth('invalidRepeat', first.issues.map(issue => issue.message).join(' '))
   return { rule: parsed.value, currentDate: first.value, occurrenceCount }

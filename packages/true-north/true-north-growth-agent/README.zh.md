@@ -25,6 +25,8 @@ kind: package-reference
 <a id="use-this-package"></a>
 ## 使用本包
 
+拆解习惯时提供与计划开始日一致的规则。每周任选若干天使用 weeklyGoal 和天数，固定星期使用 weekly 和星期列表。缺少频率时先询问用户。
+
 与 Growth、原生工具、Session 投影及 Business 确认服务一起挂载。读取使用 `maxResults`（8）及 `maxOutputBytes`（16384）；完整页面、分页及省略标识共同受字节限制。拆解使用 `maxSuggestions`（8）、`maxSuggestionsPerKind`（2）及 `timeZone`（`Asia/Shanghai`）。
 
 -----

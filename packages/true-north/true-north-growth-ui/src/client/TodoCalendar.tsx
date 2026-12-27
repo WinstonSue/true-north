@@ -75,7 +75,11 @@ export function TodoCalendar(props: TodoCalendarProps) {
  * @param props - Shared calendar props and the existing manually confirmed row actions.
  * @returns the original day groups derived directly from the streamed records.
  */
-export function TodoAgenda(props: TodoCalendarProps & { data: GrowthSnapshot; renderTodo: (todo: GrowthTodo) => ReactNode }) {
+export function TodoAgenda(props: TodoCalendarProps & {
+  data: GrowthSnapshot
+  weekly?: ReactNode[]
+  renderTodo: (todo: GrowthTodo) => ReactNode
+}) {
   const label = (kind: TodoAgendaGroup['kind']) =>
     props.t(kind === 'scheduled' ? (props.day === props.today ? 'today' : 'taskScheduled') : kind)
   const groups = todoAgendaGroups(props.todos, props.day, props.today, props.timeZone, props.data).filter(
@@ -86,7 +90,11 @@ export function TodoAgenda(props: TodoCalendarProps & { data: GrowthSnapshot; re
       <TodoCalendar {...props} compact />
       <div className={css.agendaGroups}>
         <h2 className={css.groupTitle}>{props.day === props.today ? props.t('scheduleView') : props.t('todoSelectedDay', { date: props.day })}</h2>
-        {groups.length ? (
+        {!!props.weekly?.length && <section>
+          <h3 className={css.groupTitle}>{props.t('thisWeek')} ({props.weekly.length})</h3>
+          {props.weekly}
+        </section>}
+        {groups.length || props.weekly?.length ? (
           groups.map(group => (
             <section key={group.kind} aria-label={label(group.kind)}>
               <h3 className={group.kind === 'overdue' ? css.lateGroup : css.groupTitle}>

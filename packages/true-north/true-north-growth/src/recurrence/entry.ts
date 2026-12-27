@@ -4,6 +4,7 @@ import { RepeatEndMode, RepeatMode } from './values.ts'
 import { calculateNextDate } from './next.ts'
 import { parseRepeatRule, type ParseResult } from './parser.ts'
 import { isValidDate } from './valid.ts'
+export { weeklyProgress } from '../weekly.ts'
 export * from './parser.ts'
 export { parseGrowthRepeatRule } from '../repeat.ts'
 

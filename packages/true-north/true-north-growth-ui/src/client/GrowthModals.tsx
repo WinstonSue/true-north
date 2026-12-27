@@ -163,7 +163,7 @@ export function GrowthModals({
                   )}
                 </p>
               )}
-              {editor.completionTime !== 'default' && editor.collection === 'todos' && editor.action === 'complete' && (
+              {editor.completionTime !== 'default' && (editor.collection === 'todos' || editor.collection === 'habits') && editor.action === 'complete' && (
                 <CompletionTime
                   editor={editor}
                   disabled={busy || preparing || request !== null}
@@ -236,7 +236,7 @@ export function GrowthModals({
                   type="submit"
                   variant="primary"
                   {...(isDelete ? { tone: 'danger' as const } : {})}
-                  disabled={busy || preparing}
+                  disabled={busy || preparing || (editor.completionTime === 'custom' && !Number.isFinite(Date.parse(editor.doneAt)))}
                 >
                   {t(request ? 'retry' : editor.action === 'edit' ? 'save' : 'confirmAction')}
                 </Button>

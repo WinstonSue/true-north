@@ -36,15 +36,19 @@ export function growthRecordFacts(
   if ('durationSeconds' in record) add(t('duration'), record.durationSeconds)
   if ('schedule' in record) {
     add(t('repeatMode'), t(record.schedule.rule.repeatMode))
-    add(t('occurrenceDate'), record.schedule.currentDate)
-    add(t('occurrenceCount'), record.schedule.occurrenceCount)
+    if (record.schedule.rule.repeatMode === 'weeklyGoal') add(t('weeklyDays'), record.schedule.rule.repeatConfig.days)
+    else {
+      add(t('occurrenceDate'), record.schedule.currentDate)
+      add(t('occurrenceCount'), record.schedule.occurrenceCount)
+    }
     add(t('repeatStart'), record.schedule.rule.repeatStartDate)
   }
   if ('currentStreak' in record) {
-    add(t('currentStreak'), record.currentStreak)
-    add(t('longestStreak'), record.longestStreak)
+    const weekly = record.schedule.rule.repeatMode === 'weeklyGoal'
+    add(t(weekly ? 'currentWeeks' : 'currentStreak'), record.currentStreak)
+    add(t(weekly ? 'longestWeeks' : 'longestStreak'), record.longestStreak)
     add(t('completedCount'), record.completedCount)
-    add(
+    if (!weekly) add(
       t('completionRate'),
       `${record.completedCount && record.currentStreak ? Math.round((record.completedCount / (record.currentStreak + record.completedCount)) * 100) : 0}%`,
     )

@@ -207,10 +207,11 @@ function YearRule({ value, onChange, t }: Locale & { value: Yearly; onChange: (v
  * @returns structured calendar and termination controls.
  */
 export function RecurrenceEditor({
+  habit = false,
   value: rule,
   onChange: write,
   t,
-}: Locale & { value: GrowthRepeatRule; onChange: (value: GrowthRepeatRule) => void }) {
+}: Locale & { habit?: boolean; value: GrowthRepeatRule; onChange: (value: GrowthRepeatRule) => void }) {
   const end =
     rule.repeatEndMode === 'forever'
       ? { repeatEndMode: 'forever' as const }
@@ -218,6 +219,10 @@ export function RecurrenceEditor({
         ? { repeatEndMode: 'forTimes' as const, repeatTimes: rule.repeatTimes }
         : { repeatEndMode: 'toDate' as const, repeatEndDate: rule.repeatEndDate }
   const mode = (repeatMode: GrowthRepeatRule['repeatMode']) => {
+    if (repeatMode === 'weeklyGoal') {
+      write({ repeatMode, repeatStartDate: rule.repeatStartDate, repeatEndMode: 'forever', repeatConfig: { days: 2 } })
+      return
+    }
     const base = { ...end, repeatStartDate: rule.repeatStartDate }
     write(
       repeatMode === 'weekly'
@@ -244,6 +249,7 @@ export function RecurrenceEditor({
                 'none',
                 'daily',
                 'weekly',
+                ...(habit ? ['weeklyGoal' as const] : []),
                 'monthly',
                 'yearly',
                 'weekdays',
@@ -270,6 +276,13 @@ export function RecurrenceEditor({
           />
         </label>
       </div>
+      {rule.repeatMode === 'weeklyGoal' && (
+        <label>{t('weeklyDays')}
+          <DesignSelect aria-label={t('weeklyDays')} value={String(rule.repeatConfig.days)}
+            options={days.map(day => ({ value: String(day), label: String(day) }))}
+            onChange={next => write({ ...rule, repeatConfig: { days: Number(next) } })} />
+        </label>
+      )}
       {rule.repeatMode === 'weekly' && (
         <Weekdays
           t={t}
@@ -366,7 +379,7 @@ export function RecurrenceEditor({
           )}
         </>
       )}
-      <div className={css.pair}>
+      {rule.repeatMode !== 'weeklyGoal' && <div className={css.pair}>
         <label>
           {t('repeatEnd')}
           <DesignSelect
@@ -420,7 +433,7 @@ export function RecurrenceEditor({
             />
           </label>
         )}
-      </div>
+      </div>}
     </div>
   )
 }

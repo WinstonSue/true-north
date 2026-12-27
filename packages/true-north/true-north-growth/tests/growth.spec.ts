@@ -964,3 +964,67 @@ it('projects an endless schedule compactly and stops holiday dates at the publis
   expect(view()).toContain('RDATE:20261103')
   expect(view()).not.toContain('20280101T')
 })
+
+it('converts only open habit occurrences and counts distinct Monday-week check-ins across undo and rollover', async (test) => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  test.onTestFinished(() => { vi.useRealTimers() })
+  vi.setSystemTime(new Date('2026-12-27T02:00:00Z'))
+  const { service } = await open(test)
+  const id = (await apply(service, { kind: 'createHabit', input: {
+    goalIds: [], name: 'Jump', rule: { repeatMode: 'daily', repeatEndMode: 'forever', repeatStartDate: '2026-12-24' },
+  } })).output.id
+  await apply(service, { kind: 'settleOverdue', today: '2026-12-27' })
+  const old = (await service.snapshot()).todos.find(t => t.planDate === '2026-12-26')!
+  await apply(service, { kind: 'transition', collection: 'todos', id: old.id, expectedRevision: old.revision,
+    action: 'complete', doneAt: '2026-12-26T01:00:00Z' })
+  const owner = async () => (await service.snapshot()).habits[0]!
+  await apply(service, { kind: 'updateHabit', id, expectedRevision: (await owner()).revision, input: {
+    rule: { repeatMode: 'weeklyGoal', repeatConfig: { days: 2 }, repeatEndMode: 'forever', repeatStartDate: '2026-12-24' },
+  } })
+  expect((await service.snapshot()).todos.map(t => t.id)).toEqual([old.id])
+  expect(await owner()).toMatchObject({ cycleTodoId: null, completedCount: 1, currentStreak: 0 })
+  const check = async (doneAt: string) => service.execute({ kind: 'transition', collection: 'habits', id,
+    expectedRevision: (await owner()).revision, action: 'complete', doneAt }, key())
+  expect((await check('2026-12-25T23:00:00Z')).status).toBe('rejected')
+  expect((await check('2026-12-27T01:00:00Z')).status).toBe('applied')
+  expect((await check('2026-12-24T01:00:00Z')).status).toBe('applied')
+  expect(await owner()).toMatchObject({ completedCount: 3, currentStreak: 1, longestStreak: 1 })
+  const latest = (await service.snapshot()).todos.find(t => t.planDate === '2026-12-27')!
+  await apply(service, { kind: 'transition', collection: 'todos', id: latest.id,
+    expectedRevision: latest.revision, action: 'restore' })
+  expect(await owner()).toMatchObject({ completedCount: 2, currentStreak: 1 })
+  vi.setSystemTime(new Date('2027-01-04T02:00:00Z'))
+  expect(await owner()).toMatchObject({ currentStreak: 0, longestStreak: 1 })
+  expect((await service.snapshot()).todos).toHaveLength(2)
+})
+
+it('alerts once on the remaining eligible days and removes the weekly calendar alert after check-in', async (test) => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  test.onTestFinished(() => { vi.useRealTimers() })
+  const { iosCalendar } = await import('../src/ios-calendar.ts')
+  const { service } = await open(test)
+  const now = (day: number) => '2026-12-' + day + 'T14:00:00Z'
+  vi.setSystemTime(new Date(now(25)))
+  const id = (await apply(service, { kind: 'createHabit', input: {
+    goalIds: [], name: 'Run', reminder: { times: ['21:00', '09:00'] },
+    rule: { repeatMode: 'weeklyGoal', repeatConfig: { days: 2 }, repeatEndMode: 'forever', repeatStartDate: '2026-12-21' },
+  } })).output.id
+  const sync = async (day: number) => {
+    vi.setSystemTime(new Date(now(day)))
+    await apply(service, { kind: 'syncDue', now: now(day), timeZone: 'Asia/Shanghai' })
+    return service.snapshot()
+  }
+  expect((await sync(25)).notifications).toHaveLength(0)
+  expect((await sync(26)).notifications).toMatchObject([{ slotDate: '2026-12-26', slotTime: '09:00' }])
+  expect((await sync(26)).notifications).toHaveLength(1)
+  await apply(service, { kind: 'transition', collection: 'habits', id, expectedRevision: 1, action: 'complete' })
+  expect((await sync(26)).notifications).toHaveLength(0)
+  const sunday = await sync(27)
+  expect(sunday.notifications).toMatchObject([{ slotDate: '2026-12-27', slotTime: '09:00' }])
+  expect(iosCalendar(sunday, '2026-12-27').match(/BEGIN:VALARM/g)).toHaveLength(1)
+  await apply(service, { kind: 'transition', collection: 'habits', id, expectedRevision: 2, action: 'complete' })
+  const done = await sync(27)
+  expect(done.notifications).toHaveLength(0)
+  expect(iosCalendar(done, '2026-12-27')).not.toContain('BEGIN:VALARM')
+  expect((await sync(28)).todos).toHaveLength(2)
+})

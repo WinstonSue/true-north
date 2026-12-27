@@ -800,3 +800,37 @@ it('recovers a durable goal whose follow-up could not queue and does not repeat 
     await restored.ctx.fiber.dispose()
   }
 })
+
+it('keeps flexible weekly targets and selected weekdays distinct through decomposition confirmation', async () => {
+  const f = await fixture()
+  const parent = await f.parent()
+  const base = { repeatStartDate: '2026-11-20', repeatEndMode: 'forever' }
+  const rules = [
+    { ...base, repeatMode: 'weeklyGoal', repeatConfig: { days: 2 } },
+    { ...base, repeatMode: 'weekly', repeatConfig: { weekdays: [2, 6] } },
+  ]
+  const proposals = await f.run('weekly-habits', 'decompose_goal', {
+    id: parent, suggestions: rules.map((rule, index) => ({ kind: 'habit', title: 'Train ' + index, rule })),
+  })
+  expect(proposals).toHaveLength(2)
+  for (const proposal of proposals) await f.ctx.trueNorthBusiness.confirm(f.handle.agent, proposal, proposal.input)
+  const snapshot = await f.ctx.trueNorthGrowth.snapshot()
+  expect(snapshot.habits.map(h => h.schedule.rule)).toEqual(expect.arrayContaining(rules))
+  expect(snapshot.todos).toHaveLength(1)
+})
+
+it('asks for missing habit frequency and rejects targets outside a seven-day week', async () => {
+  const f = await fixture()
+  const id = await f.parent()
+  for (const days of [undefined, 0, 1.5, 8]) {
+    const call = 'frequency-' + String(days)
+    const rule = days === undefined ? {} : { rule: {
+      repeatMode: 'weeklyGoal', repeatConfig: { days }, repeatEndMode: 'forever', repeatStartDate: '2026-11-20',
+    } }
+    expect(await f.run(call, 'decompose_goal', {
+      id, suggestions: [{ kind: 'habit', title: 'Practice', ...rule }],
+    })).toHaveLength(0)
+    expect(f.text(call).event.data).toMatchObject({ error: { code: 'INVALID_ARGS' } })
+  }
+  expect((await f.ctx.trueNorthGrowth.snapshot()).habits).toHaveLength(0)
+})

@@ -8774,7 +8774,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'GrowthSnapshot',
-    declaration: 'export interface GrowthSnapshot {\n    goals: GrowthGoal[];\n    tasks: GrowthTask[];\n    todos: GrowthTodo[];\n    habits: GrowthHabit[];\n    repeats: GrowthRepeat[];\n    times: GrowthTime[];\n    agendaSettings: {\n        revision: number;\n        settings: AgendaSettings;\n    };\n    reminderSettings: GrowthReminderState;\n    notifications: GrowthNotification[];\n}',
+    declaration: 'export interface GrowthSnapshot {\n    timeZone?: string;\n    goals: GrowthGoal[];\n    tasks: GrowthTask[];\n    todos: GrowthTodo[];\n    habits: GrowthHabit[];\n    repeats: GrowthRepeat[];\n    times: GrowthTime[];\n    agendaSettings: {\n        revision: number;\n        settings: AgendaSettings;\n    };\n    reminderSettings: GrowthReminderState;\n    notifications: GrowthNotification[];\n}',
   },
   {
     name: 'GrowthStatus',

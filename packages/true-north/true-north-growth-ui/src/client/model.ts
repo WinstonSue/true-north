@@ -137,7 +137,7 @@ export function editorCommand(editor: GrowthEditor): G.GrowthCommand {
       id,
       expectedRevision,
       action: editor.action,
-      ...(collection === 'todos' && editor.action === 'complete' && editor.completionTime !== 'default'
+      ...((collection === 'todos' || collection === 'habits') && editor.action === 'complete' && editor.completionTime !== 'default'
         ? { doneAt: new Date(editor.doneAt).toISOString() }
         : {}),
     }

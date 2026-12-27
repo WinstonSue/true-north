@@ -25,6 +25,8 @@ kind: package-reference
 <a id="use-this-package"></a>
 ## 使用本包
 
+weeklyGoal 习惯按业务时区从周一到周日统计不同的打卡日期。repeatConfig.days 取 1 到 7，结束方式为 forever。完成习惯会记录一次打卡，恢复该记录会撤销打卡。切换到周目标时撤下未完成的周期待办，保留已完成历史。
+
 从下列入口导入重复规则解析函数 `parseGrowthRepeatRule`（`@deepseek-ai/dsh-true-north-growth/recurrence`）。
 
 只读日历包含普通、周期和习惯待办，排除任务及已放弃项。已完成项保留计划时间，标题加勾并移除提醒。未来日程按周期规则推算，不创建业务记录。中国法定调休只推算到已支持的年份。日程使用本地钟表时间。

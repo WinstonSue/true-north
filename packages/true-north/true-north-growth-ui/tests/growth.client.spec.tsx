@@ -2194,3 +2194,23 @@ it('handles agenda/reminder conflicts, resets, discards, empty inputs, and commi
   expect(screen.getByRole('alert')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: en.reviewLatest }))
 })
+
+it('checks in from a single weekly agenda row without a scheduled todo', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-27T02:00:00Z'))
+  const snapshot = habitCycle('missing')
+  const habit = snapshot.habits[0]!
+  habit.cycleTodoId = null
+  habit.schedule.rule = { repeatMode: 'weeklyGoal', repeatConfig: { days: 2 }, repeatStartDate: '2026-12-24', repeatEndMode: 'forever' }
+  snapshot.timeZone = 'Asia/Shanghai'
+  const f = mountPage(snapshot)
+  fireEvent.click(screen.getByRole('button', { name: en.todos }))
+  expect(screen.getByText(/2026-12-21 – 2026-12-27 · 0\/2/u)).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: en.checkIn }))
+  const dialog = screen.getByRole('dialog', { name: en.confirmAction })
+  fireEvent.click(within(dialog).getByRole('button', { name: en.confirmAction }))
+  await waitFor(() => expect(f.dispatch).toHaveBeenCalledOnce())
+  expect(f.dispatch.mock.calls[0]?.[0]).toMatchObject({
+    command: { kind: 'transition', collection: 'habits', id: habit.id, expectedRevision: 5, action: 'complete' },
+  })
+})

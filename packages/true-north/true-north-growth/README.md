@@ -25,6 +25,8 @@ Organize linked goals, tasks, habits, recurring todos and focus history. Reviewe
 <a id="use-this-package"></a>
 ## Use this package
 
+A weeklyGoal habit counts distinct local check-in dates from Monday through Sunday. Its repeatConfig.days is 1–7 and its end mode is forever. Completing the habit records one check-in. Restoring that check-in removes it. Switching to a weekly goal retires open occurrences and retains completed history.
+
 Import `parseGrowthRepeatRule` from `@deepseek-ai/dsh-true-north-growth/recurrence`.
 
 The read-only calendar includes ordinary, recurring and habit to-dos. It omits tasks and abandoned items. Completed occurrences keep their planned time with a check mark and no alarms. Future dates follow the schedule without creating records. Chinese holiday adjustments stop at the last supported year. The feed uses local wall time.

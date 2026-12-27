@@ -1,4 +1,5 @@
 /** Native organizer views derive lists, boards and progress directly from committed domain records. */
+import { weeklyProgress } from '@deepseek-ai/dsh-true-north-growth/recurrence'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -168,6 +169,8 @@ export function GrowthPage(props: Props) {
   }, [date, today])
   const needle = query.trim().toLocaleLowerCase()
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const businessZone = data?.timeZone ?? timeZone
+  const businessDay = new Date().toLocaleDateString('sv-SE', { timeZone: businessZone })
   const taskRecords = useMemo(() => (data?.tasks ?? []).filter(
     task =>
       (status ? task.status === status : taskView !== 'byGoal' || task.status === 'doing' || task.status === 'todo') &&
@@ -215,6 +218,10 @@ export function GrowthPage(props: Props) {
   const isOverdue = (todo: G.GrowthTodo) =>
     new Date(`${todo.planDate}T${todo.planEndTime}`).getTime() < Date.now()
   const open = (row?: Record, action: 'edit' | 'delete' | Transition = 'edit') => {
+    if (row && 'currentStreak' in row && row.schedule.rule.repeatMode === 'weeklyGoal' && action === 'complete') {
+      actions.edit({ ...editGrowth('habits', row), action, completionTime: 'now', doneAt: new Date().toISOString() })
+      return
+    }
     if (collection === 'habits' && (action === 'complete' || action === 'miss')) {
       const cycle = row && data ? habitOccurrence(data, row.id) : { status: 'missing' as const }
       if (cycle.status === 'missing') {
@@ -360,6 +367,7 @@ export function GrowthPage(props: Props) {
   )
   const renderTransitions = (row: Record, cycle?: HabitOccurrence) => transitions(collection, row)
     .filter(action => !(collection === 'todos' && todoView === 'today' && 'status' in row && row.status === 'todo' && action === 'complete'))
+    .filter(action => !(action === 'miss' && 'currentStreak' in row && row.schedule.rule.repeatMode === 'weeklyGoal'))
     .filter(action => !(work && action === 'start'))
     .map(action => (
       <Button
@@ -371,7 +379,7 @@ export function GrowthPage(props: Props) {
           open(row, action)
         }}
       >
-        {t(collection === 'todos' && action === 'complete' && 'status' in row && row.status === 'done' ? 'editDoneAt' : collection === 'habits' && action === 'miss' ? 'missHabitCycle' : action)}
+        {t('currentStreak' in row && row.schedule.rule.repeatMode === 'weeklyGoal' && action === 'complete' ? 'checkIn' : collection === 'todos' && action === 'complete' && 'status' in row && row.status === 'done' ? 'editDoneAt' : collection === 'habits' && action === 'miss' ? 'missHabitCycle' : action)}
       </Button>
     ))
   const renderDelete = (row: Record) => (
@@ -412,8 +420,9 @@ export function GrowthPage(props: Props) {
     const pastDeadline = listedTask?.endAt && (listedTask.status === 'todo' || listedTask.status === 'doing') &&
       Date.parse(listedTask.endAt) < Date.now()
     const quick = todo?.status === 'todo'
+    const week = 'currentStreak' in row && data ? weeklyProgress(row, data.todos, businessDay, businessZone) : null
     const cycle =
-      collection === 'habits' && 'status' in row && row.status === 'active' && data
+      !week && collection === 'habits' && 'status' in row && row.status === 'active' && data
         ? habitOccurrence(data, row.id)
         : undefined
     return (
@@ -479,7 +488,7 @@ export function GrowthPage(props: Props) {
             )}
             {'schedule' in row && (
               <span>
-                {t(row.schedule.rule.repeatMode)} · {row.schedule.currentDate}
+                {t(row.schedule.rule.repeatMode)} · {week ? week.start + ' – ' + week.end + ' · ' + Math.min(week.count, week.target) + '/' + week.target : row.schedule.currentDate}
               </span>
             )}
           </div>
@@ -498,8 +507,8 @@ export function GrowthPage(props: Props) {
           )}
           {'currentStreak' in row && (
             <p className={css.help}>
-              {t('currentStreak')} {row.currentStreak} · {t('longestStreak')} {row.longestStreak} ·{' '}
-              {t('completedCount')} {row.completedCount}
+              {t(week ? 'currentWeeks' : 'currentStreak')} {week?.currentStreak ?? row.currentStreak} · {t(week ? 'longestWeeks' : 'longestStreak')} {row.longestStreak} ·{' '}
+              {t('completedCount')} {row.completedCount}{week && <> · {t('thisWeek')} {week.count}</>}
             </p>
           )}
         </div>
@@ -941,6 +950,14 @@ export function GrowthPage(props: Props) {
                           actions.selectRecord('todos', todo.id)
                         }}
                         add={addTodoDay}
+                        weekly={date === today && (!status || status === 'todo') && !backlog ? data.habits.flatMap((habit) => {
+                          const week = weeklyProgress(habit, data.todos, businessDay, businessZone)
+                          if (!week?.pending || (needle && !habit.name.toLocaleLowerCase().includes(needle))) return []
+                          return [<article key={habit.id} className={css.row}>
+                            <div>{habit.name}<p className={css.help}>{week.start} – {week.end} · {week.count}/{week.target}</p></div>
+                            <Button size="sm" variant="outline" onClick={() => { open(habit, 'complete') }}>{t('checkIn')}</Button>
+                          </article>]
+                        }) : []}
                         renderTodo={renderRow}
                         t={t}
                       />

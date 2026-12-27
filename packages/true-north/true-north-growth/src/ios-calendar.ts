@@ -1,4 +1,5 @@
 /** Read-only iCalendar projection of settled occurrences and active schedule cursors. */
+import { weeklyProgress, weeklyTimes } from './weekly.ts'
 import dayjs from 'dayjs'
 import { calculateNextDate } from './recurrence/next.ts'
 import type { GrowthSnapshot, GrowthRepeatRule, GrowthSchedule, GrowthTodo } from './types.ts'
@@ -177,6 +178,15 @@ export function iosCalendar(snapshot: GrowthSnapshot, today: string): string {
         )
     }
     lines.push('END:VEVENT')
+  }
+  for (const habit of snapshot.habits) {
+    const progress = weeklyProgress(habit, snapshot.todos, today, snapshot.timeZone ?? 'UTC')
+    if (!progress?.pending) continue
+    const times = progress.due ? weeklyTimes((habit.reminder ?? defaults.habit).times) : []
+    const time = times[0] ?? '09:00'
+    event({ ...habit, status: 'todo', planDate: today, planStartTime: time, planEndTime: time,
+      source: { kind: 'habit', id: habit.id }, urgency: null, reminder: null },
+    'week-' + habit.id + '-' + progress.start, [], times)
   }
   for (const t of snapshot.todos) {
     const owner = owners.get(t.id)

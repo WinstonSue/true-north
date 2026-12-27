@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { BusinessFields } from '@deepseek-ai/dsh-true-north-business/types'
-import { isRepeatRule } from '@deepseek-ai/dsh-true-north-growth/recurrence'
+import { isRepeatRule, parseGrowthRepeatRule } from '@deepseek-ai/dsh-true-north-growth/recurrence'
 import type { GrowthId } from '@deepseek-ai/dsh-true-north-growth/types'
 import { GrowthForm } from './GrowthForm.tsx'
 import { editGrowth, editorCommand, localInput, type GrowthEditor } from './model.ts'
@@ -94,13 +94,14 @@ function readEditor(kind: string, input: BusinessFields): GrowthEditor | null {
       endAt: localInput(endAt),
     }
   }
-  if (!isRepeatRule(rule) || !strings(goalIds) || !strings(tags) || !(reminderTimes === null || strings(reminderTimes)))
+  const parsed = parseGrowthRepeatRule(rule)
+  if (!parsed.ok || !strings(goalIds) || !strings(tags) || !(reminderTimes === null || strings(reminderTimes)))
     return null
   const editor = editGrowth('habits')
   return {
     ...editor,
     ...common,
-    rule,
+    rule: parsed.value,
     tags: tags.join(', '),
     goalIds: goalIds.map(id => brandString<GrowthId>(id)),
     override: reminderTimes !== null,

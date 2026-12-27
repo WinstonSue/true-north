@@ -1,7 +1,7 @@
 /** Strict decoding of stored Growth records and independently owned recurrence rules. */
 import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { parseRepeatRule } from './recurrence/parser.ts'
+import { parseGrowthRepeatRule as parseRepeatRule } from './repeat.ts'
 import type { GrowthCollection, GrowthId, GrowthRecords } from './types.ts'
 
 const id = z

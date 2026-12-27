@@ -28,7 +28,7 @@ export interface GrowthTaskReminder {
   overdueTimes: string[]
   currentTimes: string[]
 }
-/** Habit reminders apply to the current occurrence on its planned date. */
+/** Habit reminders use the planned date or the earliest eligible slot for weekly targets. */
 export interface GrowthHabitReminder {
   times: string[]
 }
@@ -123,6 +123,7 @@ type GrowthYearlyRule =
   | { yearlyType: 'ordinalWeek'; ordinalWeek: GrowthOrdinalWeek }
 type GrowthRepeatMode =
   | { repeatMode: 'none' | 'daily' | 'weekdays' | 'weekend' | 'workdays' | 'restDay' }
+  | { repeatMode: 'weeklyGoal'; repeatConfig: { days: number } }
   | { repeatMode: 'weekly'; repeatConfig: { weekdays: GrowthWeekday[] } }
   | { repeatMode: 'monthly'; repeatConfig: GrowthMonthlyRule }
   | { repeatMode: 'yearly'; repeatConfig: GrowthYearlyRule }
@@ -197,6 +198,7 @@ export interface GrowthRecords {
 }
 /** Committed records; per-page filtering and hierarchical views derive from this snapshot. */
 export interface GrowthSnapshot {
+  timeZone?: string
   goals: GrowthGoal[]
   tasks: GrowthTask[]
   todos: GrowthTodo[]
@@ -289,7 +291,7 @@ export type GrowthCommand =
     id: GrowthId
     expectedRevision: number
     action: 'start' | 'pause' | 'complete' | 'abandon' | 'restore' | 'activate' | 'miss'
-    /** Explicit ISO completion instant; only todo completion accepts it. Omission uses admission time. */
+    /** Explicit ISO completion instant; accepted for todos and weekly habit check-ins. Omission uses admission time. */
     doneAt?: string
   }
   | {
