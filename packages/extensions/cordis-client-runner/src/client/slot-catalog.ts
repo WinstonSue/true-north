@@ -6281,7 +6281,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'trueNorth.automation.deliveries\', () => ctx.slots.register(\n      { name: \'trueNorth.automation.deliveries\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/true-north/true-north-automation-ui/src/client/index.ts:31',
+    source: 'packages/true-north/true-north-automation-ui/src/client/index.ts:30',
   },
   {
     key: 'trueNorth.automation.header',
@@ -6332,7 +6332,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'trueNorth.automation.header\', () => ctx.slots.register(\n      { name: \'trueNorth.automation.header\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/true-north/true-north-automation-ui/src/client/index.ts:30',
+    source: 'packages/true-north/true-north-automation-ui/src/client/index.ts:29',
   },
   {
     key: 'trueNorth.favorites.icon',
@@ -6457,7 +6457,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'trueNorth.workbench.recordActions\', () => ctx.slots.register(\n      { name: \'trueNorth.workbench.recordActions\', key: \'<one key the owner dispatches>\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/true-north/true-north-ui/src/client/navigation.ts:52',
+    source: 'packages/true-north/true-north-ui/src/client/navigation.ts:53',
   },
   {
     key: 'trueNorth.workflow.header',

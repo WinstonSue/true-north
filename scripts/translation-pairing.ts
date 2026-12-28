@@ -141,6 +141,7 @@ export const TRANSLATION_SCOPE_GLOB_EXCLUDES = [
   '**/dist-exe/**',
   '**/__pycache__/**',
   '**/.pytest_cache/**',
+  'apps/mobile/src-tauri/target/**',
   'apps/desktop-renderer/dist/**',
   'apps/cli/docs/**',
   '.artifacts/**',
@@ -153,6 +154,7 @@ function isTranslationSourceExcluded(file: string): boolean {
   return segments.some(segment => NON_SOURCE_DIRECTORIES.has(segment)
       || segment.startsWith('.doc-typecheck-')
     || segment.startsWith('.node-next-types-'))
+    || file.startsWith('apps/mobile/src-tauri/target/')
     || file.startsWith('apps/desktop-renderer/dist/')
     || file.startsWith('apps/cli/docs/')
 }
@@ -164,7 +166,7 @@ export function isTranslationScopeFile(file: string): boolean {
     || ROOT_PAIRED_DOCUMENT_ARTIFACT.test(file)
     || file.startsWith('.agents/notes/')
     || file.startsWith('docs/')
-)
+  )
 }
 
 /** Read the manifest exclusion list or fail before enforcement starts. */

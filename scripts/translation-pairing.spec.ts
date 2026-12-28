@@ -381,6 +381,7 @@ describe('translation scope discovery', () => {
     'SAFETY.zh.md',
     'SAFETY.i18n.yaml',
     'apps/cli/README.md',
+    'apps/mobile/src-tauri/README.md',
     'future/subtree/readme.md',
     'packages/example/README.zh.md',
     'native/example/README.i18n.yaml',
@@ -401,6 +402,7 @@ describe('translation scope discovery', () => {
     'vendor/example/README.md',
     'packages/example/node_modules/dependency/README.md',
     'packages/example/lib/README.md',
+    'apps/mobile/src-tauri/target/release/build/swift-rs/README.md',
     'coverage/report/README.md',
   ])('excludes non-source or non-README path %s', (file) => {
     expect(isTranslationScopeFile(file)).toBe(false)
