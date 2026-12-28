@@ -111,6 +111,15 @@ def eligible(device, registered):
             and connection.get('tunnelState') in ('connected', 'disconnected'))
 
 
+def select_xcode(environment, home, applications=Path('/Applications')):
+    """Prefer the signing user's Xcode and preserve an explicit developer directory."""
+    for directory in (home / 'Applications', applications):
+        developer = directory / 'Xcode.app/Contents/Developer'
+        if (developer / 'usr/bin/xcodebuild').is_file():
+            environment.setdefault('DEVELOPER_DIR', str(developer))
+            return
+
+
 def refresh(ipa, check, force):
     digest = hashlib.sha256(ipa.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory() as folder:
@@ -128,8 +137,7 @@ def refresh(ipa, check, force):
             if not marker.exists() or dt.datetime.now().timestamp() - marker.stat().st_mtime >= 86400:
                 notify('有设备签名即将到期或已过期，请检查 Xcode 并连接 iPhone。')
                 marker.touch()
-        if Path('/Applications/Xcode.app').is_dir():
-            os.environ.setdefault('DEVELOPER_DIR', '/Applications/Xcode.app/Contents/Developer')
+        select_xcode(os.environ, Path.home())
         run('xcodebuild', '-version')
         online = {d['hardwareProperties']['udid'] for d in devices(work, 'list', 'devices')['devices']
                   if eligible(d, targets)}

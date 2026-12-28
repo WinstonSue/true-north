@@ -4,6 +4,25 @@ import refresh as r
 
 
 class Refresh(unittest.TestCase):
+    def test_signing_xcode(self):
+        with r.tempfile.TemporaryDirectory() as tmp:
+            home = r.Path(tmp)
+            system = home / 'system'
+            env = {}
+            r.select_xcode(env, home, system)
+            self.assertNotIn('DEVELOPER_DIR', env)
+            for base in (system, home / 'Applications'):
+                developer = base / 'Xcode.app/Contents/Developer'
+                tool = developer / 'usr/bin/xcodebuild'
+                tool.parent.mkdir(parents=True)
+                tool.touch()
+                env = {}
+                r.select_xcode(env, home, system)
+                self.assertEqual(env['DEVELOPER_DIR'], str(developer))
+            env['DEVELOPER_DIR'] = 'custom'
+            r.select_xcode(env, home, system)
+            self.assertEqual(env['DEVELOPER_DIR'], 'custom')
+
     def test_extension(self):
         now = r.dt.datetime(2026, 12, 25)
         expiry = now + r.WINDOW
