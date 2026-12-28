@@ -65,6 +65,8 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
 
 安装包独立于版本和发布环境内置 `DSH_DESKTOP_UPDATE_CHANNEL`（默认 `nightly`，也可选择 `stable`）。该值提供默认渠道；[桌面设置](../README.zh.md#local-desktop-settings)中保存的选择优先，包括安装另一个包之后。操作人员独立于版本后缀选择渠道；两个渠道均接受正式版本和预发布版本。稳定产品可生成 `-test.<date>.<sequence>` 构建，但该版本低于稳定基准，不能升级已安装的更高版本。保持自动降级关闭；稳定修复版需要提升产品版本。CI 版本选择与发布见 [CI 发布](../publishing/ci/README.zh.md#package-and-publish)。
 
+个人本地 Mac 包使用产品原版本号时默认采用正式图标和 stable 渠道。需要测试版时传入 `--build-version auto` 或设置 `DSH_DESKTOP_UPDATE_CHANNEL=nightly`。本地包不配置在线更新源。
+
 <a id="configuration-and-local-builds"></a>
 
 ## 配置与本地构建

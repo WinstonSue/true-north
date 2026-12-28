@@ -52,7 +52,6 @@ export function createElectronBuilderConfig(
   preparedRuntimeVersion = undefined,
 ) {
   const appId = resolveDesktopAppId(env)
-  const iconName = resolveDesktopAutoUpdateEnvironment(env) === 'test' ? 'app-test' : 'app'
   const iconRoot = fileURLToPath(new URL('../resources/true-north/', import.meta.url))
   const targetPlatform = env.DSH_DESKTOP_TARGET_PLATFORM
   const resolvedPlatform = targetPlatform ?? hostPlatform
@@ -106,6 +105,9 @@ export function createElectronBuilderConfig(
   // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.
   const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
   const buildVersion = resolveDesktopBuildVersion(env, productVersion)
+  const personal = unsigned && packagesMacOS && env.DSH_DESKTOP_AUTO_UPDATE_ENV === undefined
+  const stable = personal && buildVersion === productVersion && !buildVersion.includes('-') && env.DSH_DESKTOP_UPDATE_CHANNEL !== 'nightly'
+  const iconName = stable || resolveDesktopAutoUpdateEnvironment(env) === 'production' ? 'app' : 'app-test'
   const packaged = resolveDesktopBuildCommit(env)
   return {
     appId,
@@ -114,7 +116,7 @@ export function createElectronBuilderConfig(
       author: { name: 'True North' },
       dshDesktopDataDirectory: TRUE_NORTH_DATA_DIRECTORY,
       dshDesktopAppId: appId,
-      dshDesktopUpdateChannel: update?.channel ?? 'nightly',
+      dshDesktopUpdateChannel: update?.channel ?? (stable ? 'stable' : 'nightly'),
       ...buildVersion === productVersion ? {} : { version: buildVersion },
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
     },

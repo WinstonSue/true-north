@@ -6,6 +6,8 @@ True North Mobile Companion is a mobile website and Tauri v2 iOS and Android com
 
 The iOS bundle and executable use the ASCII name `TrueNorth` to avoid a CoreFoundation crash during WebView startup. The Home Screen shows `知止` via `CFBundleDisplayName` in `src-tauri/Info.ios.plist`.
 
+For a personal stable release, run `pnpm run release:dsh x.y.z` in a clean checkout. This commits the workspace version, Tauri and Cargo inputs, browser fallback, and Android build number. Check them with `node scripts/release/product-version.ts`. The Android build number reserves one extra increment for migration from the old test key. Keep the signing key and rotation lineage on the private build machine.
+
 On a trusted network, enable access under Settings → Remote access on the desktop and select Copy one-time link. On iPhone or Android, select Scan pairing QR code, allow camera access, point the camera at the code, verify the host address and select Pair device. For photos, center the entire code in the frame. The phone reads the center at full resolution before checking the whole photo locally. You can also copy and paste the mobile pairing code.
 
 In Growth → Habits, choose Any days per week and set a target of 1–7 distinct days. The host counts Monday through Sunday in its calendar time zone. Check in from Habits or today’s Schedule, choose a past date to log it, or choose a recorded date to undo it. Switching an existing habit removes unfinished scheduled todos and keeps check-ins. Update the host and all clients before saving this rule.

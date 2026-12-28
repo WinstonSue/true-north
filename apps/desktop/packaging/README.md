@@ -65,6 +65,8 @@ A production release publishes the product version and takes no `--build-version
 
 The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`nightly` by default, or `stable`) independently of version and deployment. This value supplies the default channel; the saved selection in [Desktop settings](../README.md#local-desktop-settings) takes precedence, including after installing another package. Operators select the channel independently of version suffixes; both channels accept release and prerelease versions. A stable product can produce a `-test.<date>.<sequence>` build, but that version ranks below the stable base and cannot upgrade an already installed higher version. Keep automatic downgrade disabled; stable corrective releases require a product version bump. CI version selection and publication are documented in [CI publication](../publishing/ci/README.md#package-and-publish).
 
+Personal unsigned Mac packages use the stable icon and channel for the exact product version. Request a test build with `--build-version auto` or `DSH_DESKTOP_UPDATE_CHANNEL=nightly`. These local packages omit the online update feed.
+
 <a id="configuration-and-local-builds"></a>
 
 ## Configuration and local builds

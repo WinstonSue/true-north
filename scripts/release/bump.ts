@@ -19,6 +19,7 @@ import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
 import { parseArgs } from 'node:util'
 import { releaseFamily, type ReleaseFamily, type ReleaseMember } from './families.ts'
+import { syncProduct } from './product-version.ts'
 import { capture, isEntry, pnpmCommand } from './process.ts'
 
 /** Files npm publishes whether or not `files` lists them. */
@@ -390,6 +391,7 @@ function main(): void {
   }
 
   const dryRun = values['dry-run']
+  const platformFiles = !dryRun && sharedVersion && !sharedVersion.includes('-') ? syncProduct(sharedVersion, true) : []
   if (!dryRun) {
     for (const entry of planned) writeVersion(root, entry.manifestPath, entry.from, entry.to)
     const [pnpm, ...pnpmArgs] = pnpmCommand()
@@ -405,7 +407,7 @@ function main(): void {
     console.log('release bump: dry run, nothing written')
     return
   }
-  capture('git', ['add', 'pnpm-lock.yaml', ...planned.map(entry => entry.manifestPath)])
+  capture('git', ['add', 'pnpm-lock.yaml', ...platformFiles, ...planned.map(entry => entry.manifestPath)])
   capture('git', ['commit', '-m', `release(${family.id}): ${summary}`])
   console.log('release bump: committed. After this merges to master, tag it:')
   for (const tag of [...new Set(planned.map(entry => entry.tag).filter(tag => tag !== undefined))]) {

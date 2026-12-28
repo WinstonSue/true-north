@@ -2,6 +2,7 @@
  * Same-origin web client and standalone browser preview bridge.
  * Used when `apps/mobile` runs outside a Tauri WebView (e.g. `pnpm run dev:mobile` or automated E2E against a real host).
  */
+import { productVersion } from '../product-version.ts'
 import {
   pairedHostDirectorySchema,
   type PairedHost,
@@ -66,7 +67,7 @@ export function createBrowserBridge(): MobileBridge {
   return {
     isNativeTauri: false,
     appInfo(): Promise<MobileAppInfo> {
-      return Promise.resolve({ version: '0.3.1', platform: hosted ? 'web' : /Android/i.test(navigator.userAgent) ? 'android' : 'ios-preview' })
+      return Promise.resolve({ version: productVersion, platform: hosted ? 'web' : /Android/i.test(navigator.userAgent) ? 'android' : 'ios-preview' })
     },
     listHosts(): Promise<PairedHostDirectory> {
       directory = hosted ?? loadDirectory()

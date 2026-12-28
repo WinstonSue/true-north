@@ -1,4 +1,5 @@
 /** Root mobile application controller managing pairing state, host switching, runtime lifecycle, locale, theme, and toasts. */
+import { productVersion } from '../product-version.ts'
 import {
   createContext,
   useCallback,
@@ -100,7 +101,7 @@ export function MobileAppProvider({ bridge: bridgeProp, children }: MobileAppPro
   const bridge = useMemo(() => bridgeProp ?? resolveMobileBridge(), [bridgeProp])
   const navigation = useMobileNavigation()
 
-  const [appInfo, setAppInfo] = useState<MobileAppInfo>({ version: '0.3.1', platform: 'ios' })
+  const [appInfo, setAppInfo] = useState<MobileAppInfo>({ version: productVersion, platform: 'ios' })
   const [hosts, setHosts] = useState<readonly PairedHost[]>([])
   const [activeHostId, setActiveHostId] = useState<string | null>(null)
   const [authState, setAuthState] = useState<MobileAuthState>('checking')

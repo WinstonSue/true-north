@@ -33,6 +33,14 @@ describe('True North desktop data ownership', () => {
     expect(info.updaterCacheDirName).toBe('true-north-desktop-updater')
     expect(config.protocols).toBeUndefined()
     expect(config.artifactName).toMatch(/^true-north-/u)
+    expect(readFileSync(config.mac.icon)).toEqual(readFileSync(new URL('../resources/true-north/app.icns', import.meta.url)))
+    expect(config.extraMetadata.dshDesktopUpdateChannel).toBe('stable')
+    expect(config.publish).toBeNull()
+  })
+
+  it('keeps the test badge and nightly channel for explicitly requested local test builds', () => {
+    const config = createElectronBuilderConfig(localMacOSPackageEnvironment({ DSH_DESKTOP_UPDATE_CHANNEL: 'nightly' }), 'darwin', 'arm64')
+    expect(config.extraMetadata.dshDesktopUpdateChannel).toBe('nightly')
     expect(readFileSync(config.mac.icon)).toEqual(readFileSync(new URL('../resources/true-north/app-test.icns', import.meta.url)))
   })
 
