@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-mobile",
   "description": "True North iOS and Android companion mobile application built with Tauri v2 and an isolated mobile UI over shared client core logic",
-  "version": "0.3.1",
+  "version": "0.3.4",
   "private": true,
   "license": "MIT",
   "repository": {
