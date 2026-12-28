@@ -19,6 +19,7 @@ export interface DesktopElectronBuilderConfig {
     readonly name: 'true-north-desktop'
     readonly author: { readonly name: 'True North' }
     readonly dshDesktopDataDirectory: string
+    readonly dshDesktopUpdateChannel: 'stable' | 'nightly'
     readonly dshDesktopAppId: string
   }
   readonly asarUnpack: readonly string[]
