@@ -298,3 +298,20 @@ describe('Growth calendar', () => {
     expect(growthDayBound('2011-12-30', 'Pacific/Apia', false)).toBeNull()
   })
 })
+
+it.each(['ios', 'android'])('only requests a %s update after confirmation without pairing', async (platform) => {
+  localStorage.setItem('true_north_mobile_locale', 'en')
+  const { bridge } = createFakeBridge({ isNativeTauri: true })
+  const invoke = vi.fn(async (command: string) => command === 'check_release' ? '1.2.3' : null)
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  try {
+    render(<MobileApp bridge={{ ...bridge, appInfo: async () => ({ version: '1.0.0', platform }) }} />)
+    const button = await screen.findByRole('button', { name: platform === 'ios' ? 'Request installation' : 'Download update' })
+    expect(invoke.mock.calls.map(([command]) => command)).toEqual(['check_release'])
+    fireEvent.click(button)
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('request_release', { version: '1.2.3' }))
+    if (platform === 'ios') await screen.findByText(/Request saved/)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

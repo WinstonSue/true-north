@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write apps/mobile/README.md
 /true-north-mobile-companion-apps-mobile:
-  en: 2d2352793af7e522
-  zh: 0056b7c50cbac79e
+  en: 05c5bcf142a18c18
+  zh: eb8895b91a279f0f
 /true-north-mobile-companion-apps-mobile/architecture-invariants:
   en: 57daa1b7827fd9f8
   zh: 0ba55f4416a1eb34
@@ -12,8 +12,8 @@
   en: 36cd3f2bb454f575
   zh: 72363ccf90106f13
 /true-north-mobile-companion-apps-mobile/mobile-web-and-personal-ios-renewal:
-  en: 1983fc7216675638
-  zh: a93c932c71ee3317
+  en: a5d666a8d4c32f4f
+  zh: 8d7a137f7dadfe7c
 /true-north-mobile-companion-apps-mobile/android-apk:
   en: 49954f882afe35fc
   zh: 98265831ebe69874

@@ -12,6 +12,10 @@ test -f TrueNorth.ipa
 if launchctl print "$domain/$label" >/dev/null 2>&1; then
   launchctl bootout "$domain/$label"
 fi
+if test -f "$root/TrueNorth.ipa"; then
+  version=$(/usr/bin/python3 -c 'import refresh,sys; print(refresh.release_version(sys.argv[1]))' "$root/TrueNorth.ipa")
+  cp "$root/TrueNorth.ipa" "$root/release-$version.ipa"
+fi
 for file in refresh.py project.template TrueNorth.ipa; do
   install -m 600 "$file" "$root/$file.new"
   mv "$root/$file.new" "$root/$file"
@@ -20,7 +24,7 @@ done
 from pathlib import Path
 import plistlib, sys
 file, label, root = sys.argv[1:]
-Path(file).write_bytes(plistlib.dumps(dict(Label=label, RunAtLoad=True, StartInterval=21600,
+Path(file).write_bytes(plistlib.dumps(dict(Label=label, RunAtLoad=True, StartInterval=300,
     ProgramArguments=['/usr/bin/python3', root + '/refresh.py'], ProcessType='Background',
     StandardErrorPath=root + '/launch-error.log')))
 PY

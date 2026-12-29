@@ -6,6 +6,7 @@ pub mod http_bridge;
 pub mod pairing;
 pub mod store;
 pub mod tls;
+mod updates;
 pub mod ws_bridge;
 
 use http_bridge::{BridgeFetchRequest, BridgeFetchResponse};
@@ -168,6 +169,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            updates::check_release,
+            updates::request_release,
             host_list,
             host_select,
             host_rename,

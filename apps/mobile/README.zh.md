@@ -8,6 +8,8 @@ iOS 应用包和可执行文件使用英文名 `TrueNorth`，避免 WebView 启�
 
 个人正式版在干净的工作区执行 `pnpm run release:dsh x.y.z`，统一提交工作区版本、Tauri 与 Cargo 配置、网页回退版本和安卓内部版本号。执行 `node scripts/release/product-version.ts` 核对版本。安卓内部版本号额外加一，以便从旧测试签名迁移。发布密钥和签名轮换证明保存在私有构建机。
 
+首次手动安装后，原生应用在启动、回到前台和前台每十分钟检查 [GitHub 正式版](../desktop/README.zh.md#updates)，也可在设置中检查更新，无需连接主设备。Android 点击下载后校验 SHA-256、包名、签名和版本，再请求系统安装。iPhone 点击请求安装后在应用容器保存目标版本。签名 Mac 通过 Xcode 读取已登记手机的请求，重新连接后仅安装匹配的新版。未确认的手机继续使用部署时存档的原版 IPA 续签。
+
 在可信局域网中打开桌面端「设置 → 远程访问」，启用访问并点「复制一次性链接」。在 iPhone 或 Android 设备上点「扫描配对二维码」，允许相机访问并对准电脑上的二维码，核对主设备地址后点「立即配对」。如用拍照识别，请将完整的二维码放在画面中央。手机会先按原始分辨率识别中央区域，再检查整张照片，全程在本地处理。也可选择「复制移动端配对码」并粘贴到手机。
 
 在「成长 → 习惯」中选择「每周任选」，设置每周 1 至 7 天。主机按自身时区统计周一到周日的打卡天数，同一天只计一次。可从习惯页或今天的日程打卡，选过去的日期补打，选已打卡的日期撤销。原习惯改为每周任选时，保留已有打卡并撤下未完成的固定待办。保存前请先更新主机和所有客户端。
@@ -40,7 +42,7 @@ pnpm run build:mobile:ios
 
 在签名 Mac 安装含 iOS 支持的完整 Xcode，登录原签名团队，开启手机开发者模式，逐台配对并允许使用登录钥匙串中的开发签名。开发机的 Tauri arm64 构建目录中需有已签名的 TrueNorth.ipa。在仓库根目录执行 `sh apps/mobile/scripts/ios-refresh/deploy.sh user@mac`，加 `--build` 可先重新构建再传输。脚本不复制签名私钥。
 
-用户登录期间，LaunchAgent 每六小时检查一次。首次以安装包有效期估算，安装验证成功后按设备记录到期日。剩余不足 48 小时时，为已登记且可连接的 iPhone 申请更晚到期的描述文件，重签临时副本并核验安装。Xcode 可能复用旧文件或要求交互。可在签名机查看 `~/.true-north/ios-refresh/refresh.log`，运行 `python3 ~/.true-north/ios-refresh/refresh.py --check` 只检查状态。停用时执行 `launchctl bootout gui/$(id -u)/ai.truenorth.mobile.refresh` 并将对应 plist 移出 `~/Library/LaunchAgents`。
+用户登录期间，LaunchAgent 每五分钟检查一次。首次以安装包有效期估算，安装验证成功后按设备记录到期日。剩余不足 48 小时时，为已登记且可连接的 iPhone 申请更晚到期的描述文件，重签临时副本并核验安装。Xcode 可能复用旧文件或要求交互。可在签名机查看 `~/.true-north/ios-refresh/refresh.log`，运行 `python3 ~/.true-north/ios-refresh/refresh.py --check` 只检查状态。停用时执行 `launchctl bootout gui/$(id -u)/ai.truenorth.mobile.refresh` 并将对应 plist 移出 `~/Library/LaunchAgents`。
 
 ## Android APK
 

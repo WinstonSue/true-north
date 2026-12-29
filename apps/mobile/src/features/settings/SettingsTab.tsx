@@ -187,6 +187,9 @@ export function SettingsTab() {
                 <span className="tnm-meta">{t('settingsAppVersion')}</span>
                 <span className="tnm-mono tnm-tabular">{appInfo.version} ({appInfo.platform})</span>
               </div>
+              {bridge.isNativeTauri && <Button block onClick={() => window.dispatchEvent(new Event('tnm-check-release'))}>
+                {t('releaseCheck')}
+              </Button>}
               <div className="tnm-list-kv">
                 <span className="tnm-meta">{t('settingsTransportMode')}</span>
                 <span className="tnm-meta">

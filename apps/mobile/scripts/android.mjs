@@ -11,7 +11,7 @@ function tauri(...params) {
 }
 if (!existsSync(main)) tauri('init', '--ci')
 copyFileSync('android/scanner.pro', app + '/scanner.pro')
-for (const file of ['HostVault.kt', 'MainActivity.kt']) {
+for (const file of ['HostVault.kt', 'MainActivity.kt', 'UpdateInstaller.kt']) {
   copyFileSync('android/' + file, main + '/java/ai/truenorth/mobile/' + file)
 }
 const manifest = main + '/AndroidManifest.xml'
@@ -29,6 +29,9 @@ if (!xml.includes('android.hardware.camera.any')) {
   xml = xml.replace('<application', '<uses-feature android:name="android.hardware.camera.any" android:required="false" />\n    <application')
 }
 xml = xml.replace('android:name="android.hardware.camera.any" android:required="false" />', 'android:name="android.hardware.camera.any" android:required="false" tools:replace="android:required" />')
+if (!xml.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
+  xml = xml.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application')
+}
 writeFileSync(manifest, xml)
 const build = app + '/build.gradle.kts'
 const gradle = readFileSync(build, 'utf8').replace(/(compileSdk|targetSdk) = 37/g, '$1 = 36')

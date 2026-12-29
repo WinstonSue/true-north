@@ -11,7 +11,7 @@ export const DESKTOP_AUTO_UPDATE_ENV = 'DSH_DESKTOP_AUTO_UPDATE_ENV'
  * @returns {'nightly' | 'stable'} Validated channel.
  */
 export function resolveDesktopUpdateChannel(env) {
-  const channel = env.DSH_DESKTOP_UPDATE_CHANNEL || 'nightly'
+  const channel = env.DSH_DESKTOP_UPDATE_CHANNEL || (env.TRUE_NORTH_GITHUB_RELEASE === '1' ? 'stable' : 'nightly')
   if (channel !== 'nightly' && channel !== 'stable') throw new Error('desktop auto-update: invalid update channel')
   return channel
 }
@@ -163,6 +163,10 @@ function httpsOrigin(value, name) {
 export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
   const channel = resolveDesktopUpdateChannel(env)
   const environment = resolveDesktopAutoUpdateEnvironment(env)
+  const github = env.TRUE_NORTH_GITHUB_RELEASE === '1'
+  if (github && (environment !== 'production' || channel !== 'stable')) {
+    throw new Error('GitHub Releases requires production and stable')
+  }
   const target = resolveDesktopAutoUpdateTarget(platform, arch)
   const deployment = UPDATE_ENVIRONMENTS[environment]
   let origin = deployment.fixedOrigin
@@ -187,7 +191,9 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
     origin,
     keyPrefix,
     binaryKeyPrefix: `${releasePrefix}/bin/${target}${channel === 'stable' ? '/stable' : ''}`,
-    publicUrl: `${origin}/${keyPrefix}/`,
+    publicUrl: github
+      ? 'https://github.com/WinstonSue/true-north/releases/latest/download/'
+      : `${origin}/${keyPrefix}/`,
   }
 }
 
@@ -200,6 +206,7 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
  * @throws {Error} When the selected deployment lacks a bucket or valid updater configuration.
  */
 export function resolveDesktopUploadConfig(env, platform, arch) {
+  if (env.TRUE_NORTH_GITHUB_RELEASE === '1') throw new Error('GitHub builds cannot use the COS uploader')
   const update = resolveDesktopAutoUpdateConfig(env, platform, arch)
   const deployment = UPDATE_ENVIRONMENTS[update.environment]
   return {

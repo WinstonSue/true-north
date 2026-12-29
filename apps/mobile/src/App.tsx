@@ -29,6 +29,7 @@ import {
   useMobileRuntime,
   useObservable,
 } from './runtime/app-controller.tsx'
+import { ReleaseNotice } from './ui/ReleaseNotice.tsx'
 import { Button, SkeletonList, ToastHost, TopBar } from './ui/Components.tsx'
 import {
   IconChat,
@@ -244,6 +245,7 @@ export function MobileApp({ bridge }: { readonly bridge?: MobileBridge } = {}) {
     <MobileNavigationProvider>
       <MobileAppProvider bridge={bridge}>
         <MobileRouterGate />
+        <ReleaseNotice />
         <ToastHost />
       </MobileAppProvider>
     </MobileNavigationProvider>

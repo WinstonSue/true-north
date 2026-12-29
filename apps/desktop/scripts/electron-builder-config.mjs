@@ -100,6 +100,8 @@ export function createElectronBuilderConfig(
     installWindowsNsisBootstrapSigner({ sign: windowsSigner })
   }
   const update = unsigned ? undefined : resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
+  const githubRelease = env.TRUE_NORTH_GITHUB_RELEASE === '1'
+  if (githubRelease && (unsigned || skipNotarization)) throw new Error('GitHub releases require signed production builds')
   if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
   // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
   // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.
@@ -116,6 +118,7 @@ export function createElectronBuilderConfig(
       author: { name: 'True North' },
       dshDesktopDataDirectory: TRUE_NORTH_DATA_DIRECTORY,
       dshDesktopAppId: appId,
+      ...(githubRelease ? { trueNorthRelease: true } : {}),
       dshDesktopUpdateChannel: update?.channel ?? (stable ? 'stable' : 'nightly'),
       ...buildVersion === productVersion ? {} : { version: buildVersion },
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },

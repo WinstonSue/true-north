@@ -9,6 +9,7 @@ import logging.handlers
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -120,7 +121,37 @@ def select_xcode(environment, home, applications=Path('/Applications')):
             return
 
 
+def release_version(ipa):
+    with zipfile.ZipFile(ipa) as archive:
+        info = plistlib.loads(archive.read('Payload/TrueNorth.app/Info.plist'))
+    version = info['CFBundleShortVersionString']
+    if info['CFBundleIdentifier'] != BUNDLE or not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', version):
+        raise ValueError('Expected a stable True North release')
+    return version
+
+
+def requested_version(directory, udid):
+    """Read consent only from this phone's application container."""
+    target = directory / 'request'
+    try:
+        run('xcrun', 'devicectl', 'device', 'copy', 'from', '--device', udid,
+            '--domain-type', 'appDataContainer', '--domain-identifier', BUNDLE,
+            '--source', 'Documents/update.txt', '--destination', target, '--timeout', '30')
+    except RuntimeError:
+        # A missing request or a locked device never authorizes a version change.
+        logging.info('…%s no readable update request', udid[-4:])
+        return None
+    return target.read_bytes()[:64].decode('ascii')
+
+
+def upgrade_allowed(current, candidate, request):
+    if not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', current):
+        raise ValueError('Cannot verify installed version')
+    return request == candidate and tuple(map(int, current.split('.'))) < tuple(map(int, candidate.split('.')))
+
+
 def refresh(ipa, check, force):
+    candidate = release_version(ipa)
     digest = hashlib.sha256(ipa.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
@@ -148,12 +179,35 @@ def refresh(ipa, check, force):
             due = force or expiry - dt.datetime.utcnow() < WINDOW
             logging.info('…%s available=%s due=%s expiry=%s UTC (%s)', udid[-4:], udid in online, due,
                          expiry, 'installed' if saved else 'IPA estimate')
-            if check or not due or udid not in online:
+            if check or udid not in online:
                 continue
             try:
                 directory = work / udid
                 directory.mkdir()
-                run('ditto', '-x', '-k', ipa, directory)
+                apps = devices(directory, 'device', 'info', 'apps', '--device', udid)['apps']
+                installed = next((a for a in apps if a['bundleIdentifier'] == BUNDLE), None)
+                if installed is None:
+                    continue
+                current = installed.get('version') or installed['bundleVersion']
+                selected = ipa
+                if current != candidate:
+                    request = requested_version(directory, udid)
+                    if upgrade_allowed(current, candidate, request):
+                        expiry = dt.datetime.min
+                    else:
+                        selected = ROOT / ('release-' + current + '.ipa')
+                        if not selected.exists() or release_version(selected) != current:
+                            raise ValueError('Missing archived IPA for renewal of ' + current)
+                        if not saved:
+                            with zipfile.ZipFile(selected) as archive:
+                                original = archive.extract('Payload/TrueNorth.app/' + PROFILE, directory)
+                                expiry = profile(Path(original))['ExpirationDate']
+                            due = force or expiry - dt.datetime.utcnow() < WINDOW
+                        if not due:
+                            continue
+                elif not due:
+                    continue
+                run('ditto', '-x', '-k', selected, directory)
                 app = directory / 'Payload/TrueNorth.app'
                 run('codesign', '--verify', '--deep', '--strict', app)
                 info = plistlib.loads((app / 'Info.plist').read_bytes())
@@ -162,9 +216,10 @@ def refresh(ipa, check, force):
                 end = sign(directory, app, source['TeamIdentifier'][0], udid, expiry)
                 devices(directory, 'device', 'install', 'app', '--device', udid, str(app))
                 apps = devices(directory, 'device', 'info', 'apps', '--device', udid)['apps']
-                if not any(a['bundleIdentifier'] == BUNDLE and a.get('bundleVersion') == info['CFBundleVersion'] for a in apps):
+                if not any(a['bundleIdentifier'] == BUNDLE and a.get('bundleVersion') == info['CFBundleVersion']
+                           and (a.get('version') or a['bundleVersion']) == info['CFBundleShortVersionString'] for a in apps):
                     raise RuntimeError('Installed app version unconfirmed')
-                state[udid] = dict(expires=end.isoformat(), sha256=digest, installed=dt.datetime.utcnow().isoformat())
+                state[udid] = dict(expires=end.isoformat(), sha256=hashlib.sha256(selected.read_bytes()).hexdigest(), installed=dt.datetime.utcnow().isoformat())
                 pending = ROOT / 'state.tmp'
                 pending.write_text(json.dumps(state))
                 pending.replace(state_file)

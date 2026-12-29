@@ -42,3 +42,51 @@ class Refresh(unittest.TestCase):
         self.assertFalse(r.eligible(device, ['other']))
         props['tunnelState'] = 'unavailable'
         self.assertFalse(r.eligible(device, ['phone']))
+
+    def test_device_consent(self):
+        self.assertTrue(r.upgrade_allowed('1.9.9', '1.10.0', '1.10.0'))
+        for request in (None, '1.9.8', '1.11.0'):
+            self.assertFalse(r.upgrade_allowed('1.9.9', '1.10.0', request))
+        self.assertFalse(r.upgrade_allowed('2.0.0', '1.10.0', '1.10.0'))
+        with self.assertRaises(ValueError):
+            r.upgrade_allowed('../invalid', '1.10.0', None)
+
+    def test_only_requesting_device_upgrades_while_other_renews(self):
+        from unittest.mock import patch
+        with r.tempfile.TemporaryDirectory() as folder:
+            root = r.Path(folder)
+            candidate = root / 'TrueNorth.ipa'
+            previous = root / 'release-1.0.0.ipa'
+            for file, version in ((candidate, '1.1.0'), (previous, '1.0.0')):
+                with r.zipfile.ZipFile(file, 'w') as archive:
+                    archive.writestr('Payload/TrueNorth.app/' + r.PROFILE, b'profile')
+                    archive.writestr('Payload/TrueNorth.app/Info.plist', r.plistlib.dumps(dict(
+                        CFBundleIdentifier=r.BUNDLE, CFBundleVersion=version, CFBundleShortVersionString=version)))
+            phones = ['first', 'second']
+            installed = dict.fromkeys(phones, '1.0.0')
+            expiry = r.dt.datetime.utcnow() + r.dt.timedelta(hours=1)
+            source = dict(ProvisionedDevices=phones, TeamIdentifier=['TEAM'], ExpirationDate=expiry)
+
+            def fake_devices(directory, *args):
+                if args[0] == 'list':
+                    return dict(devices=[dict(hardwareProperties=dict(udid=phone, deviceType='iPhone'),
+                        connectionProperties=dict(pairingState='paired', tunnelState='connected')) for phone in phones])
+                phone = args[args.index('--device') + 1]
+                if args[1] == 'install':
+                    installed[phone] = r.plistlib.loads((r.Path(args[-1]) / 'Info.plist').read_bytes())['CFBundleVersion']
+                return dict(apps=[dict(bundleIdentifier=r.BUNDLE, bundleVersion=installed[phone])])
+
+            def fake_run(*args, **kwargs):
+                if args[0] == 'ditto':
+                    with r.zipfile.ZipFile(args[-2]) as archive:
+                        archive.extractall(args[-1])
+                if args[:4] == ('xcrun', 'devicectl', 'device', 'copy'):
+                    if args[args.index('--device') + 1] == 'second':
+                        raise RuntimeError('No request')
+                    r.Path(args[args.index('--destination') + 1]).write_text('1.1.0')
+
+            with patch.multiple(r, ROOT=root, run=fake_run, devices=fake_devices, profile=lambda _: source,
+                                sign=lambda *args: expiry + r.dt.timedelta(days=7), select_xcode=lambda *_: None):
+                r.refresh(candidate, False, False)
+            self.assertEqual(installed, {'first': '1.1.0', 'second': '1.0.0'})
+            self.assertEqual(set(r.json.loads((root / 'state.json').read_text())), set(phones))

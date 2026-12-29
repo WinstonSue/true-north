@@ -138,3 +138,12 @@ it.each([['darwin', 'arm64', 'mac-arm64', 'stable-mac.yml'], ['darwin', 'x64', '
   expect(desktopUpdateMetadataFilename('1.0.0', platform, config.channel)).toBe(filename)
   expect(() => resolveDesktopAutoUpdateConfig({ DSH_DESKTOP_UPDATE_CHANNEL: 'latest' }, platform, arch)).toThrow(/channel/u)
 })
+
+it('keeps GitHub installers on stable and separate from COS publishing', () => {
+  const env = { TRUE_NORTH_GITHUB_RELEASE: '1', DSH_DESKTOP_AUTO_UPDATE_ENV: 'production' }
+  expect(resolveDesktopAutoUpdateConfig(env, 'win32', 'x64')).toMatchObject({
+    channel: 'stable', publicUrl: 'https://github.com/WinstonSue/true-north/releases/latest/download/',
+  })
+  expect(() => resolveDesktopUploadConfig(env, 'win32', 'x64')).toThrow(/COS/u)
+  expect(() => resolveDesktopAutoUpdateConfig({ ...env, DSH_DESKTOP_UPDATE_CHANNEL: 'nightly' }, 'darwin', 'arm64')).toThrow(/stable/u)
+})
