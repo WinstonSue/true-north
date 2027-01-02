@@ -1,6 +1,6 @@
 {
   "productName": "TrueNorth",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "bundle": {
     "iOS": {
       "minimumSystemVersion": "15.0"

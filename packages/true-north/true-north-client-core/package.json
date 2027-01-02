@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-true-north-client-core",
   "description": "UI-free shared client business logic, resources, stores, dictionaries, pairing, and conversation timeline folds for True North desktop and mobile clients",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WinstonSue/true-north.git",

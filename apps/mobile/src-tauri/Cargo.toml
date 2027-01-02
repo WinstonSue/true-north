@@ -1,6 +1,6 @@
 [package]
 name = "true-north-mobile"
-version = "0.3.4"
+version = "0.3.5"
 description = "True North mobile companion client built on Tauri v2"
 authors = ["True North"]
 license = "MIT"
