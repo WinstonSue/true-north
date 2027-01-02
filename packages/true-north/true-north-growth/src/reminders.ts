@@ -49,6 +49,56 @@ const notificationSchema = z
   .strict()
 type DueRecords = Pick<G.GrowthSnapshot, 'todos' | 'tasks' | 'habits'>
 type Maintenance = Extract<G.GrowthCommand, { kind: 'updateReminders' | 'updateAgenda' | 'syncDue' }>
+interface DigestCandidate {
+  readonly entityId: G.GrowthId
+  readonly title: string
+  readonly revision: number
+  readonly sortKey: string
+  readonly cycleTodoId?: G.GrowthId
+}
+interface DigestBucket {
+  readonly date: string
+  readonly time: string
+  readonly items: DigestCandidate[]
+}
+
+const DIGEST_MAX_PREVIEW = 3
+const DIGEST_MAX_LABEL = 40
+const DIGEST_ENTITY_ID: Record<G.GrowthNotification['kind'], G.GrowthId> = {
+  todo: brandString<G.GrowthId>('digest-todo'),
+  task: brandString<G.GrowthId>('digest-task'),
+  habit: brandString<G.GrowthId>('digest-habit'),
+}
+const DIGEST_COLLECTION: Record<G.GrowthNotification['kind'], 'todos' | 'tasks' | 'habits'> = {
+  todo: 'todos',
+  task: 'tasks',
+  habit: 'habits',
+}
+
+function clipDigestLabel(value: string): string {
+  const chars = Array.from(value)
+  return chars.length <= DIGEST_MAX_LABEL ? value : `${chars.slice(0, DIGEST_MAX_LABEL - 1).join('')}…`
+}
+function formatDigestTitle(labels: readonly string[]): string {
+  const preview = labels.slice(0, DIGEST_MAX_PREVIEW).map(clipDigestLabel).join(' · ')
+  const rest = labels.length - DIGEST_MAX_PREVIEW
+  return rest > 0 ? `${preview} (+${String(rest)})` : preview
+}
+function latestElapsedSlot(
+  date: string,
+  tokens: readonly string[],
+  now: { date: string; time: string },
+  planStart = '08:00',
+): string | null {
+  if (date > now.date) return null
+  let latest: string | null = null
+  for (const token of tokens) {
+    const time = token === 'planStart' ? planStart : token
+    if (date === now.date && time > now.time) continue
+    if (latest === null || time > latest) latest = time
+  }
+  return latest
+}
 
 /**
  * Return fresh copies of the original product defaults.
@@ -129,6 +179,17 @@ async function records(manager: EntityManager): Promise<DueRecords> {
   return result
 }
 function active(value: G.GrowthNotification, snapshot: DueRecords, timeZone: string): boolean {
+  if (value.kind === 'todo' && value.entityId === DIGEST_ENTITY_ID.todo)
+    return snapshot.todos.some((todo) => {
+      if (todo.status !== 'todo' || todo.planDate > value.slotDate || todo.reminder !== null) return false
+      if (todo.source.kind === 'habit') {
+        if (todo.planDate === value.slotDate) return false
+        const habitId = todo.source.id
+        const habit = snapshot.habits.find(item => item.id === habitId)
+        return habit?.status !== 'paused' && habit?.status !== 'abandoned'
+      }
+      return true
+    })
   if (value.kind === 'todo' && value.entityId.startsWith('overdue-'))
     return snapshot.todos.some(todo => todo.source.kind !== 'none' && todo.status === 'todo' &&
       todo.planDate < value.slotDate && value.entityId === `overdue-${todo.source.kind}-${todo.source.id}`)
@@ -136,10 +197,23 @@ function active(value: G.GrowthNotification, snapshot: DueRecords, timeZone: str
     return snapshot.todos.some(
       todo => todo.id === value.entityId && todo.status === 'todo' && todo.source.kind !== 'habit',
     )
+  if (value.kind === 'task' && value.entityId === DIGEST_ENTITY_ID.task)
+    return snapshot.tasks.some(
+      task => (task.status === 'todo' || task.status === 'doing') && task.reminder === null,
+    )
   if (value.kind === 'task')
     return snapshot.tasks.some(
       task => task.id === value.entityId && (task.status === 'todo' || task.status === 'doing'),
     )
+  if (value.entityId === DIGEST_ENTITY_ID.habit)
+    return snapshot.habits.some((habit) => {
+      if (habit.status !== 'active' || habit.reminder !== null) return false
+      if (habit.schedule.rule.repeatMode === 'weeklyGoal')
+        return Boolean(weeklyProgress(habit, snapshot.todos, value.slotDate, timeZone)?.due)
+      return snapshot.todos.some(
+        todo => todo.id === habit.cycleTodoId && todo.status === 'todo' && todo.planDate === value.slotDate,
+      )
+    })
   const owner = snapshot.habits.find(h => h.id === value.entityId)
   if (owner?.schedule.rule.repeatMode === 'weeklyGoal') {
     const today = growthCalendar(new Date().toISOString(), timeZone).date
@@ -258,52 +332,86 @@ export async function applyGrowthMaintenance(
   const snapshot = await records(manager),
     defaults = (await readGrowthReminders(manager)).settings
   let queued = 0
-  const enqueue = async (
+  const enqueueOne = async (
     kind: G.GrowthNotification['kind'],
-    row: G.GrowthTodo | G.GrowthTask | G.GrowthHabit,
+    entityId: G.GrowthId,
+    title: string,
+    revision: number,
     date: string,
-    tokens: string[],
-    planStart = '08:00',
+    time: string,
+    cycleTodoId?: G.GrowthId,
   ) => {
-    for (const time of new Set(tokens.map(token => (token === 'planStart' ? planStart : token)))) {
-      if (date > now.date || (date === now.date && time > now.time)) continue
-      const id = identity(kind, row.id, date, time)
-      if (await repository.findOneBy({ id })) continue
-      const value: G.GrowthNotification = {
-        id,
-        kind,
-        entityId: row.id,
-        title: row.name,
-        resource: {
-          uri: `tn://growth/${kind === 'todo' ? 'todos' : kind === 'task' ? 'tasks' : 'habits'}/${row.id}`,
-          revision: String(row.revision),
-        },
-        slotDate: date,
-        slotTime: time,
-        occurredAt: command.now,
-        ...('cycleTodoId' in row && row.cycleTodoId ? { cycleTodoId: row.cycleTodoId } : {}),
+    const id = identity(kind, entityId, date, time)
+    if (await repository.findOneBy({ id })) return
+    const value: G.GrowthNotification = {
+      id,
+      kind,
+      entityId,
+      title,
+      resource: {
+        uri: `tn://growth/${DIGEST_COLLECTION[kind]}/${entityId}`,
+        revision: String(revision),
+      },
+      slotDate: date,
+      slotTime: time,
+      occurredAt: command.now,
+      ...(cycleTodoId ? { cycleTodoId } : {}),
+    }
+    await repository.insert({
+      id,
+      kind,
+      entityId,
+      slotDate: date,
+      slotTime: time,
+      payload: JSON.stringify(value),
+      delivered: false,
+      dismissed: false,
+    })
+    queued++
+  }
+  const addBucket = (
+    buckets: Map<string, DigestBucket>,
+    date: string,
+    time: string,
+    candidate: DigestCandidate,
+  ) => {
+    const key = `${date}\0${time}`
+    const existing = buckets.get(key)
+    if (existing) existing.items.push(candidate)
+    else buckets.set(key, { date, time, items: [candidate] })
+  }
+  const flushBuckets = async (kind: G.GrowthNotification['kind'], buckets: Map<string, DigestBucket>) => {
+    const digestId = DIGEST_ENTITY_ID[kind]
+    const ordered = [...buckets.values()].sort(
+      (left, right) => left.date.localeCompare(right.date) || left.time.localeCompare(right.time),
+    )
+    for (const bucket of ordered) {
+      // Once a digest has fired for this slot, keep it closed so completing one item never re-notifies the rest.
+      if (await repository.findOneBy({ id: identity(kind, digestId, bucket.date, bucket.time) })) continue
+      const remaining: DigestCandidate[] = []
+      for (const candidate of bucket.items) {
+        if (await repository.findOneBy({ id: identity(kind, candidate.entityId, bucket.date, bucket.time) })) continue
+        remaining.push(candidate)
       }
-      await repository.insert({
-        id,
-        kind,
-        entityId: row.id,
-        slotDate: date,
-        slotTime: time,
-        payload: JSON.stringify(value),
-        delivered: false,
-        dismissed: false,
-      })
-      queued++
+      const [first] = remaining
+      if (!first) continue
+      if (remaining.length === 1) {
+        await enqueueOne(kind, first.entityId, first.title, first.revision, bucket.date, bucket.time, first.cycleTodoId)
+        continue
+      }
+      remaining.sort((left, right) => left.sortKey.localeCompare(right.sortKey))
+      await enqueueOne(kind, digestId, formatDigestTitle(remaining.map(item => item.title)), 1, bucket.date, bucket.time)
     }
   }
-  const groups = new Map<string, G.GrowthTodo[]>()
+  const todoBuckets = new Map<string, DigestBucket>()
+  const groups = new Map<string, [G.GrowthTodo, ...G.GrowthTodo[]]>()
   for (const todo of snapshot.todos) {
     if (todo.status !== 'todo') continue
     if (todo.planDate < now.date && (todo.source.kind === 'habit' || todo.source.kind === 'repeat')) {
       const key = `overdue-${todo.source.kind}-${todo.source.id}`
-      const group = groups.get(key) ?? []
-      group.push(todo)
-      groups.set(key, group)
+      const group = groups.get(key)
+      if (group) group.push(todo)
+      else groups.set(key, [todo])
       continue
     }
     if (todo.source.kind === 'habit') continue
@@ -311,63 +419,128 @@ export async function applyGrowthMaintenance(
       // Todo deadlines are local wall-clock values, independent of the host timezone.
       const end = todo.planDate + 'T' + todo.planEndTime
       const due = new Date(Date.parse(end + ':00Z') - todo.reminder.beforeEndMinutes * 60000).toISOString()
-      if (now.date + 'T' + now.time < end)
-        await enqueue('todo', todo, due.slice(0, 10), [due.slice(11, 16)])
+      const slot = now.date + 'T' + now.time < end ? latestElapsedSlot(due.slice(0, 10), [due.slice(11, 16)], now) : null
+      if (slot) await enqueueOne('todo', todo.id, todo.name, todo.revision, due.slice(0, 10), slot)
     }
     if (todo.planDate > now.date) continue
     const rule = todo.reminder ?? defaults.todo
-    await enqueue(
-      'todo',
-      todo,
+    const slot = latestElapsedSlot(
       now.date,
       todo.planDate < now.date ? rule.overdueTimes : rule.todayTimes,
+      now,
       todo.planStartTime,
     )
+    if (!slot) continue
+    if (todo.reminder !== null) {
+      await enqueueOne('todo', todo.id, todo.name, todo.revision, now.date, slot)
+      continue
+    }
+    addBucket(todoBuckets, now.date, slot, {
+      entityId: todo.id,
+      title: todo.name,
+      revision: todo.revision,
+      sortKey: `${todo.planDate}\0${todo.planStartTime}\0${todo.name}\0${todo.id}`,
+    })
   }
   for (const [key, group] of groups) {
-    const first = group[0]
-    if (!first) continue
+    const [first] = group
     const source = first.source
     const habit = source.kind === 'habit' ? snapshot.habits.find(item => item.id === source.id) : undefined
     if (habit?.status === 'paused' || habit?.status === 'abandoned') continue
-    const times = new Set<string>()
+    const times: string[] = []
     for (const todo of group) {
       const slots = (todo.reminder ?? defaults.todo).overdueTimes
-      for (const time of slots) times.add(time === 'planStart' ? todo.planStartTime : time)
+      for (const time of slots) times.push(time === 'planStart' ? todo.planStartTime : time)
     }
-    await enqueue('todo', { ...first, id: brandString<G.GrowthId>(key), name: `${first.name} × ${group.length}` }, now.date, [...times])
+    const slot = latestElapsedSlot(now.date, times, now)
+    if (!slot) continue
+    const entityId = brandString<G.GrowthId>(key)
+    const title = `${first.name} × ${group.length}`
+    if (group.every(todo => todo.reminder === null)) {
+      addBucket(todoBuckets, now.date, slot, {
+        entityId,
+        title,
+        revision: first.revision,
+        sortKey: `${first.planDate}\0${first.planStartTime}\0${first.name}\0${key}`,
+      })
+      continue
+    }
+    await enqueueOne('todo', entityId, title, first.revision, now.date, slot)
   }
+  await flushBuckets('todo', todoBuckets)
+  const taskBuckets = new Map<string, DigestBucket>()
   for (const task of snapshot.tasks) {
     if (task.status !== 'todo' && task.status !== 'doing') continue
     const rule = task.reminder ?? defaults.task
     if (task.endAt && rule.beforeEndMinutes && Date.parse(task.endAt) > Date.parse(command.now)) {
       const due = growthCalendar(new Date(Date.parse(task.endAt) - rule.beforeEndMinutes * 60000).toISOString(), command.timeZone)
-      await enqueue('task', task, due.date, [due.time])
+      const slot = latestElapsedSlot(due.date, [due.time], now)
+      if (slot) await enqueueOne('task', task.id, task.name, task.revision, due.date, slot)
     }
+    let date: string | null = null
+    let slot: string | null = null
     if (task.endAt && new Date(task.endAt).getTime() < new Date(command.now).getTime()) {
       const end = growthCalendar(task.endAt, command.timeZone)
-      await enqueue(
-        'task',
-        task,
+      date = now.date
+      slot = latestElapsedSlot(
         now.date,
         rule.overdueTimes.filter(time => end.date < now.date || (time === 'planStart' ? '08:00' : time) >= end.time),
+        now,
       )
     } else if (task.startAt && new Date(task.startAt).getTime() <= new Date(command.now).getTime()) {
       const start = growthCalendar(task.startAt, command.timeZone)
-      await enqueue('task', task, start.date, rule.currentTimes, start.time)
+      date = start.date
+      slot = latestElapsedSlot(start.date, rule.currentTimes, now, start.time)
     }
+    if (!date || !slot) continue
+    if (task.reminder !== null) {
+      await enqueueOne('task', task.id, task.name, task.revision, date, slot)
+      continue
+    }
+    addBucket(taskBuckets, date, slot, {
+      entityId: task.id,
+      title: task.name,
+      revision: task.revision,
+      sortKey: `${date}\0${slot}\0${task.name}\0${task.id}`,
+    })
   }
+  await flushBuckets('task', taskBuckets)
+  const habitBuckets = new Map<string, DigestBucket>()
   for (const habit of snapshot.habits) {
     const progress = weeklyProgress(habit, snapshot.todos, now.date, command.timeZone)
     if (progress) {
-      if (progress.due && !await repository.findOneBy({ kind: 'habit', entityId: habit.id, slotDate: now.date }))
-        await enqueue('habit', habit, now.date, weeklyTimes((habit.reminder ?? defaults.habit).times))
+      if (!progress.due || await repository.findOneBy({ kind: 'habit', entityId: habit.id, slotDate: now.date })) continue
+      const slot = latestElapsedSlot(now.date, weeklyTimes((habit.reminder ?? defaults.habit).times), now)
+      if (!slot) continue
+      if (habit.reminder !== null) {
+        await enqueueOne('habit', habit.id, habit.name, habit.revision, now.date, slot)
+        continue
+      }
+      addBucket(habitBuckets, now.date, slot, {
+        entityId: habit.id,
+        title: habit.name,
+        revision: habit.revision,
+        sortKey: `${now.date}\0${slot}\0${habit.name}\0${habit.id}`,
+      })
       continue
     }
     const todo = snapshot.todos.find(todo => todo.id === habit.cycleTodoId)
-    if (habit.status === 'active' && todo?.status === 'todo' && todo.planDate === now.date)
-      await enqueue('habit', habit, now.date, (habit.reminder ?? defaults.habit).times)
+    if (habit.status !== 'active' || todo?.status !== 'todo' || todo.planDate !== now.date) continue
+    const slot = latestElapsedSlot(now.date, (habit.reminder ?? defaults.habit).times, now)
+    if (!slot) continue
+    if (habit.reminder !== null) {
+      await enqueueOne('habit', habit.id, habit.name, habit.revision, now.date, slot, todo.id)
+      continue
+    }
+    addBucket(habitBuckets, now.date, slot, {
+      entityId: habit.id,
+      title: habit.name,
+      revision: habit.revision,
+      sortKey: `${now.date}\0${slot}\0${habit.name}\0${habit.id}`,
+      cycleTodoId: todo.id,
+    })
   }
+  await flushBuckets('habit', habitBuckets)
   const affected = (settled.output.affected ?? 0) + queued
   return {
     status: affected > 0 ? 'applied' : 'noop',

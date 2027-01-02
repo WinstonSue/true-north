@@ -56,14 +56,6 @@ function formatCompactMoney(amount: number, currency: string | null): string {
   return `${prefix}${amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
 }
 
-function formatHeaderDate(locale: 'zh' | 'en'): string {
-  return new Date().toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
-    month: 'short',
-    day: 'numeric',
-    weekday: 'short',
-  })
-}
-
 function newGrowthCommandId(): GrowthCommandId {
   return brandString<GrowthCommandId>(`mob-home-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
 }
@@ -93,7 +85,7 @@ interface PriorityItem {
 }
 
 export function HomeTab() {
-  const { t, locale, activeHost, pushToast } = useMobileApp()
+  const { t, activeHost, pushToast } = useMobileApp()
   const runtime = useMobileRuntime()
   const { push, selectTab, openEntityUri } = useMobileNavigation()
   const { pinnedIds, isPinned, togglePin, resetDefault } = usePinnedModules()
@@ -104,7 +96,6 @@ export function HomeTab() {
 
   const today = useMemo(() => localIsoDate(), [])
   const upcomingCutoff = useMemo(() => addDaysIso(today, 14), [today])
-  const dateLabel = useMemo(() => formatHeaderDate(locale), [locale])
 
   // Subscribe to shared live resources across domains (zero new backend endpoints required).
   const growthSnap = useMobileResource('true-north-growth', 'dsh-resource://true-north-growth/snapshot')
@@ -412,7 +403,7 @@ export function HomeTab() {
     <div className="tnm-page">
       <TopBar
         title={t('appName')}
-        subtitle={activeHost ? `${dateLabel} · ${activeHost.name}` : dateLabel}
+        subtitle={activeHost?.name}
         left={
           <div className="tnm-home-brand">
             <BrandMark size={26} />

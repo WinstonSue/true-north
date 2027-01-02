@@ -23,7 +23,7 @@ import { CreationSuggestionEditor } from '../src/client/CreationSuggestionEditor
 import { TodoSuggestionEditor, DecompositionSuggestionEditor } from '../src/client/SuggestionEditor.tsx'
 import type { GrowthConfirmationReceipts } from '../src/client/confirmation-resource.ts'
 import { parseGrowthRepeatRule } from '../../true-north-growth/src/repeat.ts'
-import { en } from '../src/client/locales.ts'
+import { en, zh, growthNotificationPresentation } from '../src/client/locales.ts'
 import type {} from '../src/client/index.ts'
 import type {} from '../src/client/resource.ts'
 
@@ -2213,4 +2213,55 @@ it('checks in from a single weekly agenda row without a scheduled todo', async (
   expect(f.dispatch.mock.calls[0]?.[0]).toMatchObject({
     command: { kind: 'transition', collection: 'habits', id: habit.id, expectedRevision: 5, action: 'complete' },
   })
+})
+
+it('presents Growth digest and individual notifications in active locale and reveals today schedule for digests', () => {
+  const tz = makeTranslate(zh)
+  const baseRow = {
+    id: 'n1' as never,
+    source: 'growth',
+    dedupeKey: 'k1',
+    muteKey: 'todo:digest-todo:2026-11-13',
+    title: 'Alpha · Beta',
+    body: '2026-11-13 09:00',
+    target: { kind: 'entity' as const, uri: 'tn://growth/todos/digest-todo' },
+    createdAt: '2026-11-13T01:00:00.000Z',
+    updatedAt: '2026-11-13T01:00:00.000Z',
+    readAt: null,
+  }
+  expect(growthNotificationPresentation(baseRow, tz)).toEqual({
+    title: zh.todoDigestTitle,
+    body: 'Alpha · Beta · 2026-11-13 09:00',
+    source: zh.title,
+  })
+  expect(growthNotificationPresentation({ ...baseRow, body: '', target: { kind: 'entity', uri: 'tn://growth/tasks/digest-task' } }, t)).toEqual({
+    title: en.taskDigestTitle,
+    body: 'Alpha · Beta',
+    source: en.title,
+  })
+  expect(growthNotificationPresentation({ ...baseRow, target: { kind: 'entity', uri: 'tn://growth/habits/digest-habit' } }, t)).toEqual({
+    title: en.habitDigestTitle,
+    body: 'Alpha · Beta · 2026-11-13 09:00',
+    source: en.title,
+  })
+  expect(growthNotificationPresentation({ ...baseRow, target: { kind: 'entity', uri: 'tn://growth/todos/single-1' } }, t)).toEqual({
+    title: 'Alpha · Beta',
+    body: '2026-11-13 09:00',
+    source: en.title,
+  })
+  expect(growthNotificationPresentation({ ...baseRow, target: null }, t)).toEqual({
+    title: 'Alpha · Beta',
+    body: '2026-11-13 09:00',
+    source: en.title,
+  })
+
+  const f = mountPage(data())
+  act(() => {
+    f.store.actions.openTarget('todos', 'digest-todo')
+  })
+  expect(screen.getByRole('button', { name: en.scheduleView }).getAttribute('aria-pressed')).toBe('true')
+  act(() => {
+    f.store.actions.openTarget('tasks', 'digest-task')
+  })
+  expect(screen.getByRole('button', { name: en.taskToday }).getAttribute('aria-pressed')).toBe('true')
 })

@@ -110,8 +110,14 @@ export function GrowthPage(props: Props) {
     if (target.reveal && target.id) {
       setQuery('')
       setStatus('')
-      setTodoView('all')
-      setTaskView('all')
+      const digest = target.id === 'digest-todo' || target.id === 'digest-task' || target.id === 'digest-habit'
+      setTodoView(target.id === 'digest-todo' ? 'today' : 'all')
+      setTaskView(target.id === 'digest-task' ? 'today' : 'all')
+      if (digest) {
+        const current = new Date().toLocaleDateString('en-CA')
+        setDate(current)
+        setMonth(current.slice(0, 7))
+      }
       setTaskFilters(emptyTaskFilters())
       setGoalFilters(emptyGoalFilters())
       setTodoFilters(emptyTodoFilters())

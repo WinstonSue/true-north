@@ -18,12 +18,14 @@ import type {} from '@deepseek-ai/dsh-true-north-ui/client/navigation'
 import type { TrueNorthEntityTarget } from '@deepseek-ai/dsh-true-north-ui/client/navigation'
 import type {} from '@deepseek-ai/dsh-true-north-business-ui/client'
 import type {} from '@deepseek-ai/dsh-true-north-workflow-ui/client'
+import type {} from '@deepseek-ai/dsh-true-north-client-core/notifications'
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type * as W from '@deepseek-ai/dsh-true-north-workflow/types'
 import type { GrowthCollection, GrowthCommandId } from '@deepseek-ai/dsh-true-north-growth/types'
+import { growthNotificationPresentation } from '@deepseek-ai/dsh-true-north-client-core/growth'
 import { en, zh, type GrowthLocaleKey } from './locales.ts'
 import { growthResourceProvider } from './resource.ts'
 import { createGrowthUiStore, type GrowthRequest } from './store.ts'
@@ -86,6 +88,12 @@ export function apply(ctx: Context): void {
     () => ctx.resources.register(growthConfirmationResourceProvider(ctx)),
     'Growth exact confirmation receipts',
   )
+  ctx.inject(['trueNorthNotificationPresentation'], (scope) => {
+    scope.effect(
+      () => scope.trueNorthNotificationPresentation.register('growth', row => growthNotificationPresentation(row, t)),
+      'growth: localized inbox presentation',
+    )
+  })
   const store = createGrowthUiStore(config.focusDurationSeconds),
     workbenchStore = createGrowthUiStore(config.focusDurationSeconds),
     panelId = 'true-north-growth' as MainPanelId,
@@ -279,9 +287,17 @@ export function apply(ctx: Context): void {
       const row = result.value[collection].find(row => String(row.id) === String(target.id))
       return row ? { collection, row } : null
     }
+    const digestTargets: Partial<Record<string, GrowthCollection>> = {
+      'todos/digest-todo': 'todos',
+      'tasks/digest-task': 'tasks',
+      'habits/digest-habit': 'habits',
+    }
     yield ctx.trueNorthNavigation.register('growth', panelId, async (target, signal) => {
       if (target.collection === 'todos' && /^overdue-(habit|repeat)-.+$/u.test(target.id))
         return () => { ctx.slots.rootActions(store).openTarget('todos', target.id) }
+      const digestCollection = digestTargets[`${target.collection}/${target.id}`]
+      if (digestCollection)
+        return () => { ctx.slots.rootActions(store).openTarget(digestCollection, target.id) }
       const record = await read(target, signal)
       return record ? () => { ctx.slots.rootActions(store).openTarget(record.collection, record.row.id) } : null
     }, async (target, signal) => {

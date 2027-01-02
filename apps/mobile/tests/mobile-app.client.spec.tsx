@@ -2,12 +2,13 @@
 /** Component tests for True North Mobile Companion pairing, TOFU TLS, tabs, and companion-only settings. */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { GrowthId, GrowthSnapshot } from '@deepseek-ai/dsh-true-north-growth/types'
 import type { PairedHost, PairedHostDirectory } from '@deepseek-ai/dsh-true-north-client-core/pairing'
 import type { ActiveHostTransport, MobileBridge, PairExchangeRequest } from '../src/bridge/types.ts'
 import { resetPinnedModulesCache } from '../src/features/hub/modules.ts'
 import { MobileApp } from '../src/App.tsx'
 
-function createStubTransport(): ActiveHostTransport {
+function createStubTransport(streams: Readonly<Record<string, unknown>> = {}): ActiveHostTransport {
   return {
     transport: {
       ownsHost: false,
@@ -18,9 +19,14 @@ function createStubTransport(): ActiveHostTransport {
             error: { code: 'transport/offline', message: 'stub offline', details: {} },
           }
         },
-        async *open() {
-          // Keep stream idle for isolated component rendering.
-          await new Promise<void>(() => {})
+        async *open(_channel, endpoint, _payload, signal) {
+          if (endpoint in streams) {
+            yield streams[endpoint]
+          }
+          await new Promise<void>((resolve) => {
+            if (signal?.aborted) resolve()
+            else signal?.addEventListener('abort', () => { resolve() }, { once: true })
+          })
         },
       },
     },
@@ -40,6 +46,7 @@ function createFakeBridge(options: {
   readonly verifyStatus?: number
   readonly probeSystemTrusted?: boolean
   readonly probeFingerprint?: string
+  readonly streams?: Readonly<Record<string, unknown>>
 } = {}) {
   let directory: PairedHostDirectory = {
     version: 1,
@@ -105,7 +112,7 @@ function createFakeBridge(options: {
     exchangePairing: calls.exchangePairing,
     verifySession: calls.verifySession,
     logoutHost: calls.logoutHost,
-    createTransport: () => createStubTransport(),
+    createTransport: () => createStubTransport(options.streams),
     openExternalUrl: vi.fn(),
   }
 
@@ -247,7 +254,10 @@ describe('MobileApp pairing, TOFU TLS verification, and companion shell', () => 
     render(<MobileApp bridge={bridge} />)
 
     await screen.findByRole('button', { name: 'Home' })
-    // Verify Home dashboard sections render on default landing tab
+    // Verify Home header keeps only desktop host name (no date subtitle) and dashboard sections render
+    const topbar = document.querySelector('header.tnm-topbar')
+    expect(topbar?.querySelector('.tnm-topbar-title')?.textContent).toBe('True North')
+    expect(topbar?.querySelector('.tnm-topbar-subtitle')?.textContent).toBe('Studio Mac')
     expect(screen.getByText('Overview')).toBeTruthy()
     expect(screen.getByText('High priority')).toBeTruthy()
     expect(screen.getByText('Pinned modules')).toBeTruthy()
@@ -296,6 +306,202 @@ describe('Growth calendar', () => {
     expect(growthDayBound('2026-03-08', 'America/New_York', true)).toBe('2026-03-09T03:59:59.999Z')
     expect(growthDayBound('2027-01-01', 'Asia/Shanghai', false)).toBe('2026-12-31T16:00:00.000Z')
     expect(growthDayBound('2011-12-30', 'Pacific/Apia', false)).toBeNull()
+  })
+
+  it('uses compact top-bar focus entry and marks only active calendar days without phantom empty states', async () => {
+    localStorage.setItem('true_north_mobile_locale', 'en')
+    const baseRecord = { createdAt: '2027-01-01T00:00:00.000Z', updatedAt: '2027-01-01T00:00:00.000Z', revision: 1 }
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
+    const snapshot: GrowthSnapshot = {
+      timeZone: 'Asia/Shanghai',
+      goals: [
+        {
+          ...baseRecord,
+          id: 'goal-1' as GrowthId,
+          name: 'Health',
+          description: '',
+          type: 'vision',
+          parentId: null,
+          importance: 3,
+          difficulty: 2,
+          startAt: null,
+          endAt: null,
+          status: 'todo',
+          doneAt: null,
+          abandonedAt: null,
+        },
+      ],
+      tasks: [
+        {
+          ...baseRecord,
+          id: 'task-span' as GrowthId,
+          name: 'Multi-day task',
+          description: '',
+          parentId: null,
+          goalId: 'goal-1' as GrowthId,
+          importance: 3,
+          difficulty: 2,
+          startAt: '2027-03-10T01:00:00.000Z',
+          endAt: '2027-03-12T10:00:00.000Z',
+          status: 'doing',
+          tags: [],
+          estimateSeconds: null,
+          urgency: null,
+          doneAt: null,
+          abandonedAt: null,
+          reminder: null,
+        },
+        {
+          ...baseRecord,
+          id: 'task-done' as GrowthId,
+          name: 'Done task',
+          description: '',
+          parentId: null,
+          goalId: 'goal-1' as GrowthId,
+          importance: 3,
+          difficulty: 2,
+          startAt: '2027-03-15T01:00:00.000Z',
+          endAt: '2027-03-15T10:00:00.000Z',
+          status: 'done',
+          tags: [],
+          estimateSeconds: null,
+          urgency: null,
+          doneAt: '2027-03-16T02:00:00.000Z',
+          abandonedAt: null,
+          reminder: null,
+        },
+        {
+          ...baseRecord,
+          id: 'task-open-end' as GrowthId,
+          name: 'No end date task',
+          description: '',
+          parentId: null,
+          goalId: 'goal-1' as GrowthId,
+          importance: 3,
+          difficulty: 2,
+          startAt: '2027-03-18T01:00:00.000Z',
+          endAt: null,
+          status: 'todo',
+          tags: [],
+          estimateSeconds: null,
+          urgency: null,
+          doneAt: null,
+          abandonedAt: null,
+          reminder: null,
+        },
+      ],
+      todos: [
+        {
+          ...baseRecord,
+          id: 'todo-done-elsewhere' as GrowthId,
+          name: 'Completed early',
+          description: '',
+          status: 'done',
+          planDate: '2027-03-13',
+          planStartTime: '09:00',
+          planEndTime: '09:00',
+          importance: null,
+          urgency: null,
+          source: { kind: 'none' },
+          doneAt: `${today}T02:00:00.000Z`,
+          abandonedAt: null,
+          reminder: null,
+        },
+        {
+          ...baseRecord,
+          id: 'todo-abandoned-elsewhere' as GrowthId,
+          name: 'Abandoned early',
+          description: '',
+          status: 'abandoned',
+          planDate: '2027-03-13',
+          planStartTime: '09:00',
+          planEndTime: '09:00',
+          importance: null,
+          urgency: null,
+          source: { kind: 'none' },
+          doneAt: null,
+          abandonedAt: `${today}T03:00:00.000Z`,
+          reminder: null,
+        },
+        {
+          ...baseRecord,
+          id: 'todo-active' as GrowthId,
+          name: 'Real future todo',
+          description: '',
+          status: 'todo',
+          planDate: '2027-03-14',
+          planStartTime: '09:00',
+          planEndTime: '09:00',
+          importance: null,
+          urgency: null,
+          source: { kind: 'none' },
+          doneAt: null,
+          abandonedAt: null,
+          reminder: null,
+        },
+      ],
+      habits: [],
+      repeats: [],
+      times: [],
+      agendaSettings: { revision: 0, settings: { todo: 3, repeat: null, habit: null } },
+      reminderSettings: {
+        revision: 0,
+        settings: {
+          todo: { overdueTimes: ['08:00', '21:00'], todayTimes: ['planStart', '21:00'] },
+          task: { overdueTimes: ['08:00', '21:00'], currentTimes: ['planStart'] },
+          habit: { times: ['21:00'] },
+        },
+      },
+      notifications: [],
+    }
+    const { bridge } = createFakeBridge({
+      initialHosts: [{
+        id: 'h1',
+        name: 'Studio Mac',
+        origin: 'https://192.168.1.10:8443',
+        caFingerprint256: 'c'.repeat(64),
+        pairedAt: Date.now(),
+      }],
+      verifyStatus: 204,
+      streams: { 'trueNorthGrowth/watch': snapshot },
+    })
+    render(<MobileApp bridge={bridge} />)
+    await screen.findByRole('button', { name: 'Home' })
+    fireEvent.click(screen.getByText('Today’s todos'))
+    await screen.findByRole('heading', { name: 'Growth' })
+
+    // Idle focus control lives in TopBar without rendering a banner card in scroll content.
+    const focusStartBtn = screen.getByRole('button', { name: 'Start focus' })
+    expect(focusStartBtn.closest('header.tnm-topbar')).toBeTruthy()
+    expect(document.querySelector('.tnm-focus-bar')).toBeNull()
+    fireEvent.click(focusStartBtn)
+    expect(document.querySelector('.tnm-focus-bar')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Start focus' })).toBeNull()
+
+    // Today has only completed/abandoned records: show those groups without a bogus empty-day state above them.
+    await screen.findByText('Completed early')
+    expect(screen.queryByText('No to-dos for this day.')).toBeNull()
+
+    // Navigate calendar to 2027-03 and inspect 2027-03-13 (completed/abandoned elsewhere) vs 2027-03-14 (active).
+    const nextMonth = screen.getByRole('button', { name: 'Next month' })
+    while (!screen.queryByRole('button', { name: '2027-03-13' })) {
+      fireEvent.click(nextMonth)
+    }
+    const march13 = screen.getByRole('button', { name: '2027-03-13' })
+    const march14 = screen.getByRole('button', { name: '2027-03-14' })
+    expect(march13.getAttribute('data-marked')).toBe('false')
+    expect(march14.getAttribute('data-marked')).toBe('true')
+    fireEvent.click(march14)
+    expect(screen.getByText('Real future todo')).toBeTruthy()
+
+    // Switch to Tasks -> Calendar and verify multi-day active span vs completed / missing-endAt tasks.
+    fireEvent.click(screen.getByRole('button', { name: 'Tasks' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Task calendar' }))
+    expect(screen.getByRole('button', { name: '2027-03-10' }).getAttribute('data-marked')).toBe('true')
+    expect(screen.getByRole('button', { name: '2027-03-11' }).getAttribute('data-marked')).toBe('true')
+    expect(screen.getByRole('button', { name: '2027-03-12' }).getAttribute('data-marked')).toBe('true')
+    expect(screen.getByRole('button', { name: '2027-03-15' }).getAttribute('data-marked')).toBe('false')
+    expect(screen.getByRole('button', { name: '2027-03-18' }).getAttribute('data-marked')).toBe('false')
   })
 })
 

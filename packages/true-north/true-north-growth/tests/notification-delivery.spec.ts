@@ -53,3 +53,38 @@ it('retries uncertain delivery unchanged and drains accepted delivery acknowledg
   await closing
   expect(report).toHaveBeenCalledOnce()
 })
+
+it('uses a day-scoped muteKey for digest reminders while keeping entity-scoped muteKey for individual items', async (test) => {
+  const fact: GrowthNotification = {
+    id: brandString<GrowthNotificationId>('digest-slot'),
+    kind: 'todo',
+    entityId: 'digest-todo' as GrowthNotification['entityId'],
+    title: 'Alpha · Beta',
+    resource: { uri: 'tn://growth/todos/digest-todo', revision: '1' },
+    slotDate: '2026-11-13',
+    slotTime: '09:00',
+    occurredAt: '2026-11-13T01:00:00.000Z',
+  }
+  const stored: NotificationInput[] = []
+  let done = false
+  const worker = new GrowthNotificationDelivery(
+    {
+      pending: async () => (done ? [] : [fact]),
+      acknowledge: async () => {
+        done = true
+      },
+      report: vi.fn(),
+      upsert: async (input) => {
+        stored.push(structuredClone(input))
+        return { status: 'stored', id: brandString<NotificationId>('inbox-digest') }
+      },
+    },
+    1,
+  )
+  test.onTestFinished(() => worker.close())
+  worker.notify()
+  await vi.waitFor(() => {
+    expect(done).toBe(true)
+  })
+  expect(stored[0]?.muteKey).toBe('todo:digest-todo:2026-11-13')
+})

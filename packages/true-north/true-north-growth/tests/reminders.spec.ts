@@ -392,3 +392,230 @@ it('groups seven overdue repeat occurrences per source and slot and excludes cor
   expect(updated.notifications.map(row => row.title).sort()).toEqual(['Read × 7', 'Walk × 5'])
   expect(updated.todos).toHaveLength(16)
 })
+
+it('coalesces multiple default-reminder todos sharing a slot into one digest without re-notifying partial completions', async (test) => {
+  const f = await fixture(test)
+  const longName = 'A'.repeat(45)
+  const a = await f.apply({ kind: 'createTodo', input: { name: 'Alpha', planDate: '2026-11-13', planStartTime: '09:00' } })
+  const b = await f.apply({ kind: 'createTodo', input: { name: 'Beta', planDate: '2026-11-13', planStartTime: '09:00' } })
+  await f.apply({ kind: 'createTodo', input: { name: 'Gamma', planDate: '2026-11-13', planStartTime: '09:00' } })
+  await f.apply({ kind: 'createTodo', input: { name: longName, planDate: '2026-11-13', planStartTime: '09:00' } })
+  await f.apply({ kind: 'createTodo', input: { name: 'Solo noon', planDate: '2026-11-13', planStartTime: '12:00' } })
+  await f.apply({
+    kind: 'createTodo',
+    input: {
+      name: 'Custom slot',
+      planDate: '2026-11-13',
+      planStartTime: '09:00',
+      reminder: { todayTimes: ['09:00'], overdueTimes: [] },
+    },
+  })
+  await f.sync('2026-11-13T01:00:00.000Z')
+  const morning = await f.service.pendingNotifications()
+  expect(morning.map(row => [row.title, row.entityId, row.slotTime, row.resource.uri]).sort()).toEqual([
+    [`${'A'.repeat(39)}… · Alpha · Beta (+1)`, 'digest-todo', '09:00', 'tn://growth/todos/digest-todo'],
+    ['Custom slot', expect.stringMatching(/^[0-9a-f-]+$/u), '09:00', expect.stringMatching(/^tn:\/\/growth\/todos\//u)],
+  ])
+  await f.service.acknowledgeNotifications(morning.map(row => row.id))
+  // Completing items from the digested slot must never re-notify the remaining items for that same 09:00 slot.
+  await f.apply({ kind: 'transition', collection: 'todos', id: a.output.id, expectedRevision: 1, action: 'complete' })
+  await f.apply({ kind: 'transition', collection: 'todos', id: b.output.id, expectedRevision: 1, action: 'complete' })
+  await f.sync('2026-11-13T01:05:00.000Z')
+  expect(await f.service.pendingNotifications()).toEqual([])
+  // Solo 12:00 stays direct, and adding another 12:00 todo later only queues the new todo.
+  await f.sync('2026-11-13T04:00:00.000Z')
+  const noon = await f.service.pendingNotifications()
+  expect(noon.map(row => [row.title, row.slotTime])).toEqual([['Solo noon', '12:00']])
+  await f.service.acknowledgeNotifications(noon.map(row => row.id))
+  await f.apply({ kind: 'createTodo', input: { name: 'Late noon', planDate: '2026-11-13', planStartTime: '12:00' } })
+  await f.sync('2026-11-13T04:05:00.000Z')
+  expect((await f.service.pendingNotifications()).map(row => [row.title, row.slotTime])).toEqual([['Late noon', '12:00']])
+  // Evening 21:00 merges all still-open default todos into a single digest.
+  await f.service.acknowledgeNotifications((await f.service.pendingNotifications()).map(row => row.id))
+  await f.sync('2026-11-13T13:00:00.000Z')
+  const evening = await f.service.pendingNotifications()
+  expect(evening).toHaveLength(1)
+  expect(evening[0]).toMatchObject({ entityId: 'digest-todo', slotDate: '2026-11-13', slotTime: '21:00' })
+  // Completing every remaining default todo retires the undelivered digest.
+  const openDefaults = (await f.service.snapshot()).todos.filter(row => row.status === 'todo' && row.reminder === null)
+  for (const row of openDefaults)
+    await f.apply({ kind: 'transition', collection: 'todos', id: row.id, expectedRevision: row.revision, action: 'complete' })
+  expect(await f.service.pendingNotifications()).toEqual([])
+  expect((await f.service.snapshot()).notifications.some(row => row.entityId === 'digest-todo')).toBe(false)
+})
+
+it('merges default overdue todos across sources and emits only the latest elapsed slot when waking late', async (test) => {
+  const f = await fixture(test),
+    goal = await f.apply({ kind: 'createGoal', input: { name: 'Focus', type: 'vision' } })
+  await f.apply({ kind: 'createTodo', input: { name: 'Overdue one', planDate: '2026-11-11' } })
+  await f.apply({ kind: 'createRepeat', input: {
+    name: 'Repeat daily',
+    rule: { repeatMode: 'daily', repeatStartDate: '2026-11-11', repeatEndMode: 'forever' },
+  } })
+  const habit = await f.apply({
+    kind: 'createHabit',
+    input: {
+      name: 'Stretch',
+      goalIds: [goal.output.id],
+      rule: { repeatMode: 'daily', repeatStartDate: '2026-11-11', repeatEndMode: 'forever' },
+    },
+  })
+  // Waking directly at 21:30 emits one 21:00 digest covering both overdue and today default todos (no 08:00/09:00 burst).
+  await f.sync('2026-11-13T13:30:00.000Z')
+  const pending = await f.service.pendingNotifications()
+  expect(pending.filter(row => row.kind === 'todo')).toHaveLength(1)
+  expect(pending.find(row => row.kind === 'todo')).toMatchObject({
+    entityId: 'digest-todo',
+    slotDate: '2026-11-13',
+    slotTime: '21:00',
+  })
+  // Pausing the habit leaves active non-habit todos keeping digest active; completing them retires it when habit is paused.
+  const settledHabit = (await f.service.snapshot()).habits.find(item => item.id === habit.output.id)!
+  await f.apply({ kind: 'transition', collection: 'habits', id: habit.output.id, expectedRevision: settledHabit.revision, action: 'pause' })
+  const snap = await f.service.snapshot()
+  for (const row of snap.todos.filter(item => item.status === 'todo' && item.source.kind !== 'habit'))
+    await f.apply({ kind: 'transition', collection: 'todos', id: row.id, expectedRevision: row.revision, action: 'complete' })
+  expect((await f.service.pendingNotifications()).filter(row => row.kind === 'todo')).toEqual([])
+  await f.sync('2026-11-13T13:35:00.000Z')
+  // Reactivating the habit with overdue occurrences restores overdue-habit eligibility for a fresh digest check.
+  await f.apply({ kind: 'transition', collection: 'habits', id: habit.output.id, expectedRevision: settledHabit.revision + 1, action: 'activate' })
+  await f.apply({ kind: 'createTodo', input: { name: 'Another overdue', planDate: '2026-11-12' } })
+  await f.sync('2026-11-14T00:00:00.000Z')
+  const nextDay = (await f.service.pendingNotifications()).filter(row => row.kind === 'todo')
+  expect(nextDay).toHaveLength(1)
+  expect(nextDay[0]).toMatchObject({ entityId: 'digest-todo', slotDate: '2026-11-14', slotTime: '08:00' })
+  // Complete the ordinary overdue todo while the active habit still has overdue occurrences: digest stays active.
+  const other = (await f.service.snapshot()).todos.find(item => item.name === 'Another overdue')!
+  await f.apply({ kind: 'transition', collection: 'todos', id: other.id, expectedRevision: other.revision, action: 'complete' })
+  expect((await f.service.snapshot()).notifications.some(row => row.entityId === 'digest-todo')).toBe(true)
+})
+
+it('coalesces multiple default tasks and default habits sharing a slot while keeping custom overrides individual', async (test) => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-13T13:00:00.000Z'))
+  test.onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  const f = await fixture(test),
+    goal = await f.apply({ kind: 'createGoal', input: { name: 'Mastery', type: 'vision' } })
+  const t1 = await f.apply({
+    kind: 'createTask',
+    input: { name: 'Task A', goalId: goal.output.id, startAt: '2026-11-13T01:00:00.000Z', endAt: '2026-11-15T01:00:00.000Z' },
+  })
+  const t2 = await f.apply({
+    kind: 'createTask',
+    input: { name: 'Task B', goalId: goal.output.id, startAt: '2026-11-13T01:00:00.000Z', endAt: '2026-11-15T01:00:00.000Z' },
+  })
+  await f.apply({
+    kind: 'createTask',
+    input: {
+      name: 'Custom task',
+      goalId: goal.output.id,
+      startAt: '2026-11-13T01:00:00.000Z',
+      endAt: '2026-11-15T01:00:00.000Z',
+      reminder: { currentTimes: ['09:00'], overdueTimes: [] },
+    },
+  })
+  const h1 = await f.apply({
+    kind: 'createHabit',
+    input: { name: 'Habit A', goalIds: [goal.output.id], rule: { repeatMode: 'daily', repeatEndMode: 'forever', repeatStartDate: '2026-11-13' } },
+  })
+  await f.apply({
+    kind: 'createHabit',
+    input: {
+      name: 'Habit W',
+      goalIds: [goal.output.id],
+      rule: { repeatMode: 'weeklyGoal', repeatConfig: { days: 3 }, repeatEndMode: 'forever', repeatStartDate: '2026-11-13' },
+    },
+  })
+  await f.apply({
+    kind: 'createHabit',
+    input: {
+      name: 'Custom habit',
+      goalIds: [goal.output.id],
+      rule: { repeatMode: 'daily', repeatEndMode: 'forever', repeatStartDate: '2026-11-13' },
+      reminder: { times: ['21:00'] },
+    },
+  })
+  await f.apply({
+    kind: 'createHabit',
+    input: {
+      name: 'Custom weekly',
+      goalIds: [goal.output.id],
+      rule: { repeatMode: 'weeklyGoal', repeatConfig: { days: 3 }, repeatEndMode: 'forever', repeatStartDate: '2026-11-13' },
+      reminder: { times: ['21:00'] },
+    },
+  })
+  // 2026-11-13 is Friday (3 days left Fri/Sat/Sun -> weekly 3-day goal is due).
+  await f.sync('2026-11-13T13:00:00.000Z')
+  const queued = await f.service.pendingNotifications()
+  expect(queued.filter(row => row.kind === 'task').map(row => [row.title, row.entityId]).sort()).toEqual([
+    ['Custom task', expect.stringMatching(/^[0-9a-f-]+$/u)],
+    ['Task A · Task B', 'digest-task'],
+  ])
+  expect(queued.filter(row => row.kind === 'habit').map(row => [row.title, row.entityId]).sort()).toEqual([
+    ['Custom habit', expect.stringMatching(/^[0-9a-f-]+$/u)],
+    ['Custom weekly', expect.stringMatching(/^[0-9a-f-]+$/u)],
+    ['Habit A · Habit W', 'digest-habit'],
+  ])
+  // Completing default tasks retires digest-task; completing daily habit keeps digest-habit active via weekly goal until done.
+  await f.apply({ kind: 'transition', collection: 'tasks', id: t1.output.id, expectedRevision: 1, action: 'start' })
+  await f.apply({ kind: 'transition', collection: 'tasks', id: t2.output.id, expectedRevision: 1, action: 'complete' })
+  expect((await f.service.snapshot()).notifications.some(row => row.entityId === 'digest-task')).toBe(true)
+  await f.apply({ kind: 'transition', collection: 'tasks', id: t1.output.id, expectedRevision: 2, action: 'complete' })
+  expect((await f.service.snapshot()).notifications.some(row => row.entityId === 'digest-task')).toBe(false)
+  // Subsequent sync ignores completed tasks, paused habits, future advance deadlines, and not-yet-due slots.
+  await f.apply({
+    kind: 'createTodo',
+    input: {
+      name: 'Future advance',
+      planDate: '2026-11-15',
+      planStartTime: '10:00',
+      planEndTime: '10:30',
+      reminder: { todayTimes: [], overdueTimes: [], beforeEndMinutes: 15 },
+    },
+  })
+  await f.apply({
+    kind: 'createTodo',
+    input: {
+      name: 'Past advance',
+      planDate: '2026-11-12',
+      planStartTime: '10:00',
+      planEndTime: '10:30',
+      reminder: { todayTimes: [], overdueTimes: [], beforeEndMinutes: 15 },
+    },
+  })
+  await f.apply({
+    kind: 'createRepeat',
+    input: {
+      name: 'PlanStart overdue',
+      rule: { repeatMode: 'daily', repeatStartDate: '2026-11-12', repeatEndMode: 'forever' },
+      reminder: { todayTimes: [], overdueTimes: ['planStart'] },
+    },
+  })
+  const pausedHabit = await f.apply({
+    kind: 'createHabit',
+    input: { name: 'Paused daily', goalIds: [goal.output.id], rule: { repeatMode: 'daily', repeatEndMode: 'forever', repeatStartDate: '2026-11-13' } },
+  })
+  await f.apply({ kind: 'transition', collection: 'habits', id: pausedHabit.output.id, expectedRevision: 1, action: 'pause' })
+  const overdueTask = await f.apply({
+    kind: 'createTask',
+    input: {
+      name: 'Overdue planStart task',
+      goalId: goal.output.id,
+      startAt: '2026-11-12T01:00:00.000Z',
+      endAt: '2026-11-13T00:00:00.000Z',
+      reminder: { currentTimes: [], overdueTimes: ['planStart'] },
+    },
+  })
+  expect(overdueTask.output.id).toBeTruthy()
+  // Early morning sync before 08:00/21:00 exercises not-yet-due slot skips for overdue repeats and weekly habits.
+  await f.sync('2026-11-12T23:30:00.000Z')
+  await f.sync('2026-11-13T13:05:00.000Z')
+  const h1Snap = (await f.service.snapshot()).habits.find(item => item.id === h1.output.id)!
+  await f.apply({ kind: 'transition', collection: 'todos', id: h1Snap.cycleTodoId!, expectedRevision: 1, action: 'complete' })
+  expect((await f.service.snapshot()).notifications.some(row => row.entityId === 'digest-habit')).toBe(true)
+  const hw = (await f.service.snapshot()).habits.find(item => item.name === 'Habit W')!
+  await f.apply({ kind: 'transition', collection: 'habits', id: hw.id, expectedRevision: hw.revision, action: 'complete', doneAt: '2026-11-13T10:00:00.000Z' })
+  expect((await f.service.snapshot()).notifications.some(row => row.entityId === 'digest-habit')).toBe(false)
+})

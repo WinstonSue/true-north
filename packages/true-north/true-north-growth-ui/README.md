@@ -27,7 +27,7 @@ Manage goals, tasks, todos, habits, repeats and focus history in native organize
 
 Choose Any days per week to track one weekly agenda row. Once the target is met, check in again from Habits. The earliest configured alert is eligible when the days left including today are no greater than the remaining check-ins.
 
-In All to-dos, restore any abandoned or completed occurrence to its planned date. You can also complete an abandoned item directly or edit a recorded completion time. Open a grouped reminder to see outstanding overdue occurrences from that source.
+In All to-dos, restore any abandoned or completed occurrence to its planned date. You can also complete an abandoned item directly or edit a recorded completion time. Open a grouped overdue reminder to see outstanding occurrences from that source, or open a default-slot digest notification to jump to today's schedule, tasks or habits.
 
 The decomposition workbench uses the growth palette for pending suggestions, selection and actions.
 

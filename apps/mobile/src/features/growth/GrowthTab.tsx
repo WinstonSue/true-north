@@ -18,6 +18,7 @@ import {
   todoAgendaGroups,
   taskAgendaGroups,
   taskLocalDay,
+  taskOnDay,
   taskWork,
   habitOccurrence,
   growthDayBound,
@@ -287,6 +288,25 @@ export function GrowthTab({
   const opened = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (!focusId || opened.current === focusId || !snap.value) return
+    if (focusId === 'digest-todo' || focusId.startsWith('overdue-')) {
+      opened.current = focusId
+      setGrowthTab('todos')
+      setTodoView('scheduleView')
+      setAgendaDate(today)
+      return
+    }
+    if (focusId === 'digest-task') {
+      opened.current = focusId
+      setGrowthTab('tasks')
+      setTaskView('taskToday')
+      setAgendaDate(today)
+      return
+    }
+    if (focusId === 'digest-habit') {
+      opened.current = focusId
+      setGrowthTab('habits')
+      return
+    }
     const habit = snap.value.habits.find(item => item.id === focusId)
     const repeat = snap.value.repeats.find(item => item.id === focusId)
     if (habit || repeat) {
@@ -476,19 +496,24 @@ export function GrowthTab({
   )
   const matches = (item: GrowthTodo | GrowthTask) =>
     [item.name, item.description].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))
+  const todoMarkedDays = useMemo(
+    () => new Set((data?.todos ?? []).filter(todo => todo.status === 'todo').map(todo => todo.planDate)),
+    [data?.todos],
+  )
+  const taskDayMarked = useMemo(
+    () => (day: string) =>
+      (data?.tasks ?? []).some(
+        task => (task.status === 'todo' || task.status === 'doing') && taskOnDay(task, day, timeZone),
+      ),
+    [data?.tasks, timeZone],
+  )
   const calendar = (
     <Calendar
       date={agendaDate}
       today={today}
       select={setAgendaDate}
       collapsible={growthTab === 'todos' ? todoView === 'scheduleView' : taskView === 'taskToday'}
-      marked={
-        new Set(
-          growthTab === 'todos'
-            ? data?.todos.map(todo => todo.planDate)
-            : data?.tasks.flatMap(task => taskLocalDay(task.startAt, timeZone) ?? []),
-        )
-      }
+      marked={growthTab === 'todos' ? todoMarkedDays : taskDayMarked}
     />
   )
   const shown = visibleTodos.filter(matches)
@@ -549,75 +574,69 @@ export function GrowthTab({
         title={t('growthTitle')}
         onBack={pop}
         right={
-          growthTab !== 'settings' &&
-          growthTab !== 'times' && (
-            <button type="button" className="tnm-icon-btn" aria-label={t('create')} onClick={openCreateSheet}>
-              <IconPlus size={20} />
-            </button>
-          )
+          <div className="tnm-row" style={{ gap: 4 }}>
+            {!focusStartedAt ? (
+              <Button
+                size="sm"
+                variant="soft"
+                className="tnm-topbar-focus"
+                aria-label={t('growthFocusStart')}
+                onClick={() => {
+                  setFocusStartedAt(new Date().toISOString())
+                  setFocusElapsed(0)
+                  setFocusRunning(true)
+                }}
+              >
+                <IconClock size={14} />
+                <span>{t('growthFocusShort')}</span>
+              </Button>
+            ) : null}
+            {growthTab !== 'settings' && growthTab !== 'times' ? (
+              <button type="button" className="tnm-icon-btn" aria-label={t('create')} onClick={openCreateSheet}>
+                <IconPlus size={20} />
+              </button>
+            ) : null}
+          </div>
         }
       />
 
       <div className="tnm-scroll tnm-growth">
         <div className="tnm-stack">
-          {/* Focus timer strip */}
-          <div className={focusStartedAt ? 'tnm-card tnm-focus-banner tnm-row-between' : 'tnm-card tnm-row-between'}>
-            <div className="tnm-row">
-              {focusStartedAt ? (
+          {/* Compact active focus timer bar (hidden when idle so sub-tabs and agenda keep full height) */}
+          {focusStartedAt ? (
+            <div className="tnm-focus-bar tnm-row-between" role="status">
+              <div className="tnm-row" style={{ gap: 8, minWidth: 0 }}>
                 <span className="tnm-dot" data-tone={focusRunning ? 'accent' : 'warning'} />
-              ) : (
-                <IconClock size={18} />
-              )}
-              <div>
-                <div className="tnm-title-md tnm-tabular">
-                  {focusStartedAt ? `${t('growthFocusActive')} · ${formatTimer(focusElapsed)}` : t('growthFocusStart')}
-                </div>
-                {data ? (
-                  <div className="tnm-meta tnm-tabular">
-                    {String(data.times.length)} {tg('time')}
-                  </div>
-                ) : null}
+                <span className="tnm-focus-readout tnm-tabular">
+                  {t('growthFocusActive')} · {formatTimer(focusElapsed)}
+                </span>
               </div>
-            </div>
-            <div className="tnm-row" style={{ gap: 6 }}>
-              {!focusStartedAt ? (
+              <div className="tnm-row" style={{ gap: 6, flex: 'none' }}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="tnm-focus-action"
+                  disabled={busy || !!finishRequest.current}
+                  onClick={() => {
+                    setFocusRunning(prev => !prev)
+                  }}
+                >
+                  {focusRunning ? t('growthFocusPause') : t('growthFocusResume')}
+                </Button>
                 <Button
                   size="sm"
                   variant="primary"
+                  className="tnm-focus-action"
+                  disabled={busy}
                   onClick={() => {
-                    setFocusStartedAt(new Date().toISOString())
-                    setFocusElapsed(0)
-                    setFocusRunning(true)
+                    void handleFinishFocus()
                   }}
                 >
-                  {t('growthFocusStart')}
+                  {t('growthFocusStop')}
                 </Button>
-              ) : (
-                <>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy || !!finishRequest.current}
-                    onClick={() => {
-                      setFocusRunning(prev => !prev)
-                    }}
-                  >
-                    {focusRunning ? t('growthFocusPause') : t('growthFocusResume')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={busy}
-                    onClick={() => {
-                      void handleFinishFocus()
-                    }}
-                  >
-                    {t('growthFocusStop')}
-                  </Button>
-                </>
-              )}
+              </div>
             </div>
-          </div>
+          ) : null}
 
           <SegmentedControl
             value={growthTab}
@@ -706,17 +725,15 @@ export function GrowthTab({
                             </div>
                           ) : null
                         })}
-                        {(todoView === 'all'
-                          ? [{ kind: 'all' as const, todos: visibleTodos.filter(matches) }]
-                          : agendaGroups
-                        )
-                          .filter(
-                            group =>
-                              group.todos.length ||
-                              group.kind === 'all' ||
-                              (group.kind === 'scheduled' && !agendaHabits.length),
-                          )
-                          .map(group => (
+                        {(() => {
+                          const groups =
+                            todoView === 'all'
+                              ? [{ kind: 'all' as const, todos: visibleTodos.filter(matches) }]
+                              : agendaGroups.filter(group => group.todos.length > 0)
+                          if (!groups.length && !agendaHabits.length) {
+                            return <EmptyState title={tg('todoDayEmpty')} />
+                          }
+                          return groups.map(group => (
                             <section key={group.kind} className="tnm-stack">
                               <div className="tnm-row-between">
                                 <strong>{group.kind === 'scheduled' ? agendaDate : tg(group.kind)}</strong>
@@ -763,7 +780,8 @@ export function GrowthTab({
                               ))}
                               {!group.todos.length && <EmptyState title={tg('todoDayEmpty')} />}
                             </section>
-                          ))}
+                          ))
+                        })()}
                       </div>
                     </div>
                   )}

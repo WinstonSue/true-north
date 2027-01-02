@@ -1521,9 +1521,39 @@ body[data-ds-dark-theme] .tnm-btn[data-variant='secondary'] {
   margin: 8px 0;
 }
 
-/* Focus timer highlight bar */
-.tnm-focus-banner {
+/* Compact top-bar focus trigger and active single-row focus timer bar */
+.tnm-btn[data-size='sm'].tnm-topbar-focus {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--tnm-radius-pill);
+  corner-shape: round;
+  font-size: 13px;
+  gap: 5px;
+}
+
+.tnm-btn[data-size='sm'].tnm-topbar-focus:last-child {
+  margin-right: 8px;
+}
+
+.tnm-focus-bar {
+  padding: 8px 12px;
+  border-radius: var(--tnm-radius-md);
   background: var(--tnm-accent-soft);
+}
+
+.tnm-focus-readout {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tnm-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tnm-btn[data-size='sm'].tnm-focus-action {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 /* Proposal card accent strip */
@@ -1680,15 +1710,24 @@ html.tnm-scanning,
 .tnm-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 4px;
+  column-gap: 2px;
   text-align: center;
+}
+.tnm-days > .tnm-meta {
+  padding: 2px 0 4px;
 }
 .tnm-days button {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 3px;
   color: inherit;
   background: transparent;
   border: 0;
-  min-height: 40px;
-  border-radius: 12px;
+  min-height: 36px;
+  border-radius: var(--tnm-radius-md);
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
@@ -1697,16 +1736,17 @@ html.tnm-scanning,
 .tnm-days button[aria-pressed='true'] {
   background: var(--tnm-accent-soft);
   color: var(--tnm-accent-ink);
-  font-weight: 700;
+  font-weight: 500;
 }
 .tnm-days button[data-marked='true']::after {
   content: '';
   position: absolute;
-  inset: auto 0 3px;
+  inset: auto 0 6px;
   margin: auto;
   width: 4px;
   height: 4px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
 }
 .tnm-growth { container-type: inline-size; }

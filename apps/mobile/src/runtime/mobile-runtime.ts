@@ -22,7 +22,13 @@ import {
 } from '@deepseek-ai/dsh-true-north-client-core/automation'
 import { provideBusinessConfirmation } from '@deepseek-ai/dsh-true-north-client-core/business'
 import { expenseResourceProvider } from '@deepseek-ai/dsh-true-north-client-core/expense'
-import { growthResourceProvider } from '@deepseek-ai/dsh-true-north-client-core/growth'
+import {
+  en as growthEn,
+  zh as growthZh,
+  growthNotificationPresentation,
+  growthResourceProvider,
+  type GrowthLocaleKey,
+} from '@deepseek-ai/dsh-true-north-client-core/growth'
 import { inventoryResourceProvider } from '@deepseek-ai/dsh-true-north-client-core/inventory'
 import { libraryResourceProvider } from '@deepseek-ai/dsh-true-north-client-core/library'
 import {
@@ -84,12 +90,14 @@ export interface BootMobileRuntimeOptions {
   readonly onReportError: (error: unknown) => void
 }
 
-function formatWorkflowLocale(
+function formatDomainLocale<K extends string>(
   locale: MobileLocale,
-  key: WorkflowLocaleKey,
+  enDict: Readonly<Record<K, string>>,
+  zhDict: Readonly<Record<K, string>>,
+  key: K,
   params?: Record<string, unknown>,
 ): string {
-  const dict = locale === 'zh' ? workflowZh : workflowEn
+  const dict = locale === 'zh' ? zhDict : enDict
   const template: string = dict[key]
   if (!params) return template
   return template.replace(/\{(\w+)\}/gu, (_match, name: string) => {
@@ -178,7 +186,14 @@ export async function bootMobileRuntime(options: BootMobileRuntimeOptions): Prom
     cleanup.push(() => { void disposePresentationService() })
     cleanup.push(
       notificationPresentation.register('workflow', row =>
-        workflowNotificationPresentation(row, (key, params) => formatWorkflowLocale(options.getLocale(), key, params)),
+        workflowNotificationPresentation(row, (key: WorkflowLocaleKey, params) =>
+          formatDomainLocale(options.getLocale(), workflowEn, workflowZh, key, params),
+        ),
+      ),
+      notificationPresentation.register('growth', row =>
+        growthNotificationPresentation(row, (key: GrowthLocaleKey, params) =>
+          formatDomainLocale(options.getLocale(), growthEn, growthZh, key, params),
+        ),
       ),
     )
 

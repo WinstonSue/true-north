@@ -68,10 +68,13 @@ export class GrowthNotificationDelivery {
       if (!this.pending || this.isStopping()) return
       const fact = this.pending
       try {
+        const muteKey = fact.entityId.startsWith('digest-')
+          ? `${fact.kind}:${fact.entityId}:${fact.slotDate}`
+          : `${fact.kind}:${fact.entityId}`
         await this.ports.upsert({
           source: 'growth',
           dedupeKey: fact.id,
-          muteKey: `${fact.kind}:${fact.entityId}`,
+          muteKey,
           title: fact.title.length <= MAX_NOTIFICATION_TITLE ? fact.title : fact.title.slice(0, MAX_NOTIFICATION_TITLE),
           body: `${fact.slotDate} ${fact.slotTime}`,
           target: { kind: 'entity', uri: fact.resource.uri },

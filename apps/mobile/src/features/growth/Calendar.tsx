@@ -14,11 +14,12 @@ export function Calendar({
   date: string
   today: string
   select: (date: string) => void
-  marked: ReadonlySet<string>
+  marked: ReadonlySet<string> | ((day: string) => boolean)
   collapsible: boolean
 }) {
   const t = useDomainTranslator(en, zh)
   const [compact, setCompact] = useState(false)
+  const isMarked = typeof marked === 'function' ? marked : (day: string) => marked.has(day)
   const week = compact && collapsible
   const month = date.slice(0, 7)
   const days = taskMonthDays(month)
@@ -73,7 +74,7 @@ export function Calendar({
             aria-pressed={date === day}
             aria-current={day === today ? 'date' : undefined}
             data-muted={!day.startsWith(month)}
-            data-marked={marked.has(day)}
+            data-marked={isMarked(day)}
             onClick={() => select(day)}
           >
             {Number(day.slice(-2))}
