@@ -282,6 +282,12 @@ Windows uninstall cleanup targets only the explicit product data directory and i
 
 Use `node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only --compile-only` to compile isolated English and Chinese fixtures with a per-run package identity and data directory. Omit `--compile-only` to exercise the native remover, interactive and silent cleanup, `--updated`, `/KEEP_APP_DATA`, explicit overlapping `DSH_HOME`, and default nested Harness-home retention. Compilation does not establish installed-uninstall behavior.
 
+## Local macOS installation
+
+Full macOS packaging verifies the DMG, unregisters the staged app and removes it. A failed verification keeps the app for diagnosis. With `--dir`, the caller owns the bundle and must remove it after signing or archiving.
+
+Quit 知止 and run `bash apps/desktop/scripts/install-local-macos.sh --install` from the repository root to install the native unsigned DMG matching the desktop package version. The script backs up the existing app as a ZIP, replaces `/Applications/知止.app` and leaves user data in place. Use `--verify` to check the signature, version and sole registered path without installing.
+
 <a id="updates"></a>
 
 ## Updates

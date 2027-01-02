@@ -1,7 +1,7 @@
 /** Build one release target with matching Electron and dsh architecture. */
 import { TRUE_NORTH_ARTIFACT_PREFIX, TRUE_NORTH_PRODUCT_NAME } from '../src/product-identity.mts'
 
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { join, resolve } from 'node:path'
@@ -339,6 +339,26 @@ async function resolveRequestedBuildVersion(
   })
 }
 
+/**
+ * Keep the staged bundle for diagnosis if disk image verification fails.
+ * @param directory Target-specific artifact directory.
+ * @param arch Electron builder architecture.
+ * @param dmg Completed disk image for this build.
+ */
+export function finishMacDiskImage(directory: string, arch: 'arm64' | 'x64', dmg: string): void {
+  const app = join(directory, arch === 'arm64' ? 'mac-arm64' : 'mac', `${TRUE_NORTH_PRODUCT_NAME}.app`)
+  execFileSync('/usr/bin/hdiutil', ['verify', dmg])
+  const registry = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
+  try {
+    execFileSync(registry, ['-u', app], { stdio: 'pipe' })
+  } catch (error) {
+    // Launch Services returns kLSApplicationNotFoundErr for an unregistered staging bundle.
+    if (!(error instanceof Error && 'output' in error && Array.isArray(error.output)
+      && error.output.some(line => /: -10814(?:\s|$)/u.test(String(line))))) throw error
+  }
+  rmSync(app, { recursive: true })
+}
+
 async function main(): Promise<void> {
   const invocation = parseDesktopPackageInvocation(process.argv.slice(2))
   const { target } = invocation
@@ -390,6 +410,14 @@ async function main(): Promise<void> {
     } else {
       await packagingStep(run.directory, 'windows-package', () => packageTarget(invocation, environment, run), secrets)
     }
+    if (target.platform === 'darwin' && !invocation.directory && !invocation.prepareOnly) {
+      const output = desktopArtifactOutput(desktopTargetBuildPaths(target.name, environment), invocation)
+      const dmg = join(output.directory, `${TRUE_NORTH_ARTIFACT_PREFIX}-${buildVersion}-mac-${target.arch}${output.suffix}.dmg`)
+      await packagingStep(run.directory, 'verify-dmg', async () => {
+        finishMacDiskImage(output.directory, target.arch, dmg)
+      }, secrets)
+      console.log(`DMG: ${dmg}`)
+    }
     success = true
   } catch (error) {
     process.stderr.write(`${packagingErrorDetails(error, secrets)}\n`)
@@ -399,12 +427,6 @@ async function main(): Promise<void> {
     if (previousDirectory === undefined) delete process.env.DSH_DESKTOP_PACKAGING_RUN_DIR
     else process.env.DSH_DESKTOP_PACKAGING_RUN_DIR = previousDirectory
     run.finish(success)
-  }
-  if (success && target.platform === 'darwin' && !invocation.directory && !invocation.prepareOnly) {
-    const paths = desktopTargetBuildPaths(target.name, environment)
-    const output = desktopArtifactOutput(paths, invocation)
-    const filename = `${TRUE_NORTH_ARTIFACT_PREFIX}-${buildVersion}-mac-${target.arch}${output.suffix}.dmg`
-    console.log(`DMG: ${join(output.directory, filename)}`)
   }
 }
 

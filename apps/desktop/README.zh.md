@@ -282,6 +282,12 @@ Windows 卸载清理只针对显式产品数据目录及其自己的更新缓存
 
 使用 `node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only --compile-only`，以每次运行独立的包身份和数据目录编译中英文夹具。省略 `--compile-only` 可验证原生删除器、交互和静默清理、`--updated`、`/KEEP_APP_DATA`、显式重叠 `DSH_HOME`，以及默认嵌套 Harness 主目录的保留。编译本身不能证明已安装卸载行为。
 
+## 在本机安装 macOS 版
+
+完整打包会校验 DMG，随后注销并删除中间应用。校验失败时保留应用供排查。使用 `--dir` 时，调用方负责在签名或归档后清理应用。
+
+退出知止，在仓库根目录运行 `bash apps/desktop/scripts/install-local-macos.sh --install`，安装与本机架构和桌面包版本匹配的本地未签名 DMG。脚本将现有应用备份为 ZIP，替换 `/Applications/知止.app`，保留原有用户数据。使用 `--verify` 可以只检查签名、版本和唯一注册路径。
+
 <a id="updates"></a>
 
 ## 更新
